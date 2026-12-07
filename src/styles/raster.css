@@ -202,12 +202,37 @@ html[data-fx] .btn::before, html[data-fx] .mainnav-actions a::before, html[data-
 
 /* ---------------------------------------------------------------- Fußzeile */
 
-/* Bildnis: 18 Felder im Rastermaß; die Leinwand für Aufbau und Farbwelle liegt darüber (portrait.tsx) */
-.footer-portrait { position: relative; flex: none; display: block; width: 108px; height: 108px; overflow: hidden; }
-.footer-portrait img { width: 100%; height: 100%; object-fit: cover; }
-.footer-portrait[data-fx="wait"] img { filter: grayscale(1) brightness(0.66); } /* bis es auftaucht; das Foto bleibt immer sichtbar (portrait.tsx) */
-.footer-portrait canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Bildnis (portrait.tsx): Das Foto liegt wie ein Abzug auf dem Blatt und bleibt immer scharf, ganz und in Farbe.
+   Dahinter steht sein Platz als feine Linie mit dem roten Standort. Bewegt wird nur die Lage: Unter dem Zeiger
+   hebt sich der Abzug vom Blatt, beim Drücken legt er sich in seinen Platz. */
+.footer-portrait { --off: 8px; --px: 0; --py: 0; position: relative; flex: none; display: block; width: 108px; height: 108px; margin: 0 var(--off) var(--off) 0; outline-offset: 12px; }
+.footer-portrait img { position: relative; display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.55s var(--ease), box-shadow 0.55s var(--ease); }
+.portrait-place { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform: translate(var(--off), var(--off)); transition: transform 0.55s var(--ease); }
+.portrait-place rect { x: 0.5px; y: 0.5px; width: calc(100% - 1px); height: calc(100% - 1px); fill: none; stroke: rgb(255 255 255 / 0.46); stroke-width: 1; stroke-dasharray: 1; }
+.portrait-spot { position: absolute; right: calc(var(--off) * -1 - 3px); bottom: calc(var(--off) * -1 - 3px); width: 6px; height: 6px; background: var(--red); transition: transform 0.55s var(--ease); }
+
+/* Auftauchen: Linie ziehen, Abzug aus seinem Platz heben, Standort setzen. Das Foto ist dabei von Anfang an zu sehen. */
+.footer-portrait[data-fx="wait"] img { transform: translate(var(--off), var(--off)); }
+.footer-portrait[data-fx="wait"] .portrait-place rect { stroke-dashoffset: 1; }
+.footer-portrait[data-fx="wait"] .portrait-spot { transform: scale(0); }
+.footer-portrait[data-fx="on"] .portrait-place rect { animation: portrait-draw 1.05s var(--ease) backwards; }
+.footer-portrait[data-fx="on"] img { animation: portrait-lift 0.8s var(--ease) 0.75s backwards; }
+.footer-portrait[data-fx="on"] .portrait-spot { animation: portrait-spot 0.45s var(--ease-out) 1.25s backwards; }
+@keyframes portrait-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes portrait-lift { from { transform: translate(var(--off), var(--off)); } }
+@keyframes portrait-spot { from { transform: scale(0); } }
+
+@media (hover: hover) {
+  .footer-portrait:hover img { transform: translate(calc(-3px - var(--px) * 3px), calc(-3px - var(--py) * 3px)); box-shadow: 12px 14px 26px rgb(0 0 0 / 0.5); }
+  .footer-portrait:hover .portrait-place { transform: translate(calc(var(--off) + 2px + var(--px) * 3px), calc(var(--off) + 2px + var(--py) * 3px)); }
+  .footer-portrait:hover .portrait-spot { transform: translate(calc(2px + var(--px) * 3px), calc(2px + var(--py) * 3px)); }
+}
+.footer-portrait:focus-visible img { transform: translate(-3px, -3px); box-shadow: 12px 14px 26px rgb(0 0 0 / 0.5); }
+.footer-portrait:active img { transform: translate(var(--off), var(--off)); box-shadow: none; transition-duration: 0.16s; }
+.footer-portrait:active .portrait-place { transform: translate(var(--off), var(--off)); transition-duration: 0.16s; }
+.footer-portrait:active .portrait-spot { transform: none; transition-duration: 0.16s; }
 @media (max-width: 560px) { .footer-portrait { width: 90px; height: 90px; } }
+@media (prefers-reduced-motion: reduce) { .footer-portrait img, .portrait-place, .portrait-spot { transition: none; } }
 
 /* ---------------------------------------------------------------- Auswahlmenüs und Trefferlisten
 

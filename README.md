@@ -94,8 +94,8 @@ Welche Seiten den Dienst verwenden dürfen, steht in `worker/wrangler.toml` (`AL
 Jede Seite mit Seitenkopf-Bild trägt eine **Stadtansicht**: eine breite, flache Zeichnung wie der Aufriss auf
 einem Planblatt (feine Tuschelinie, wenige Farbflächen in den Farben der Seite). Sie steht rechts unten auf der
 Trennlinie des Seitenkopfs – die Linie ist ihr Boden – und läuft nach links ins Papier aus. Es gibt eine
-Ansicht für die Startseite (Rheinfront), „Mainz gesamt“, Maßnahmen, Simulator und je eine für die
-15 Stadtteile. In den Stadtteil-Listen steht als kleines Zeichen ein Ausschnitt derselben Zeichnung.
+Ansicht für „Mainz gesamt“, Maßnahmen, Simulator und je eine für die 15 Stadtteile (die Rheinfront, die
+Stilvorlage aller Ansichten, steht seit dem Stadtmodell auf keiner Seite mehr). In den Stadtteil-Listen steht als kleines Zeichen ein Ausschnitt derselben Zeichnung.
 
 Die Zeichnungen sind KI-erzeugt: Nano Banana 2.1 (Google) über fal.ai. Die Rheinfront ist die Vorlage, alle
 anderen wurden mit ihr als Stilreferenz erzeugt, damit Strich und Farben zusammenpassen. Sie zeigen typische
@@ -114,6 +114,47 @@ Die Originale (PNG auf Weiß) liegen in `.cache/ansichten/` und sind nicht im Re
 `public/images/ansicht/<name>.webp` (2000 px), `<name>-1100.webp`, `klein/<name>.webp` (Listenzeichen) und
 die Maße nach `src/data/ansichten.json`. Das Foto in der Fußzeile (`public/images/ahmed-imam.jpg`) ist kein
 KI-Bild.
+
+## Stadtmodell der Startseite
+
+Die Startseite besteht aus einem einzigen Bild: Mainz als Modell in Schrägsicht
+(`src/components/city-model.tsx`, `src/styles/city-model.css`). Jeder Stadtteil ist ein Block in seinem
+wirklichen Umriss; **Höhe und Farbe** zeigen den Versorgungsgrad des gewählten Jahres (Gesamt, U2 oder Ü2) –
+bewusst verhalten: Die Blöcke unterscheiden sich nur um wenige Einheiten in der Höhe, die Deckflächen sind fast
+papierfarben, nur die Wände tragen einen blassen Ton, und die Zahl steht klein und grau unter dem Namen. Man
+sieht die Versorgung, sie bestimmt das Blatt aber nicht.
+Auf jedem Block steht ein Bauwerk des Stadtteils, darunter Name und Versorgungsgrad. Ein Klick führt zum
+Stadtteil, der Zeiger hebt den Block an und zeigt Plätze, Kinder und Saldo. Beim Jahreswechsel wachsen oder
+sinken die Blöcke. Titel und Fließtext gibt es auf dieser Seite nicht – alles Weitere steht auf den anderen Seiten.
+
+Die Projektion ist gerechnet, nicht gezeichnet: Der Plan wird um 14° gedreht und in der Tiefe gestaucht,
+Senkrechte bleiben senkrecht. Der Rhein ist ein blaues Band entlang der äußeren Ufer von Mombach bis Laubenheim,
+mit zwei feinen Strömungslinien, kleinen Bäumen am Mainzer Ufer (nie vor einem Bauwerk oder einer Schrift) und
+zwei Schiffen, die langsam in Gegenrichtung fahren; das andere Ufer bleibt leer. Die
+Blöcke stehen von Anfang an fertig da; bewegt wird nur beim Jahreswechsel und unter dem Zeiger. Auf schmalen
+Bildschirmen behält das Modell eine lesbare Größe und lässt sich seitlich schieben.
+
+Die 15 Bauwerke sind KI-erzeugt (Nano Banana 2.1 über fal.ai), alle nach einem Stil- und Winkelblatt: gleiche
+Schrägsicht wie das Modell, Licht von links oben, feine Tuschelinie, lasierte Flächen, weißer Grund ohne Sockel.
+Sie zeigen typische Motive, keine genauen Abbilder – und mit Absicht nicht überall die Kirche: Industriehalle
+(Mombach), Kunsthalle am Zollhafen (Neustadt), Dom (Altstadt), Hochhäuser (Hartenberg/Münchfeld), Rathaus
+(Gonsenheim), Zitadelle (Oberstadt), Stadion (Bretzenheim), Flugplatz (Finthen), Obsthof (Drais), Sendezentrum
+(Lerchenberg), Wallfahrtskirche (Marienborn), Hofreite (Hechtsheim), Zementwerk (Weisenau), Weingut (Laubenheim),
+Windräder (Ebersheim).
+
+Dazu kommt wenig **Beiwerk**: je Stadtteil höchstens zwei kleine Zeichnungen (Häusergruppen, Reben, Obstbäume,
+Wald, Gewächshaus), deutlich kleiner als das Bauwerk. Welche es sind, steht in der Tabelle `EXTRA`; den Platz
+sucht das Modell selbst – die Mitte der größten freien Stelle des Blocks, mit Abstand zu Rand, Bauwerk und Schrift.
+Bäume, Häuser, Schiffe und Flur stammen von je einem Blatt mit mehreren Zeichnungen (`baeume.png`,
+`haeuser.png`, `schiffe.png`, `flur.png`), das das Skript in seine Teile zerlegt.
+
+Damit nichts schwebt, liest das Skript aus jeder Zeichnung die **Standlinie** – ihre Unterkante am Boden – und
+schreibt sie mit ins Verzeichnis. Das Modell zieht daraus eine feine dunkle Fuge und einen Schlagschatten, der
+genau an der Unterkante beginnt und nach rechts fällt. Die Originale liegen in `.cache/modell/quelle/` (nicht im
+Repository). `node scripts/build-modell.mjs` stellt sie frei – Weiß wird nur vom Bildrand her durchsichtig,
+helle Wände im Inneren bleiben – und schreibt `public/images/modell/<name>.webp` sowie Maße und Standlinien nach
+`src/data/modell.json`. Lage und Größe einzelner Bauwerke auf ihrem Block stehen in der Tabelle `PLACE`
+im Baustein.
 
 ## Luftbild
 
