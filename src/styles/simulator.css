@@ -1,0 +1,120 @@
+/* Simulator: links die Annahmen in drei Schritten, rechts das Ergebnis – es bleibt beim Scrollen stehen. */
+
+.sim-head-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+
+.sim-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: clamp(18px, 2vw, 28px); align-items: start; }
+.sim-inputs { display: grid; gap: 14px; min-width: 0; }
+.sim-result { position: sticky; top: 58px; max-height: calc(100vh - 70px); overflow-y: auto; overscroll-behavior: contain; min-width: 0; }
+@media (max-width: 1080px) {
+  .sim-layout { grid-template-columns: 1fr; }
+  /* html hat scroll-padding-top: 72px; dazu kommt die klebende Ergebniszeile */
+  .sim-result { position: static; max-height: none; overflow: visible; scroll-margin-top: 32px; }
+}
+
+/* Schritte */
+.sim-step .panel-head h2 { gap: 12px; }
+.sim-step .panel-head { flex-wrap: nowrap; }
+.sim-step .panel-head > div { min-width: 0; }
+.sim-step .panel-head > .btn { flex: none; }
+@media (max-width: 560px) { .sim-step .panel-head { flex-wrap: wrap; } }
+.sim-num { display: inline-grid; place-items: center; width: 26px; height: 26px; flex: none; border: 1px solid var(--ink); border-radius: 50%; font-family: var(--font-sans); font-size: 0.82rem; font-weight: 600; letter-spacing: 0; }
+.sim-foot { font-size: 0.78rem; color: var(--muted); line-height: 1.45; padding-top: 12px; border-top: 1px solid var(--rule-soft); }
+
+/* Ausbauziele */
+.sim-targets { display: grid; gap: 14px; }
+.sim-target { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(90px, 1.1fr) 92px; gap: 4px 16px; align-items: center; }
+.sim-target-label { display: grid; line-height: 1.25; }
+.sim-target-label strong { font-weight: 600; font-size: 0.9rem; }
+.sim-target-label small { color: var(--muted); font-size: 0.76rem; }
+.sim-target-standard { grid-column: 2 / -1; font-size: 0.74rem; color: var(--muted); margin-top: -2px; }
+.sim-target-standard button { font-size: inherit; color: var(--ink-2); }
+.sim-target[data-changed="true"] .sim-percent { border-color: var(--ink); }
+.sim-percent input { text-align: right; padding-right: 0; font-weight: 600; }
+.sim-percent b { padding-left: 6px; }
+
+.sim-range-wrap { position: relative; display: grid; align-items: center; height: 24px; }
+.sim-range { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; margin: 0; background: transparent; cursor: pointer; }
+.sim-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--ink) var(--fill), var(--rule) var(--fill)); }
+.sim-range::-moz-range-track { height: 4px; border-radius: 2px; background: var(--rule); }
+.sim-range::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--ink); }
+.sim-range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--ink); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--ink); transition: transform 0.15s; }
+.sim-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--ink); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--ink); }
+.sim-range:hover::-webkit-slider-thumb, .sim-range:active::-webkit-slider-thumb { transform: scale(1.15); }
+.sim-range:focus-visible { outline: 0; }
+.sim-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px var(--ink), 0 0 0 4px rgb(179 18 28 / 0.35); }
+/* kleine Marke: Wert des Bedarfsplans */
+.sim-range-mark { position: absolute; top: 2px; width: 1px; height: 5px; background: var(--muted); pointer-events: none; }
+@media (max-width: 560px) {
+  .sim-target { grid-template-columns: minmax(0, 1fr) 92px; }
+  .sim-range-wrap { grid-column: 1 / -1; grid-row: 2; }
+  .sim-target-standard { grid-column: 1 / -1; }
+}
+
+/* Listen mit Veränderungen */
+.sim-list-wrap { display: grid; gap: 12px; }
+.sim-list { display: grid; gap: 10px; }
+.sim-card { display: grid; gap: 12px; padding: 14px; background: var(--surface-2); border: 1px solid var(--rule); border-radius: var(--radius); animation: rise 0.35s var(--ease) both; }
+.sim-card > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sim-card .seg { background: #fff; }
+.sim-remove { width: 32px; height: 32px; flex: none; display: grid; place-items: center; color: var(--muted); border-radius: var(--radius); transition: background 0.2s, color 0.2s; }
+.sim-remove:hover { background: var(--red); color: #fff; }
+.sim-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+.sim-fields .sim-wide { grid-column: 1 / -1; }
+@media (max-width: 440px) { .sim-fields { grid-template-columns: 1fr; } }
+.sim-effect { font-size: 0.84rem; color: var(--ink-2); padding-top: 10px; border-top: 1px solid var(--rule); }
+.sim-effect b { font-weight: 600; color: var(--ink); white-space: nowrap; }
+.sim-effect[data-empty="true"] { color: var(--muted); }
+.sim-hint { font-size: 0.78rem; color: var(--muted); }
+.sim-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.sim-add span { font-size: 0.8rem; color: var(--muted); }
+
+/* Weg eines Jahrgangs durch die Jahre */
+.sim-path { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--rule); }
+.sim-path > span { font-size: 0.78rem; color: var(--ink-2); }
+.sim-path > .sim-path-note { color: var(--muted); font-size: 0.74rem; }
+.sim-path ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 0; border: 1px solid var(--rule); border-radius: var(--radius); background: #fff; overflow: hidden; }
+.sim-path li { display: grid; gap: 1px; align-content: start; min-width: 0; padding: 7px 9px; border-left: 1px solid var(--rule-soft); line-height: 1.25; margin-left: -1px; }
+.sim-path li b { font-size: 0.8rem; font-weight: 600; }
+.sim-path li small { font-size: 0.72rem; color: var(--muted); }
+.sim-path li em { display: grid; font-style: normal; font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
+.sim-path li[data-inactive="true"] { background: var(--surface-2); color: var(--faint); }
+
+/* Ergebnis */
+.sim-result-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 18px; padding: clamp(16px, 1.8vw, 22px) clamp(16px, 1.8vw, 24px) 14px; }
+.sim-result-head p { color: var(--muted); font-size: 0.86rem; margin-top: 4px; }
+.sim-result-head .field { min-width: 200px; }
+.sim-result .yearbar { border: 0; border-block: 1px solid var(--rule); border-radius: 0; padding-inline: clamp(16px, 1.8vw, 24px); animation: none; }
+.sim-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 1px solid var(--rule); }
+.sim-kpi { display: grid; gap: 4px; padding: 16px clamp(16px, 1.8vw, 24px) 14px; align-content: start; min-width: 0; }
+.sim-kpi + .sim-kpi { border-left: 1px solid var(--rule); }
+.sim-kpi > header { display: flex; align-items: center; gap: 10px; font-family: var(--font-serif); font-weight: 600; font-size: 1.05rem; margin-bottom: 8px; }
+.sim-kpi-label { font-size: 0.78rem; color: var(--muted); font-weight: 500; }
+.sim-kpi-value { font-family: var(--font-serif); font-size: clamp(2rem, 1.4rem + 1.6vw, 2.7rem); font-weight: 600; line-height: 1; letter-spacing: -0.03em; white-space: nowrap; }
+.sim-kpi-diff { font-size: 0.78rem; color: var(--muted); min-height: 1.5em; margin-bottom: 8px; }
+.sim-kpi-diff b { font-weight: 600; white-space: nowrap; }
+.sim-kpi dl { display: grid; margin-top: 2px; }
+.sim-kpi dl div { display: grid; grid-template-columns: minmax(0, 1fr) auto 86px; gap: 10px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--rule-soft); font-size: 0.86rem; }
+.sim-kpi dt { color: var(--ink-2); }
+.sim-kpi dd { font-weight: 600; text-align: right; white-space: nowrap; }
+.sim-kpi dd:last-child { font-weight: 500; font-size: 0.78rem; }
+.sim-delta { color: var(--ink); background: var(--amber-soft); padding: 1px 6px; border-radius: 2px; }
+.sim-result-chart { padding: 14px clamp(16px, 1.8vw, 24px) 16px; }
+@media (max-width: 560px) {
+  .sim-kpis { grid-template-columns: 1fr; }
+  .sim-kpi + .sim-kpi { border-left: 0; border-top: 1px solid var(--rule); }
+}
+
+/* schmale Bildschirme: Ergebnis-Zeile bleibt unter der Navigation stehen */
+.sim-mini { display: none; }
+@media (max-width: 1080px) {
+  .sim-mini { position: sticky; top: 46px; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 9px 14px; background: var(--ink); color: #fff; border-radius: var(--radius); font-size: 0.84rem; box-shadow: var(--shadow-pop); }
+  .sim-mini span { color: rgb(255 255 255 / 0.75); margin-right: auto; }
+  .sim-mini b { font-weight: 600; white-space: nowrap; }
+  .sim-mini b.negative { color: #ffada3; }
+  .sim-mini b.positive { color: #9fdcd8; }
+  .sim-mini i { font-style: normal; color: rgb(255 255 255 / 0.75); }
+}
+
+.data tr[data-current="true"] { background: var(--paper); box-shadow: inset 3px 0 0 var(--red); }
+.data th button.linkish { font-weight: 600; text-align: left; }
+.sim-empty { background: var(--surface); border: 1px dashed var(--rule); border-radius: var(--radius); }

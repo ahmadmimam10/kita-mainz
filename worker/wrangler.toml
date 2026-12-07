@@ -1,0 +1,17 @@
+# Hilfsdienst für KI-Assistent und Erreichbarkeit (Cloudflare Worker, kostenloser Tarif genügt).
+# Veröffentlichen:  npm run worker:deploy
+# Schlüssel setzen: npx wrangler secret put DEEPSEEK_API_KEY --config worker/wrangler.toml
+#                   npx wrangler secret put GEOAPIFY_API_KEY --config worker/wrangler.toml
+name = "kita-mainz-api"
+main = "src/index.ts"
+compatibility_date = "2026-05-01"
+workers_dev = true
+
+[vars]
+# Seiten, die den Dienst verwenden dürfen (kommagetrennt). localhost ist für die Entwicklung immer erlaubt.
+ALLOWED_ORIGINS = "https://ahmadmimam10.github.io"
+DEEPSEEK_MODEL = "deepseek-v4-pro"
+DEEPSEEK_FALLBACK_MODEL = "deepseek-v4-flash"
+
+[observability]
+enabled = true

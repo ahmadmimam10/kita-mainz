@@ -1,0 +1,891 @@
+[
+  {
+    "district": "Altstadt",
+    "name": "Zeughausgasse",
+    "schoolCatchment": "Grundschule Mainz-Altstadt Eisgrubschule",
+    "schoolId": 15257,
+    "distanceToBoundaryMeters": 109
+  },
+  {
+    "district": "Altstadt",
+    "name": "Am Hopfengarten",
+    "schoolCatchment": "Grundschule Mainz-Altstadt Eisgrubschule",
+    "schoolId": 15257,
+    "distanceToBoundaryMeters": 381
+  },
+  {
+    "district": "Altstadt",
+    "name": "St. Peter St. Emmeran",
+    "schoolCatchment": "Grundschule Mainz-Altstadt Eisgrubschule",
+    "schoolId": 15257,
+    "distanceToBoundaryMeters": 160
+  },
+  {
+    "district": "Altstadt",
+    "name": "Kindergarten St. Rochus",
+    "schoolCatchment": "Grundschule Mainz-Altstadt Eisgrubschule",
+    "schoolId": 15257,
+    "distanceToBoundaryMeters": 408
+  },
+  {
+    "district": "Altstadt",
+    "name": "Kita Altmünster Kindergarten",
+    "schoolCatchment": "Grundschule Mainz-Altstadt Eisgrubschule",
+    "schoolId": 15257,
+    "distanceToBoundaryMeters": 38
+  },
+  {
+    "district": "Altstadt",
+    "name": "Windmühlenstraße (Interimskita)",
+    "schoolCatchment": "Grundschule Mainz-Altstadt Eisgrubschule",
+    "schoolId": 15257,
+    "distanceToBoundaryMeters": 90
+  },
+  {
+    "district": "Bretzenheim",
+    "name": "Mühlweg",
+    "schoolCatchment": "Grundschule An den Römersteinen Mainz-Zahlbach",
+    "schoolId": 15317,
+    "distanceToBoundaryMeters": 57
+  },
+  {
+    "district": "Bretzenheim",
+    "name": "Holunderweg",
+    "schoolCatchment": "Grundschule Erich Kästner Schule Mainz Bretzenheim-Süd",
+    "schoolId": 26823,
+    "distanceToBoundaryMeters": 159
+  },
+  {
+    "district": "Bretzenheim",
+    "name": "Integrative Kita Hoppetosse",
+    "schoolCatchment": "Grundschule Mainz-Bretzenheim Heinrich-Mumbächer-Schule",
+    "schoolId": 15260,
+    "distanceToBoundaryMeters": 217
+  },
+  {
+    "district": "Bretzenheim",
+    "name": "Kindergarten St. Bernhard",
+    "schoolCatchment": "Grundschule Erich Kästner Schule Mainz Bretzenheim-Süd",
+    "schoolId": 26823,
+    "distanceToBoundaryMeters": 72
+  },
+  {
+    "district": "Bretzenheim",
+    "name": "Kindergarten St. Georg",
+    "schoolCatchment": "Grundschule Mainz-Bretzenheim Heinrich-Mumbächer-Schule",
+    "schoolId": 15260,
+    "distanceToBoundaryMeters": 296
+  },
+  {
+    "district": "Bretzenheim",
+    "name": "Gartengewann",
+    "schoolCatchment": "Grundschule Erich Kästner Schule Mainz Bretzenheim-Süd",
+    "schoolId": 26823,
+    "distanceToBoundaryMeters": 161
+  },
+  {
+    "district": "Bretzenheim",
+    "name": "Alte Ziegelei e.V.",
+    "schoolCatchment": "Grundschule Mainz-Bretzenheim Heinrich-Mumbächer-Schule",
+    "schoolId": 15260,
+    "distanceToBoundaryMeters": 105
+  },
+  {
+    "district": "Bretzenheim",
+    "name": "Kindergarten Spielkiste",
+    "schoolCatchment": "Grundschule Mainz-Bretzenheim Heinrich-Mumbächer-Schule",
+    "schoolId": 15260,
+    "distanceToBoundaryMeters": 215
+  },
+  {
+    "district": "Bretzenheim",
+    "name": "Kita Campulino",
+    "schoolCatchment": "Grundschule Mainz-Bretzenheim Heinrich-Mumbächer-Schule",
+    "schoolId": 15260,
+    "distanceToBoundaryMeters": 51
+  },
+  {
+    "district": "Bretzenheim",
+    "name": "Kita Sprösslinge",
+    "schoolCatchment": "Grundschule Mainz-Bretzenheim Heinrich-Mumbächer-Schule",
+    "schoolId": 15260,
+    "distanceToBoundaryMeters": 80
+  },
+  {
+    "district": "Bretzenheim",
+    "name": "Auf der Bezirkssportanlage",
+    "schoolCatchment": "Grundschule Mainz-Bretzenheim Heinrich-Mumbächer-Schule",
+    "schoolId": 15260,
+    "distanceToBoundaryMeters": 131
+  },
+  {
+    "district": "Bretzenheim",
+    "name": "Bretzenheim-Süd",
+    "schoolCatchment": "Grundschule Mainz-Bretzenheim Heinrich-Mumbächer-Schule",
+    "schoolId": 15260,
+    "distanceToBoundaryMeters": 287
+  },
+  {
+    "district": "Bretzenheim",
+    "name": "Kita Bretzelchen",
+    "schoolCatchment": "Grundschule Erich Kästner Schule Mainz Bretzenheim-Süd",
+    "schoolId": 26823,
+    "distanceToBoundaryMeters": 255
+  },
+  {
+    "district": "Drais",
+    "name": "Kindergarten Maria Königin",
+    "schoolCatchment": "Grundschule Mainz-Drais",
+    "schoolId": 15273,
+    "distanceToBoundaryMeters": 413
+  },
+  {
+    "district": "Ebersheim",
+    "name": "Kleine Strolche",
+    "schoolCatchment": "Grundschule im Feldgarten Mainz-Ebersheim",
+    "schoolId": 15287,
+    "distanceToBoundaryMeters": 858
+  },
+  {
+    "district": "Ebersheim",
+    "name": "Wolkenburg",
+    "schoolCatchment": "Grundschule im Feldgarten Mainz-Ebersheim",
+    "schoolId": 15287,
+    "distanceToBoundaryMeters": 567
+  },
+  {
+    "district": "Ebersheim",
+    "name": "Feldmäuse",
+    "schoolCatchment": "Grundschule im Feldgarten Mainz-Ebersheim",
+    "schoolId": 15287,
+    "distanceToBoundaryMeters": 356
+  },
+  {
+    "district": "Ebersheim",
+    "name": "St. Laurentius",
+    "schoolCatchment": "Grundschule im Feldgarten Mainz-Ebersheim",
+    "schoolId": 15287,
+    "distanceToBoundaryMeters": 715
+  },
+  {
+    "district": "Finthen",
+    "name": "Blumenwiese",
+    "schoolCatchment": "Grundschule Mainz Finthen Peter-Härtling-Schule",
+    "schoolId": 26930,
+    "distanceToBoundaryMeters": 961
+  },
+  {
+    "district": "Finthen",
+    "name": "St. Martin",
+    "schoolCatchment": "Grundschule Mainz Finthen Peter-Härtling-Schule",
+    "schoolId": 26930,
+    "distanceToBoundaryMeters": 964
+  },
+  {
+    "district": "Finthen",
+    "name": "Aubachstraße",
+    "schoolCatchment": "Grundschule Mainz Finthen Peter-Härtling-Schule",
+    "schoolId": 26930,
+    "distanceToBoundaryMeters": 623
+  },
+  {
+    "district": "Finthen",
+    "name": "Römerquelle",
+    "schoolCatchment": "Grundschule Mainz Finthen Peter-Härtling-Schule",
+    "schoolId": 26930,
+    "distanceToBoundaryMeters": 322
+  },
+  {
+    "district": "Finthen",
+    "name": "Sonnenkäfer",
+    "schoolCatchment": "Grundschule Mainz Finthen Peter-Härtling-Schule",
+    "schoolId": 26930,
+    "distanceToBoundaryMeters": 853
+  },
+  {
+    "district": "Finthen",
+    "name": "An den Lehmgruben",
+    "schoolCatchment": "Grundschule Mainz Finthen Peter-Härtling-Schule",
+    "schoolId": 26930,
+    "distanceToBoundaryMeters": 186
+  },
+  {
+    "district": "Finthen",
+    "name": "Rodeneckplatz",
+    "schoolCatchment": "Grundschule Mainz Finthen Peter-Härtling-Schule",
+    "schoolId": 26930,
+    "distanceToBoundaryMeters": 640
+  },
+  {
+    "district": "Finthen",
+    "name": "Zauberwald",
+    "schoolCatchment": "Grundschule Mainz Finthen Peter-Härtling-Schule",
+    "schoolId": 26930,
+    "distanceToBoundaryMeters": 705
+  },
+  {
+    "district": "Finthen",
+    "name": "Am Finther Wald (Interimskita)",
+    "schoolCatchment": "Grundschule Mainz Finthen Peter-Härtling-Schule",
+    "schoolId": 26930,
+    "distanceToBoundaryMeters": 127
+  },
+  {
+    "district": "Gonsenheim",
+    "name": "Sandflora",
+    "schoolCatchment": "Grundschule Am Gleisberg Mainz-Gonsenheim",
+    "schoolId": 19721,
+    "distanceToBoundaryMeters": 270
+  },
+  {
+    "district": "Gonsenheim",
+    "name": "Sandflöhe",
+    "schoolCatchment": "Grundschule Am Gleisberg Mainz-Gonsenheim",
+    "schoolId": 19721,
+    "distanceToBoundaryMeters": 214
+  },
+  {
+    "district": "Gonsenheim",
+    "name": "Gonsbachterrassen",
+    "schoolCatchment": "Grundschule Am Gleisberg Mainz-Gonsenheim",
+    "schoolId": 19721,
+    "distanceToBoundaryMeters": 158
+  },
+  {
+    "district": "Gonsenheim",
+    "name": "SchottExpress",
+    "schoolCatchment": "Grundschule Mainz-Mombach Pestalozzi-Schule",
+    "schoolId": 11472,
+    "distanceToBoundaryMeters": 5
+  },
+  {
+    "district": "Gonsenheim",
+    "name": "St. Petrus Canisius",
+    "schoolCatchment": "Grundschule Am Gleisberg Mainz-Gonsenheim",
+    "schoolId": 19721,
+    "distanceToBoundaryMeters": 313
+  },
+  {
+    "district": "Gonsenheim",
+    "name": "Am Großen Sand",
+    "schoolCatchment": "Grundschule Mainz-Gonsenheim Maler-Becker-Schule",
+    "schoolId": 11442,
+    "distanceToBoundaryMeters": 59
+  },
+  {
+    "district": "Gonsenheim",
+    "name": "Maler-Becker-Schule",
+    "schoolCatchment": "Grundschule Mainz-Gonsenheim Maler-Becker-Schule",
+    "schoolId": 11442,
+    "distanceToBoundaryMeters": 459
+  },
+  {
+    "district": "Gonsenheim",
+    "name": "Hexenkessel",
+    "schoolCatchment": "Grundschule Mainz-Gonsenheim Maler-Becker-Schule",
+    "schoolId": 11442,
+    "distanceToBoundaryMeters": 196
+  },
+  {
+    "district": "Gonsenheim",
+    "name": "Villa Josefus",
+    "schoolCatchment": "Grundschule Mainz-Gonsenheim Maler-Becker-Schule",
+    "schoolId": 11442,
+    "distanceToBoundaryMeters": 83
+  },
+  {
+    "district": "Gonsenheim",
+    "name": "Burg Unibunt e.V.",
+    "schoolCatchment": "Grundschule Mainz-Gonsenheim Maler-Becker-Schule",
+    "schoolId": 11442,
+    "distanceToBoundaryMeters": 278
+  },
+  {
+    "district": "Gonsenheim",
+    "name": "Am Gonsenheimer Wald",
+    "schoolCatchment": "Grundschule Mainz-Gonsenheim Maler-Becker-Schule",
+    "schoolId": 11442,
+    "distanceToBoundaryMeters": 263
+  },
+  {
+    "district": "Gonsenheim",
+    "name": "Königsgarten",
+    "schoolCatchment": "Grundschule Mainz-Gonsenheim Maler-Becker-Schule",
+    "schoolId": 11442,
+    "distanceToBoundaryMeters": 444
+  },
+  {
+    "district": "Gonsenheim",
+    "name": "Fröbel-Kindergarten Coface Kids",
+    "schoolCatchment": "Grundschule Mainz-Hartenberg-Münchfeld",
+    "schoolId": 11619,
+    "distanceToBoundaryMeters": 214
+  },
+  {
+    "district": "Gonsenheim",
+    "name": "Ev. Kindergarten Gonsenheim",
+    "schoolCatchment": "Grundschule Mainz-Gonsenheim Maler-Becker-Schule",
+    "schoolId": 11442,
+    "distanceToBoundaryMeters": 312
+  },
+  {
+    "district": "Gonsenheim",
+    "name": "St. Stephan",
+    "schoolCatchment": "Grundschule Mainz-Gonsenheim Maler-Becker-Schule",
+    "schoolId": 11442,
+    "distanceToBoundaryMeters": 677
+  },
+  {
+    "district": "Gonsenheim",
+    "name": "Die Bäumlinge",
+    "schoolCatchment": "Außerhalb Mainzer Grundschulbezirke",
+    "schoolId": null,
+    "distanceToBoundaryMeters": 281
+  },
+  {
+    "district": "Hartenberg/Münchfeld",
+    "name": "BGHM Kisselzwerge",
+    "schoolCatchment": "Grundschule Mainz-Gonsenheim Maler-Becker-Schule",
+    "schoolId": 11442,
+    "distanceToBoundaryMeters": 76
+  },
+  {
+    "district": "Hartenberg/Münchfeld",
+    "name": "Eduard-Frank-Straße",
+    "schoolCatchment": "Grundschule Dr. Martin-Luther-King-Schule Mainz",
+    "schoolId": 18726,
+    "distanceToBoundaryMeters": 107
+  },
+  {
+    "district": "Hartenberg/Münchfeld",
+    "name": "Kita Nepomuk (KINZ)",
+    "schoolCatchment": "Grundschule Dr. Martin-Luther-King-Schule Mainz",
+    "schoolId": 18726,
+    "distanceToBoundaryMeters": 59
+  },
+  {
+    "district": "Hartenberg/Münchfeld",
+    "name": "Rasselbande",
+    "schoolCatchment": "Grundschule Dr. Martin-Luther-King-Schule Mainz",
+    "schoolId": 18726,
+    "distanceToBoundaryMeters": 355
+  },
+  {
+    "district": "Hartenberg/Münchfeld",
+    "name": "Kita Evangelische Auferstehungsgemeinde",
+    "schoolCatchment": "Grundschule Dr. Martin-Luther-King-Schule Mainz",
+    "schoolId": 18726,
+    "distanceToBoundaryMeters": 367
+  },
+  {
+    "district": "Hartenberg/Münchfeld",
+    "name": "Kindergarten Regenbogen",
+    "schoolCatchment": "Grundschule Dr. Martin-Luther-King-Schule Mainz",
+    "schoolId": 18726,
+    "distanceToBoundaryMeters": 255
+  },
+  {
+    "district": "Hartenberg/Münchfeld",
+    "name": "Kita Hand in Hand",
+    "schoolCatchment": "Grundschule Dr. Martin-Luther-King-Schule Mainz",
+    "schoolId": 18726,
+    "distanceToBoundaryMeters": 74
+  },
+  {
+    "district": "Hartenberg/Münchfeld",
+    "name": "Alte Patrone",
+    "schoolCatchment": "Grundschule Dr. Martin-Luther-King-Schule Mainz",
+    "schoolId": 18726,
+    "distanceToBoundaryMeters": 52
+  },
+  {
+    "district": "Hartenberg/Münchfeld",
+    "name": "Am Hartenbergpark",
+    "schoolCatchment": "Grundschule Dr. Martin-Luther-King-Schule Mainz",
+    "schoolId": 18726,
+    "distanceToBoundaryMeters": 15
+  },
+  {
+    "district": "Hartenberg/Münchfeld",
+    "name": "Kinderkrippe Sausewind",
+    "schoolCatchment": "Grundschule Mainz-Hartenberg-Münchfeld",
+    "schoolId": 11619,
+    "distanceToBoundaryMeters": 57
+  },
+  {
+    "district": "Hartenberg/Münchfeld",
+    "name": "St. Rabanus Maurus",
+    "schoolCatchment": "Grundschule Dr. Martin-Luther-King-Schule Mainz",
+    "schoolId": 18726,
+    "distanceToBoundaryMeters": 96
+  },
+  {
+    "district": "Hartenberg/Münchfeld",
+    "name": "Fröbel-Kindergarten Am Fort Hauptstein",
+    "schoolCatchment": "Grundschule Dr. Martin-Luther-King-Schule Mainz",
+    "schoolId": 18726,
+    "distanceToBoundaryMeters": 169
+  },
+  {
+    "district": "Hartenberg/Münchfeld",
+    "name": "Kita Emmaus",
+    "schoolCatchment": "Grundschule Mainz-Hartenberg-Münchfeld",
+    "schoolId": 11619,
+    "distanceToBoundaryMeters": 177
+  },
+  {
+    "district": "Hechtsheim",
+    "name": "Kita St. Pankratius",
+    "schoolCatchment": "Grundschule Theodor-Heuss-Schule Mainz",
+    "schoolId": 10991,
+    "distanceToBoundaryMeters": 803
+  },
+  {
+    "district": "Hechtsheim",
+    "name": "Frankenhöhe",
+    "schoolCatchment": "Grundschule Theodor-Heuss-Schule Mainz",
+    "schoolId": 10991,
+    "distanceToBoundaryMeters": 182
+  },
+  {
+    "district": "Hechtsheim",
+    "name": "Heuergrund",
+    "schoolCatchment": "Grundschule Theodor-Heuss-Schule Mainz",
+    "schoolId": 10991,
+    "distanceToBoundaryMeters": 1037
+  },
+  {
+    "district": "Hechtsheim",
+    "name": "in.betrieb gGmbH Rheinlinge",
+    "schoolCatchment": "Grundschule Theodor-Heuss-Schule Mainz",
+    "schoolId": 10991,
+    "distanceToBoundaryMeters": 656
+  },
+  {
+    "district": "Hechtsheim",
+    "name": "Am Bürgerhaus Hechtsheim",
+    "schoolCatchment": "Grundschule Theodor-Heuss-Schule Mainz",
+    "schoolId": 10991,
+    "distanceToBoundaryMeters": 1148
+  },
+  {
+    "district": "Hechtsheim",
+    "name": "Zagrebplatz",
+    "schoolCatchment": "Grundschule Theodor-Heuss-Schule Mainz",
+    "schoolId": 10991,
+    "distanceToBoundaryMeters": 997
+  },
+  {
+    "district": "Hechtsheim",
+    "name": "St. Franziska",
+    "schoolCatchment": "Grundschule Theodor-Heuss-Schule Mainz",
+    "schoolId": 10991,
+    "distanceToBoundaryMeters": 134
+  },
+  {
+    "district": "Hechtsheim",
+    "name": "Ev. Kita Hechtsheim",
+    "schoolCatchment": "Grundschule Theodor-Heuss-Schule Mainz",
+    "schoolId": 10991,
+    "distanceToBoundaryMeters": 885
+  },
+  {
+    "district": "Laubenheim",
+    "name": "Maria Heimsuchung",
+    "schoolCatchment": "Grundschule Mainz-Laubenheim",
+    "schoolId": 15290,
+    "distanceToBoundaryMeters": 618
+  },
+  {
+    "district": "Laubenheim",
+    "name": "MinniMax",
+    "schoolCatchment": "Grundschule Mainz-Laubenheim",
+    "schoolId": 15290,
+    "distanceToBoundaryMeters": 220
+  },
+  {
+    "district": "Laubenheim",
+    "name": "Riedweg",
+    "schoolCatchment": "Grundschule Mainz-Laubenheim",
+    "schoolId": 15290,
+    "distanceToBoundaryMeters": 662
+  },
+  {
+    "district": "Lerchenberg",
+    "name": "Kindertagesstätte auf dem ZDF-Gelände",
+    "schoolCatchment": "Grundschule Mainz-Lerchenberg",
+    "schoolId": 10148,
+    "distanceToBoundaryMeters": 19
+  },
+  {
+    "district": "Lerchenberg",
+    "name": "Integrative Lerchenberg",
+    "schoolCatchment": "Grundschule Mainz-Lerchenberg",
+    "schoolId": 10148,
+    "distanceToBoundaryMeters": 46
+  },
+  {
+    "district": "Lerchenberg",
+    "name": "Am Bürgerhaus Lerchenberg",
+    "schoolCatchment": "Grundschule Mainz-Lerchenberg",
+    "schoolId": 10148,
+    "distanceToBoundaryMeters": 229
+  },
+  {
+    "district": "Lerchenberg",
+    "name": "Kindergarten St. Franziskus",
+    "schoolCatchment": "Grundschule Mainz-Lerchenberg",
+    "schoolId": 10148,
+    "distanceToBoundaryMeters": 76
+  },
+  {
+    "district": "Lerchenberg",
+    "name": "Evangelischer Maria-Magdalena Kindergarten",
+    "schoolCatchment": "Grundschule Mainz-Lerchenberg",
+    "schoolId": 10148,
+    "distanceToBoundaryMeters": 208
+  },
+  {
+    "district": "Marienborn",
+    "name": "Ruhestraße",
+    "schoolCatchment": "Grundschule Mainz-Marienborn",
+    "schoolId": 15303,
+    "distanceToBoundaryMeters": 448
+  },
+  {
+    "district": "Marienborn",
+    "name": "Pfarrer-Bergmann-Str.",
+    "schoolCatchment": "Grundschule Mainz-Marienborn",
+    "schoolId": 15303,
+    "distanceToBoundaryMeters": 241
+  },
+  {
+    "district": "Mombach",
+    "name": "Mombach-West I",
+    "schoolCatchment": "Grundschule Mainz-Mombach-West",
+    "schoolId": 11259,
+    "distanceToBoundaryMeters": 127
+  },
+  {
+    "district": "Mombach",
+    "name": "Hauptstraße",
+    "schoolCatchment": "Grundschule Mainz-Mombach Pestalozzi-Schule",
+    "schoolId": 11472,
+    "distanceToBoundaryMeters": 115
+  },
+  {
+    "district": "Mombach",
+    "name": "Mombach-West II",
+    "schoolCatchment": "Grundschule Mainz-Mombach-West",
+    "schoolId": 11259,
+    "distanceToBoundaryMeters": 181
+  },
+  {
+    "district": "Mombach",
+    "name": "Am alten Kerbeplatz",
+    "schoolCatchment": "Grundschule Mainz-Mombach Pestalozzi-Schule",
+    "schoolId": 11472,
+    "distanceToBoundaryMeters": 381
+  },
+  {
+    "district": "Mombach",
+    "name": "Kindertagesstätte Herz Jesu",
+    "schoolCatchment": "Grundschule Mainz-Mombach Pestalozzi-Schule",
+    "schoolId": 11472,
+    "distanceToBoundaryMeters": 478
+  },
+  {
+    "district": "Mombach",
+    "name": "Ev. Kindergarten Mombach",
+    "schoolCatchment": "Grundschule Mainz-Mombach Pestalozzi-Schule",
+    "schoolId": 11472,
+    "distanceToBoundaryMeters": 186
+  },
+  {
+    "district": "Mombach",
+    "name": "Kindergarten Heilig Geist",
+    "schoolCatchment": "Grundschule Mainz-Mombach-West",
+    "schoolId": 11259,
+    "distanceToBoundaryMeters": 96
+  },
+  {
+    "district": "Neustadt",
+    "name": "Kindergarten Liebfrauen",
+    "schoolCatchment": "Grundschule Feldbergschule Mainz",
+    "schoolId": 11335,
+    "distanceToBoundaryMeters": 21
+  },
+  {
+    "district": "Neustadt",
+    "name": "Emausweg",
+    "schoolCatchment": "Grundschule Feldbergschule Mainz",
+    "schoolId": 11335,
+    "distanceToBoundaryMeters": 39
+  },
+  {
+    "district": "Neustadt",
+    "name": "Kreyßigstraße",
+    "schoolCatchment": "Grundschule Mainz Goetheschule",
+    "schoolId": 11379,
+    "distanceToBoundaryMeters": 95
+  },
+  {
+    "district": "Neustadt",
+    "name": "Neustadtzentrum",
+    "schoolCatchment": "Grundschule Mainz Goetheschule",
+    "schoolId": 11379,
+    "distanceToBoundaryMeters": 76
+  },
+  {
+    "district": "Neustadt",
+    "name": "Forsterstraße",
+    "schoolCatchment": "Grundschule Mainz Goetheschule",
+    "schoolId": 11379,
+    "distanceToBoundaryMeters": 10
+  },
+  {
+    "district": "Neustadt",
+    "name": "Gabelsbergerstraße",
+    "schoolCatchment": "Grundschule Mainz Goetheschule",
+    "schoolId": 11379,
+    "distanceToBoundaryMeters": 30
+  },
+  {
+    "district": "Neustadt",
+    "name": "Feldbergplatz",
+    "schoolCatchment": "Grundschule Feldbergschule Mainz",
+    "schoolId": 11335,
+    "distanceToBoundaryMeters": 262
+  },
+  {
+    "district": "Neustadt",
+    "name": "Goetheplatz",
+    "schoolCatchment": "Grundschule Mainz Goetheschule",
+    "schoolId": 11379,
+    "distanceToBoundaryMeters": 91
+  },
+  {
+    "district": "Neustadt",
+    "name": "Eltern-Kinder-Initiative Wundertüte e.V.",
+    "schoolCatchment": "Grundschule Mainz Goetheschule",
+    "schoolId": 11379,
+    "distanceToBoundaryMeters": 89
+  },
+  {
+    "district": "Neustadt",
+    "name": "Kinderwiese",
+    "schoolCatchment": "Grundschule Feldbergschule Mainz",
+    "schoolId": 11335,
+    "distanceToBoundaryMeters": 4
+  },
+  {
+    "district": "Neustadt",
+    "name": "Moltkestraße",
+    "schoolCatchment": "Grundschule Mainz Goetheschule",
+    "schoolId": 11379,
+    "distanceToBoundaryMeters": 169
+  },
+  {
+    "district": "Neustadt",
+    "name": "Kinderkrippe ElKiKo",
+    "schoolCatchment": "Grundschule Mainz Goetheschule",
+    "schoolId": 11379,
+    "distanceToBoundaryMeters": 101
+  },
+  {
+    "district": "Neustadt",
+    "name": "Am Zollhafen",
+    "schoolCatchment": "Grundschule Feldbergschule Mainz",
+    "schoolId": 11335,
+    "distanceToBoundaryMeters": 179
+  },
+  {
+    "district": "Neustadt",
+    "name": "Wallaustraße",
+    "schoolCatchment": "Grundschule Feldbergschule Mainz",
+    "schoolId": 11335,
+    "distanceToBoundaryMeters": 72
+  },
+  {
+    "district": "Neustadt",
+    "name": "Kindergarten St. Joseph",
+    "schoolCatchment": "Grundschule Feldbergschule Mainz",
+    "schoolId": 11335,
+    "distanceToBoundaryMeters": 126
+  },
+  {
+    "district": "Neustadt",
+    "name": "Kunterbunt",
+    "schoolCatchment": "Grundschule Mainz Leibniz-Schule",
+    "schoolId": 18730,
+    "distanceToBoundaryMeters": 224
+  },
+  {
+    "district": "Neustadt",
+    "name": "Evangelisches Pauluskinderhaus",
+    "schoolCatchment": "Grundschule Mainz Goetheschule",
+    "schoolId": 11379,
+    "distanceToBoundaryMeters": 117
+  },
+  {
+    "district": "Neustadt",
+    "name": "Rheinallee",
+    "schoolCatchment": "Grundschule Feldbergschule Mainz",
+    "schoolId": 11335,
+    "distanceToBoundaryMeters": 195
+  },
+  {
+    "district": "Oberstadt",
+    "name": "Auf dem Unigelände",
+    "schoolCatchment": "Grundschule An den Römersteinen Mainz-Zahlbach",
+    "schoolId": 15317,
+    "distanceToBoundaryMeters": 24
+  },
+  {
+    "district": "Oberstadt",
+    "name": "Zahlbach",
+    "schoolCatchment": "Grundschule An den Römersteinen Mainz-Zahlbach",
+    "schoolId": 15317,
+    "distanceToBoundaryMeters": 223
+  },
+  {
+    "district": "Oberstadt",
+    "name": "Hort Freiligrathstraße",
+    "schoolCatchment": "Ganztagsschule Ludwig-Schwamb-Schule Mainz",
+    "schoolId": 10794,
+    "distanceToBoundaryMeters": 110
+  },
+  {
+    "district": "Oberstadt",
+    "name": "Berliner Viertel",
+    "schoolCatchment": "Ganztagsschule Ludwig-Schwamb-Schule Mainz",
+    "schoolId": 10794,
+    "distanceToBoundaryMeters": 447
+  },
+  {
+    "district": "Oberstadt",
+    "name": "St. Alban/ St. Jakobus",
+    "schoolCatchment": "Ganztagsschule Ludwig-Schwamb-Schule Mainz",
+    "schoolId": 10794,
+    "distanceToBoundaryMeters": 45
+  },
+  {
+    "district": "Oberstadt",
+    "name": "Gleiwitzer Straße",
+    "schoolCatchment": "Ganztagsschule Ludwig-Schwamb-Schule Mainz",
+    "schoolId": 10794,
+    "distanceToBoundaryMeters": 48
+  },
+  {
+    "district": "Oberstadt",
+    "name": "Kinderhaus Mainz",
+    "schoolCatchment": "Grundschule Mainz-Altstadt Eisgrubschule",
+    "schoolId": 15257,
+    "distanceToBoundaryMeters": 82
+  },
+  {
+    "district": "Oberstadt",
+    "name": "Spielund Lernstube SkF",
+    "schoolCatchment": "Grundschule An den Römersteinen Mainz-Zahlbach",
+    "schoolId": 15317,
+    "distanceToBoundaryMeters": 54
+  },
+  {
+    "district": "Oberstadt",
+    "name": "Unimediminis",
+    "schoolCatchment": "Grundschule An den Römersteinen Mainz-Zahlbach",
+    "schoolId": 15317,
+    "distanceToBoundaryMeters": 41
+  },
+  {
+    "district": "Oberstadt",
+    "name": "Kita Familienzentrum Schillstraße",
+    "schoolCatchment": "Ganztagsschule Ludwig-Schwamb-Schule Mainz",
+    "schoolId": 10794,
+    "distanceToBoundaryMeters": 145
+  },
+  {
+    "district": "Oberstadt",
+    "name": "Am Rodelberg (Interimskita)",
+    "schoolCatchment": "Ganztagsschule Ludwig-Schwamb-Schule Mainz",
+    "schoolId": 10794,
+    "distanceToBoundaryMeters": 288
+  },
+  {
+    "district": "Oberstadt",
+    "name": "Kinderhaus Villa Nees",
+    "schoolCatchment": "Ganztagsschule Ludwig-Schwamb-Schule Mainz",
+    "schoolId": 10794,
+    "distanceToBoundaryMeters": 20
+  },
+  {
+    "district": "Oberstadt",
+    "name": "Heilig Kreuz",
+    "schoolCatchment": "Ganztagsschule Ludwig-Schwamb-Schule Mainz",
+    "schoolId": 10794,
+    "distanceToBoundaryMeters": 22
+  },
+  {
+    "district": "Oberstadt",
+    "name": "Ev. Melanchthon Kindergarten",
+    "schoolCatchment": "Grundschule An den Römersteinen Mainz-Zahlbach",
+    "schoolId": 15317,
+    "distanceToBoundaryMeters": 129
+  },
+  {
+    "district": "Oberstadt",
+    "name": "Kiga Lutherkirche",
+    "schoolCatchment": "Grundschule Mainz-Altstadt Eisgrubschule",
+    "schoolId": 15257,
+    "distanceToBoundaryMeters": 67
+  },
+  {
+    "district": "Weisenau",
+    "name": "Annemarie-Renger-Straße",
+    "schoolCatchment": "Grundschule Mainz-Weisenau Schillerschule",
+    "schoolId": 18246,
+    "distanceToBoundaryMeters": 199
+  },
+  {
+    "district": "Weisenau",
+    "name": "Maria-Königin",
+    "schoolCatchment": "Grundschule Mainz-Weisenau Schillerschule",
+    "schoolId": 18246,
+    "distanceToBoundaryMeters": 246
+  },
+  {
+    "district": "Weisenau",
+    "name": "St. Elisabeth",
+    "schoolCatchment": "Grundschule Mainz-Weisenau Schillerschule",
+    "schoolId": 18246,
+    "distanceToBoundaryMeters": 361
+  },
+  {
+    "district": "Weisenau",
+    "name": "Am Großberg",
+    "schoolCatchment": "Grundschule Mainz-Weisenau Schillerschule",
+    "schoolId": 18246,
+    "distanceToBoundaryMeters": 101
+  },
+  {
+    "district": "Weisenau",
+    "name": "Friedrich-Ebert-Straße",
+    "schoolCatchment": "Grundschule Mainz-Weisenau Schillerschule",
+    "schoolId": 18246,
+    "distanceToBoundaryMeters": 525
+  },
+  {
+    "district": "Weisenau",
+    "name": "Jakob-Laubach-Straße",
+    "schoolCatchment": "Grundschule Mainz-Weisenau Schillerschule",
+    "schoolId": 18246,
+    "distanceToBoundaryMeters": 151
+  },
+  {
+    "district": "Weisenau",
+    "name": "Arche Noah",
+    "schoolCatchment": "Grundschule Mainz-Weisenau Schillerschule",
+    "schoolId": 18246,
+    "distanceToBoundaryMeters": 521
+  }
+]

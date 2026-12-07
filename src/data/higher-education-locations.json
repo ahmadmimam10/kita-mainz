@@ -1,0 +1,68 @@
+[
+  {
+    "id": "jgu-main-campus",
+    "name": "Johannes Gutenberg-Universität Mainz · Hauptcampus",
+    "address": "Saarstraße 21, 55122 Mainz",
+    "sourceUrl": "https://www.mainz.de/angebote-entdecken/arbeit-bildung-wissenschaft/wissenschaft/universitaet-mainz"
+  },
+  {
+    "id": "jgu-university-medicine",
+    "name": "Universitätsmedizin der Johannes Gutenberg-Universität Mainz",
+    "address": "Langenbeckstraße 1, 55131 Mainz",
+    "sourceUrl": "https://www.unimedizin-mainz.de/ueber-uns/die-universitaetsmedizin-mainz/kontakt.html"
+  },
+  {
+    "id": "jgu-school-of-music",
+    "name": "Hochschule für Musik Mainz",
+    "address": "Jakob-Welder-Weg 28, 55128 Mainz",
+    "sourceUrl": "https://www.musik.uni-mainz.de/anreise/"
+  },
+  {
+    "id": "jgu-art-school",
+    "name": "Kunsthochschule Mainz",
+    "address": "Am Taubertsberg 6, 55122 Mainz",
+    "sourceUrl": "https://kunsthochschule-mainz.de/kunsthochschule/service/anfahrt/"
+  },
+  {
+    "id": "jgu-art-school-boppstrasse",
+    "name": "Kunsthochschule Mainz · Außenstelle Boppstraße",
+    "address": "Boppstraße 26 A, 55118 Mainz",
+    "sourceUrl": "https://kunsthochschule-mainz.de/kunsthochschule/service/anfahrt/"
+  },
+  {
+    "id": "hs-mainz-campus",
+    "name": "Hochschule Mainz · Standort Campus",
+    "address": "Lucy-Hillebrand-Straße 2, 55128 Mainz",
+    "sourceUrl": "https://www.hs-mainz.de/standorte/"
+  },
+  {
+    "id": "hs-mainz-holzstrasse",
+    "name": "Hochschule Mainz · Standort Holzstraße",
+    "address": "Holzstraße 36, 55116 Mainz",
+    "sourceUrl": "https://www.hs-mainz.de/standorte/"
+  },
+  {
+    "id": "hs-mainz-wallstrasse",
+    "name": "Hochschule Mainz · Standort Wallstraße",
+    "address": "Wallstraße 11, 55122 Mainz",
+    "sourceUrl": "https://www.hs-mainz.de/standorte/"
+  },
+  {
+    "id": "kh-mainz",
+    "name": "Katholische Hochschule Mainz",
+    "address": "Saarstraße 3, 55122 Mainz",
+    "sourceUrl": "https://www.kh-mz.de/kontakt"
+  },
+  {
+    "id": "cbs-mainz",
+    "name": "CBS University of Applied Sciences · Campus Mainz",
+    "address": "Rheinstraße 4 L, 55116 Mainz",
+    "sourceUrl": "https://www.mainz.de/angebote-entdecken/arbeit-bildung-wissenschaft/wissenschaft/cbs-international-business-school"
+  },
+  {
+    "id": "fom-mainz",
+    "name": "FOM Hochschule · Hochschulzentrum Mainz",
+    "address": "Holzhofstraße 3, 55116 Mainz",
+    "sourceUrl": "https://www.mainz.de/angebote-entdecken/arbeit-bildung-wissenschaft/wissenschaft/fom-hochschule-fuer-berufstaetige"
+  }
+]

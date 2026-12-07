@@ -1,0 +1,131 @@
+/* Kartenrahmen (Leaflet) – gemeinsame Gestaltung aller interaktiven Karten */
+
+.mapframe { position: relative; height: clamp(420px, 68vh, 760px); background: #e9ebe7; border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; isolation: isolate; }
+.mapframe[data-expanded="true"] { position: fixed; inset: 0; z-index: 80; height: auto; border: 0; border-radius: 0; }
+.mapframe:fullscreen { height: 100vh; border: 0; border-radius: 0; }
+.mapframe-map { position: absolute; inset: 0; font-family: var(--font-sans); background: #e9ebe7; outline-offset: -2px; }
+.mapframe[data-crosshair="true"] .mapframe-map.leaflet-grab { cursor: crosshair; }
+
+/* ruhige Grundkarte; „Farbig“ schaltet den Filter ab */
+.map-basemap { filter: grayscale(0.92) contrast(0.92) brightness(1.06); transition: filter 0.4s; }
+.mapframe[data-colour="true"] .map-basemap { filter: none; }
+
+.leaflet-container { font: inherit; color: var(--ink); }
+.leaflet-container a { color: var(--ink); }
+.leaflet-control-attribution { font-size: 10.5px; background: rgb(255 255 255 / 0.8) !important; padding: 1px 6px; }
+.leaflet-popup-content-wrapper { border-radius: var(--radius); box-shadow: var(--shadow-pop); border: 1px solid var(--ink); padding: 0; }
+.leaflet-popup-content { margin: 0; font-size: 0.84rem; line-height: 1.45; min-width: 220px; }
+.leaflet-popup-tip { border: 1px solid var(--ink); box-shadow: none; }
+.leaflet-container a.leaflet-popup-close-button { top: 6px; right: 6px; width: 24px; height: 24px; font-size: 18px; line-height: 22px; color: var(--muted); border-radius: 2px; }
+.leaflet-container a.leaflet-popup-close-button:hover { background: var(--ink); color: #fff; }
+.leaflet-tooltip { font: inherit; font-size: 0.76rem; font-weight: 500; color: var(--ink); border: 1px solid var(--rule); border-radius: 2px; padding: 2px 6px; box-shadow: 0 1px 3px rgb(21 24 27 / 0.12); }
+
+.map-popup { display: grid; gap: 6px; padding: 14px 34px 14px 14px; }
+.map-popup strong { font-family: var(--font-serif); font-size: 1.05rem; line-height: 1.2; letter-spacing: -0.01em; }
+.map-popup span { color: var(--muted); font-size: 0.78rem; }
+.map-popup p { margin: 0; }
+.map-popup dl { display: grid; grid-template-columns: repeat(4, auto); gap: 0 14px; margin: 4px 0 2px; padding: 8px 0; border-block: 1px solid var(--rule-soft); justify-content: start; }
+.map-popup dl div { display: grid; }
+.map-popup dt { font-size: 0.7rem; color: var(--muted); }
+.map-popup dd { font-weight: 600; font-size: 0.95rem; }
+.map-popup-links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 2px; }
+.map-popup-links a { font-weight: 600; font-size: 0.8rem; border-bottom: 1px solid var(--rule); }
+.map-popup-links a:hover { color: var(--red); border-color: var(--red); }
+.map-popup-entry { display: grid; gap: 2px; }
+.map-popup-entry + .map-popup-entry { padding-top: 8px; border-top: 1px solid var(--rule-soft); }
+
+/* Flächen-Beschriftungen */
+.leaflet-tooltip.map-area-label { background: transparent; border: 0; box-shadow: none; padding: 0; font-size: 0.72rem; font-weight: 600; color: var(--ink); text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff; white-space: nowrap; }
+.leaflet-tooltip.map-area-label::before { display: none; }
+.leaflet-tooltip.map-area-label-room { color: #4a3b85; font-size: 0.8rem; }
+
+/* Schulen */
+.map-school span { display: grid; place-items: center; width: 20px; height: 20px; font-size: 11px; font-weight: 700; line-height: 1; border-radius: 2px; box-shadow: 0 1px 3px rgb(21 24 27 / 0.3); transition: transform 0.15s; }
+.map-school:hover span { transform: scale(1.15); }
+.map-school-primary span { background: var(--ink); color: #fff; border: 1.5px solid #fff; }
+.map-school-secondary span { background: #fff; color: var(--ink); border: 1.5px solid var(--ink); }
+.map-catchment-school span { display: block; width: 16px; height: 16px; border: 2px solid #fff; border-radius: 2px; box-shadow: 0 1px 3px rgb(21 24 27 / 0.35); transform: rotate(45deg); }
+.leaflet-tooltip.map-catchment-label { font-size: 0.7rem; font-weight: 600; padding: 1px 5px; background: rgb(255 255 255 / 0.92); }
+.leaflet-tooltip.map-catchment-label::before { display: none; }
+.map-catchment-image { mix-blend-mode: multiply; }
+
+/* Kita-Punkte */
+.map-kita { display: grid; place-items: center; }
+.map-kita span { display: block; width: var(--size, 14px); height: var(--size, 14px); background: var(--colour, var(--ink)); border: 2px solid #fff; border-radius: 50%; box-shadow: 0 1px 4px rgb(21 24 27 / 0.35); transition: transform 0.18s var(--ease), box-shadow 0.18s; }
+/* Weit herausgezoomt liegen die Kitas dicht beieinander – die Punkte werden kleiner. */
+.mapframe[data-zoom="far"] .map-kita span { transform: scale(0.6); border-width: 1.5px; }
+.mapframe[data-zoom="mid"] .map-kita span { transform: scale(0.8); }
+.mapframe .map-kita:hover span, .mapframe .map-kita[data-hover="true"] span { transform: scale(1.3); box-shadow: 0 0 0 2px var(--ink), 0 2px 6px rgb(21 24 27 / 0.3); }
+.mapframe .map-kita[data-selected="true"] span { transform: scale(1.35); box-shadow: 0 0 0 3px var(--red), 0 2px 8px rgb(21 24 27 / 0.35); }
+.map-kita[data-dimmed="true"] span { opacity: 0.85; background: #8a8f94; border-width: 1.5px; box-shadow: 0 0 0 1px rgb(21 24 27 / 0.18); }
+.leaflet-tooltip.map-kita-label { background: rgb(255 255 255 / 0.9); border: 0; box-shadow: none; padding: 0 4px; font-size: 0.72rem; font-weight: 500; color: var(--ink); white-space: nowrap; }
+.leaflet-tooltip.map-kita-label::before { display: none; }
+.mapframe-no-names .map-kita-label { display: none; }
+.map-options { display: flex; align-items: center; gap: 12px; padding: 6px 10px 6px 6px; }
+.map-options .seg { border: 0; padding: 0; background: transparent; }
+.map-options .seg button { min-height: 28px; padding: 0 10px; font-size: 0.78rem; }
+.map-options label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 500; cursor: pointer; }
+.map-options input { width: 15px; height: 15px; margin: 0; accent-color: var(--ink); }
+
+/* Start- und Zielpunkte (Erreichbarkeit) */
+.map-origin span { display: block; width: 22px; height: 22px; background: var(--red); border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px var(--red), 0 2px 8px rgb(21 24 27 / 0.4); }
+.map-origin[data-kind="compare"] span { background: var(--violet); box-shadow: 0 0 0 2px var(--violet), 0 2px 8px rgb(21 24 27 / 0.4); }
+.map-origin.leaflet-marker-draggable { cursor: grab; }
+
+/* Bedienknöpfe */
+.mapframe-tools { position: absolute; top: 12px; right: 12px; z-index: 600; display: grid; gap: 8px; }
+.mapframe-toolgroup { display: grid; background: #fff; border: 1px solid var(--ink); border-radius: var(--radius); box-shadow: 0 2px 8px rgb(21 24 27 / 0.14); overflow: hidden; }
+.mapframe-toolgroup button { position: relative; width: 36px; height: 36px; display: grid; place-items: center; color: var(--ink); transition: background 0.18s, color 0.18s; }
+.mapframe-toolgroup button + button { border-top: 1px solid var(--rule); }
+.mapframe-toolgroup button:hover, .mapframe-toolgroup button[aria-expanded="true"], .mapframe-toolgroup button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.mapframe-toolgroup button[data-count]::after { content: attr(data-count); position: absolute; top: 3px; right: 3px; min-width: 14px; height: 14px; display: grid; place-items: center; font-size: 9.5px; font-weight: 700; background: var(--red); color: #fff; border-radius: 99px; }
+
+.mapframe-panel { position: absolute; top: 12px; right: 58px; z-index: 610; width: 252px; padding: 12px 14px 14px; background: #fff; border: 1px solid var(--ink); border-radius: var(--radius); box-shadow: var(--shadow-pop); display: grid; gap: 2px; animation: rise 0.22s var(--ease) both; }
+.mapframe-panel header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.mapframe-panel header strong { font-family: var(--font-serif); font-size: 1.02rem; }
+.mapframe-panel header button { width: 24px; height: 24px; display: grid; place-items: center; color: var(--muted); border-radius: 2px; }
+.mapframe-panel header button:hover { background: var(--ink); color: #fff; }
+.mapframe-panel label { display: flex; align-items: center; gap: 9px; padding: 6px 0; font-size: 0.86rem; cursor: pointer; }
+.mapframe-panel label input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); flex: none; }
+.mapframe-panel label em { font-style: normal; font-size: 0.72rem; color: var(--muted); margin-left: auto; }
+.mapframe-swatch { width: 16px; height: 12px; flex: none; display: block; }
+.mapframe-swatch-districts { border: 2px solid var(--ink); }
+.mapframe-swatch-socialRooms { border: 3px solid var(--violet); background: rgb(91 74 156 / 0.1); }
+.mapframe-swatch-catchments { background: linear-gradient(90deg, hsl(208 62% 42%) 0 33%, hsl(12 62% 42%) 33% 66%, hsl(152 62% 34%) 66%); }
+.mapframe-swatch-primarySchools { width: 12px; height: 12px; margin-inline: 2px; background: var(--ink); border-radius: 2px; }
+.mapframe-swatch-secondarySchools { width: 12px; height: 12px; margin-inline: 2px; background: #fff; border: 1.5px solid var(--ink); border-radius: 2px; }
+.mapframe-panel-note { margin: 4px 0 2px; padding: 8px 10px; background: var(--surface-2); border-left: 2px solid var(--amber); font-size: 0.76rem; line-height: 1.45; color: var(--ink-2); }
+.mapframe-panel-base { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--rule-soft); font-size: 0.8rem; color: var(--muted); }
+.mapframe-panel-base .seg button { min-height: 26px; padding: 0 10px; font-size: 0.78rem; }
+
+/* Die allgemeine Regel „svg { max-width: 100% }“ würde Zeichenflächen in eigenen Kartenebenen auf Breite 0 drücken. */
+.leaflet-container .leaflet-pane > svg, .leaflet-container .leaflet-pane > canvas { max-width: none; max-height: none; }
+/* Ist ein Kita-Fenster offen, treten die Hinweise über der Karte zurück, damit sie es nicht verdecken. */
+.mapframe[data-popup="open"] .mapframe-topleft, .mapframe[data-popup="open"] .mapframe-bottomleft { opacity: 0; pointer-events: none; }
+.mapframe-topleft, .mapframe-bottomleft { transition: opacity 0.2s; }
+.mapframe-topleft { position: absolute; top: 12px; left: 12px; z-index: 590; display: grid; gap: 8px; justify-items: start; max-width: min(360px, calc(100% - 130px)); }
+.mapframe-bottomleft { position: absolute; left: 12px; bottom: 12px; z-index: 590; max-width: calc(100% - 24px); }
+.map-card { background: rgb(255 255 255 / 0.96); border: 1px solid var(--ink); border-radius: var(--radius); box-shadow: 0 2px 10px rgb(21 24 27 / 0.14); padding: 9px 12px; font-size: 0.8rem; line-height: 1.4; }
+.map-card strong { font-weight: 600; }
+.map-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+.map-legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.map-legend i { width: 11px; height: 11px; border-radius: 50%; display: block; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgb(21 24 27 / 0.25); flex: none; }
+.map-legend i.square { border-radius: 2px; }
+.map-legend i.area { width: 16px; height: 11px; border-radius: 1px; border: 0; box-shadow: none; }
+
+.mapframe-hint { position: absolute; left: 50%; bottom: 44px; z-index: 620; transform: translate(-50%, 8px); padding: 7px 12px; background: var(--ink); color: #fff; font-size: 0.8rem; font-weight: 500; border-radius: 99px; opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s var(--ease); white-space: nowrap; }
+.mapframe-hint[data-visible="true"] { opacity: 1; transform: translate(-50%, 0); }
+
+.map-busy { position: absolute; inset: 0; z-index: 580; display: grid; place-items: center; background: rgb(243 243 239 / 0.55); backdrop-filter: blur(1px); pointer-events: none; animation: fade 0.25s both; }
+.map-busy span { display: inline-flex; align-items: center; gap: 10px; padding: 9px 14px; background: var(--ink); color: #fff; font-size: 0.84rem; font-weight: 500; border-radius: 99px; box-shadow: var(--shadow-pop); }
+.map-busy span::before { content: ""; width: 13px; height: 13px; border: 2px solid #fff; border-right-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; }
+
+@media (max-width: 640px) {
+  .mapframe { height: clamp(380px, 62vh, 560px); }
+  .mapframe-panel { right: 12px; top: 148px; }
+  .mapframe-topleft { max-width: calc(100% - 64px); }
+  .map-options { padding: 6px 8px; gap: 8px; font-size: 0.76rem; }
+  .map-options .seg button { padding: 0 8px; min-height: 28px; font-size: 0.76rem; }
+  .map-legend { gap: 2px 10px; font-size: 0.72rem; padding: 6px 9px; }
+}
+@media print { .mapframe-tools, .mapframe-panel, .mapframe-hint { display: none !important; } }

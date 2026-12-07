@@ -1,0 +1,2610 @@
+{
+  "meta": {
+    "title": "Kindertagesstättenbedarfsplan 2026",
+    "capacityDate": "31.12.2025",
+    "measuresDate": "01.04.2026",
+    "forecastTo": 2030,
+    "source": "Landeshauptstadt Mainz, Kindertagesstättenbedarfsplan 2026"
+  },
+  "city": {
+    "years": [
+      2025,
+      2026,
+      2027,
+      2028,
+      2029,
+      2030
+    ],
+    "entitledChildren": 10096,
+    "children": [
+      9432,
+      9355,
+      9280,
+      9321,
+      9391,
+      9465
+    ],
+    "places": [
+      9381,
+      9466,
+      9607,
+      9712,
+      9883,
+      10183
+    ],
+    "u2Demand": [
+      1271,
+      1228,
+      1288,
+      1300,
+      1312,
+      1315
+    ],
+    "ue2Children": [
+      8161,
+      8127,
+      7992,
+      8021,
+      8079,
+      8150
+    ],
+    "u2Places": [
+      1082,
+      1118,
+      1157,
+      1197,
+      1227,
+      1282
+    ],
+    "ue2Places": [
+      8299,
+      8348,
+      8450,
+      8515,
+      8656,
+      8901
+    ],
+    "historicYears": [
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "historicChildren": [
+      9339,
+      9573,
+      9922,
+      10046,
+      10201,
+      10401,
+      10442,
+      10331,
+      10478,
+      10437,
+      10229,
+      10096
+    ],
+    "historicPlaces": [
+      7900,
+      8053,
+      8192,
+      8344,
+      8512,
+      8730,
+      8851,
+      9061,
+      9048,
+      9217,
+      9407,
+      9381
+    ]
+  },
+  "districts": [
+    {
+      "name": "Altstadt",
+      "daycare": 17,
+      "facilityCount": 6,
+      "u2Demand": [
+        81,
+        82,
+        82,
+        81,
+        80,
+        79
+      ],
+      "ue2Children": [
+        401,
+        405,
+        403,
+        387,
+        378,
+        375
+      ],
+      "u2Places": [
+        41,
+        43,
+        43,
+        43,
+        43,
+        53
+      ],
+      "ue2Places": [
+        376,
+        370,
+        370,
+        370,
+        370,
+        420
+      ],
+      "capacity": {
+        "u2_7h": 0,
+        "u2_9h": 24,
+        "ue2_7h": 138,
+        "ue2_9h": 238,
+        "ue6": 40
+      }
+    },
+    {
+      "name": "Bretzenheim",
+      "daycare": 22,
+      "facilityCount": 13,
+      "u2Demand": [
+        105,
+        88,
+        103,
+        104,
+        107,
+        107
+      ],
+      "ue2Children": [
+        687,
+        683,
+        652,
+        655,
+        675,
+        680
+      ],
+      "u2Places": [
+        84,
+        84,
+        84,
+        84,
+        84,
+        84
+      ],
+      "ue2Places": [
+        829,
+        807,
+        807,
+        807,
+        807,
+        807
+      ],
+      "capacity": {
+        "u2_7h": 18,
+        "u2_9h": 56,
+        "ue2_7h": 355,
+        "ue2_9h": 486,
+        "ue6": 42
+      }
+    },
+    {
+      "name": "Drais",
+      "daycare": 0,
+      "facilityCount": 1,
+      "u2Demand": [
+        15,
+        13,
+        14,
+        14,
+        14,
+        13
+      ],
+      "ue2Children": [
+        95,
+        97,
+        96,
+        98,
+        96,
+        95
+      ],
+      "u2Places": [
+        3,
+        13,
+        15,
+        20,
+        20,
+        20
+      ],
+      "ue2Places": [
+        47,
+        91,
+        100,
+        105,
+        105,
+        105
+      ],
+      "capacity": {
+        "u2_7h": 0,
+        "u2_9h": 3,
+        "ue2_7h": 0,
+        "ue2_9h": 47,
+        "ue6": 0
+      }
+    },
+    {
+      "name": "Ebersheim",
+      "daycare": 7,
+      "facilityCount": 4,
+      "u2Demand": [
+        25,
+        33,
+        33,
+        35,
+        34,
+        35
+      ],
+      "ue2Children": [
+        262,
+        245,
+        238,
+        254,
+        248,
+        251
+      ],
+      "u2Places": [
+        23,
+        25,
+        25,
+        25,
+        25,
+        25
+      ],
+      "ue2Places": [
+        279,
+        260,
+        260,
+        260,
+        260,
+        260
+      ],
+      "capacity": {
+        "u2_7h": 2,
+        "u2_9h": 14,
+        "ue2_7h": 38,
+        "ue2_9h": 241,
+        "ue6": 21
+      }
+    },
+    {
+      "name": "Finthen",
+      "daycare": 15,
+      "facilityCount": 9,
+      "u2Demand": [
+        98,
+        77,
+        87,
+        88,
+        91,
+        96
+      ],
+      "ue2Children": [
+        604,
+        602,
+        584,
+        587,
+        589,
+        608
+      ],
+      "u2Places": [
+        77,
+        70,
+        70,
+        70,
+        70,
+        70
+      ],
+      "ue2Places": [
+        648,
+        635,
+        635,
+        635,
+        635,
+        635
+      ],
+      "capacity": {
+        "u2_7h": 19,
+        "u2_9h": 43,
+        "ue2_7h": 276,
+        "ue2_9h": 372,
+        "ue6": 55
+      }
+    },
+    {
+      "name": "Gonsenheim",
+      "daycare": 49,
+      "facilityCount": 16,
+      "u2Demand": [
+        121,
+        111,
+        123,
+        123,
+        124,
+        119
+      ],
+      "ue2Children": [
+        897,
+        869,
+        841,
+        829,
+        840,
+        816
+      ],
+      "u2Places": [
+        134,
+        134,
+        150,
+        150,
+        150,
+        150
+      ],
+      "ue2Places": [
+        1005,
+        1005,
+        1026,
+        976,
+        976,
+        976
+      ],
+      "capacity": {
+        "u2_7h": 13,
+        "u2_9h": 72,
+        "ue2_7h": 260,
+        "ue2_9h": 745,
+        "ue6": 73
+      }
+    },
+    {
+      "name": "Hartenberg/Münchfeld",
+      "daycare": 20,
+      "facilityCount": 13,
+      "u2Demand": [
+        100,
+        94,
+        99,
+        102,
+        102,
+        101
+      ],
+      "ue2Children": [
+        594,
+        598,
+        591,
+        586,
+        590,
+        590
+      ],
+      "u2Places": [
+        86,
+        86,
+        86,
+        86,
+        101,
+        101
+      ],
+      "ue2Places": [
+        679,
+        679,
+        679,
+        679,
+        739,
+        739
+      ],
+      "capacity": {
+        "u2_7h": 12,
+        "u2_9h": 54,
+        "ue2_7h": 209,
+        "ue2_9h": 470,
+        "ue6": 40
+      }
+    },
+    {
+      "name": "Hechtsheim",
+      "daycare": 23,
+      "facilityCount": 8,
+      "u2Demand": [
+        81,
+        88,
+        90,
+        90,
+        89,
+        89
+      ],
+      "ue2Children": [
+        618,
+        609,
+        588,
+        585,
+        582,
+        596
+      ],
+      "u2Places": [
+        69,
+        78,
+        78,
+        78,
+        78,
+        78
+      ],
+      "ue2Places": [
+        659,
+        653,
+        653,
+        653,
+        653,
+        653
+      ],
+      "capacity": {
+        "u2_7h": 15,
+        "u2_9h": 31,
+        "ue2_7h": 158,
+        "ue2_9h": 501,
+        "ue6": 21
+      }
+    },
+    {
+      "name": "Laubenheim",
+      "daycare": 11,
+      "facilityCount": 3,
+      "u2Demand": [
+        45,
+        45,
+        48,
+        47,
+        46,
+        45
+      ],
+      "ue2Children": [
+        321,
+        326,
+        319,
+        326,
+        322,
+        320
+      ],
+      "u2Places": [
+        39,
+        39,
+        39,
+        39,
+        39,
+        39
+      ],
+      "ue2Places": [
+        309,
+        303,
+        303,
+        303,
+        309,
+        309
+      ],
+      "capacity": {
+        "u2_7h": 28,
+        "u2_9h": 0,
+        "ue2_7h": 74,
+        "ue2_9h": 235,
+        "ue6": 30
+      }
+    },
+    {
+      "name": "Lerchenberg",
+      "daycare": 22,
+      "facilityCount": 5,
+      "u2Demand": [
+        39,
+        43,
+        47,
+        47,
+        47,
+        52
+      ],
+      "ue2Children": [
+        322,
+        331,
+        344,
+        352,
+        356,
+        384
+      ],
+      "u2Places": [
+        68,
+        68,
+        68,
+        68,
+        68,
+        78
+      ],
+      "ue2Places": [
+        415,
+        415,
+        415,
+        415,
+        415,
+        465
+      ],
+      "capacity": {
+        "u2_7h": 17,
+        "u2_9h": 29,
+        "ue2_7h": 109,
+        "ue2_9h": 306,
+        "ue6": 21
+      }
+    },
+    {
+      "name": "Marienborn",
+      "daycare": 6,
+      "facilityCount": 2,
+      "u2Demand": [
+        25,
+        27,
+        28,
+        26,
+        25,
+        25
+      ],
+      "ue2Children": [
+        163,
+        165,
+        164,
+        166,
+        167,
+        166
+      ],
+      "u2Places": [
+        10,
+        10,
+        10,
+        10,
+        10,
+        10
+      ],
+      "ue2Places": [
+        143,
+        143,
+        143,
+        143,
+        143,
+        143
+      ],
+      "capacity": {
+        "u2_7h": 0,
+        "u2_9h": 4,
+        "ue2_7h": 19,
+        "ue2_9h": 124,
+        "ue6": 0
+      }
+    },
+    {
+      "name": "Mombach",
+      "daycare": 35,
+      "facilityCount": 7,
+      "u2Demand": [
+        88,
+        85,
+        82,
+        82,
+        82,
+        81
+      ],
+      "ue2Children": [
+        534,
+        541,
+        552,
+        547,
+        554,
+        549
+      ],
+      "u2Places": [
+        59,
+        59,
+        74,
+        74,
+        74,
+        74
+      ],
+      "ue2Places": [
+        505,
+        494,
+        554,
+        554,
+        554,
+        554
+      ],
+      "capacity": {
+        "u2_7h": 3,
+        "u2_9h": 21,
+        "ue2_7h": 230,
+        "ue2_9h": 275,
+        "ue6": 30
+      }
+    },
+    {
+      "name": "Neustadt",
+      "daycare": 32,
+      "facilityCount": 18,
+      "u2Demand": [
+        186,
+        176,
+        192,
+        197,
+        207,
+        205
+      ],
+      "ue2Children": [
+        1052,
+        1044,
+        996,
+        1000,
+        1024,
+        1043
+      ],
+      "u2Places": [
+        153,
+        149,
+        149,
+        149,
+        164,
+        164
+      ],
+      "ue2Places": [
+        1008,
+        1006,
+        1012,
+        1012,
+        1087,
+        1087
+      ],
+      "capacity": {
+        "u2_7h": 43,
+        "u2_9h": 78,
+        "ue2_7h": 308,
+        "ue2_9h": 700,
+        "ue6": 95
+      }
+    },
+    {
+      "name": "Oberstadt",
+      "daycare": 36,
+      "facilityCount": 15,
+      "u2Demand": [
+        141,
+        144,
+        139,
+        142,
+        144,
+        146
+      ],
+      "ue2Children": [
+        824,
+        815,
+        812,
+        823,
+        837,
+        855
+      ],
+      "u2Places": [
+        162,
+        174,
+        174,
+        189,
+        189,
+        204
+      ],
+      "ue2Places": [
+        843,
+        885,
+        885,
+        935,
+        935,
+        1000
+      ],
+      "capacity": {
+        "u2_7h": 8,
+        "u2_9h": 118,
+        "ue2_7h": 83,
+        "ue2_9h": 760,
+        "ue6": 191
+      }
+    },
+    {
+      "name": "Weisenau",
+      "daycare": 20,
+      "facilityCount": 7,
+      "u2Demand": [
+        121,
+        122,
+        121,
+        122,
+        120,
+        122
+      ],
+      "ue2Children": [
+        786,
+        797,
+        814,
+        826,
+        821,
+        823
+      ],
+      "u2Places": [
+        74,
+        86,
+        92,
+        112,
+        112,
+        132
+      ],
+      "ue2Places": [
+        554,
+        602,
+        608,
+        668,
+        668,
+        748
+      ],
+      "capacity": {
+        "u2_7h": 33,
+        "u2_9h": 21,
+        "ue2_7h": 233,
+        "ue2_9h": 321,
+        "ue6": 40
+      }
+    }
+  ],
+  "facilities": [
+    {
+      "name": "Zeughausgasse",
+      "district": "Altstadt",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 8,
+      "ue2_7h": 0,
+      "ue2_9h": 66,
+      "ue6": 40,
+      "hours": "07.00 h - 17.30 h",
+      "total": 114
+    },
+    {
+      "name": "Am Hopfengarten",
+      "district": "Altstadt",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 8,
+      "ue2_7h": 0,
+      "ue2_9h": 66,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 74
+    },
+    {
+      "name": "St. Peter St. Emmeran",
+      "district": "Altstadt",
+      "operator": "Katholisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 80,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.30 h - 16.00 h",
+      "total": 80
+    },
+    {
+      "name": "Kindergarten St. Rochus",
+      "district": "Altstadt",
+      "operator": "Katholisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 58,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.30 h - 16.00 h",
+      "total": 58
+    },
+    {
+      "name": "Kita Altmünster Kindergarten",
+      "district": "Altstadt",
+      "operator": "Evangelisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 0,
+      "ue2_9h": 59,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 59
+    },
+    {
+      "name": "Windmühlenstraße (Interimskita)",
+      "district": "Altstadt",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 8,
+      "ue2_7h": 0,
+      "ue2_9h": 47,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 55
+    },
+    {
+      "name": "Mühlweg",
+      "district": "Bretzenheim",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 64,
+      "ue2_9h": 27,
+      "ue6": 21,
+      "hours": "07.00 h - 17.00 h",
+      "total": 112
+    },
+    {
+      "name": "Holunderweg",
+      "district": "Bretzenheim",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 18,
+      "ue2_9h": 44,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 62
+    },
+    {
+      "name": "Integrative Kita Hoppetosse",
+      "district": "Bretzenheim",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 6,
+      "u2_9h": 0,
+      "ue2_7h": 74,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.30 h - 15.30 h",
+      "total": 80
+    },
+    {
+      "name": "Kindergarten St. Bernhard",
+      "district": "Bretzenheim",
+      "operator": "Katholisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 61,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.30 h - 15.30 h",
+      "total": 61
+    },
+    {
+      "name": "Kindergarten St. Georg",
+      "district": "Bretzenheim",
+      "operator": "Katholisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 30,
+      "ue2_9h": 50,
+      "ue6": 0,
+      "hours": "07.30 h - 16.30 h",
+      "total": 80
+    },
+    {
+      "name": "Gartengewann",
+      "district": "Bretzenheim",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 12,
+      "ue2_7h": 0,
+      "ue2_9h": 105,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 117
+    },
+    {
+      "name": "Alte Ziegelei e.V.",
+      "district": "Bretzenheim",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 23,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.30 h - 16.00 h",
+      "total": 23
+    },
+    {
+      "name": "Kindergarten Spielkiste",
+      "district": "Bretzenheim",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 50,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.30 h - 16.00 h",
+      "total": 50
+    },
+    {
+      "name": "Kita Campulino",
+      "district": "Bretzenheim",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 0,
+      "u2_9h": 14,
+      "ue2_7h": 0,
+      "ue2_9h": 55,
+      "ue6": 0,
+      "hours": "07.30 h - 17.00 h",
+      "total": 69
+    },
+    {
+      "name": "Kita Sprösslinge",
+      "district": "Bretzenheim",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 0,
+      "u2_9h": 12,
+      "ue2_7h": 0,
+      "ue2_9h": 61,
+      "ue6": 0,
+      "hours": "07.30 h - 17.00 h",
+      "total": 73
+    },
+    {
+      "name": "Auf der Bezirkssportanlage",
+      "district": "Bretzenheim",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 12,
+      "ue2_7h": 0,
+      "ue2_9h": 70,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 82
+    },
+    {
+      "name": "Bretzenheim-Süd",
+      "district": "Bretzenheim",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 6,
+      "ue2_7h": 23,
+      "ue2_9h": 74,
+      "ue6": 21,
+      "hours": "07.00 h - 17.00 h",
+      "total": 124
+    },
+    {
+      "name": "Kita Bretzelchen",
+      "district": "Bretzenheim",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 12,
+      "u2_9h": 0,
+      "ue2_7h": 12,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 24
+    },
+    {
+      "name": "Kindergarten Maria Königin",
+      "district": "Drais",
+      "operator": "Katholisch",
+      "u2_7h": 0,
+      "u2_9h": 3,
+      "ue2_7h": 0,
+      "ue2_9h": 47,
+      "ue6": 0,
+      "hours": "07.00 h - 16.00 h",
+      "total": 50
+    },
+    {
+      "name": "Kleine Strolche",
+      "district": "Ebersheim",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 20,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.30 h - 15.00 h",
+      "total": 20
+    },
+    {
+      "name": "Wolkenburg",
+      "district": "Ebersheim",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 8,
+      "ue2_7h": 0,
+      "ue2_9h": 88,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 96
+    },
+    {
+      "name": "Feldmäuse",
+      "district": "Ebersheim",
+      "operator": "Städtisch",
+      "u2_7h": 2,
+      "u2_9h": 6,
+      "ue2_7h": 18,
+      "ue2_9h": 48,
+      "ue6": 21,
+      "hours": "07.00 h - 17.00 h",
+      "total": 95
+    },
+    {
+      "name": "St. Laurentius",
+      "district": "Ebersheim",
+      "operator": "Katholisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 0,
+      "ue2_9h": 105,
+      "ue6": 0,
+      "hours": "07.00 h - 16.00 h",
+      "total": 105
+    },
+    {
+      "name": "Blumenwiese",
+      "district": "Finthen",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 12,
+      "u2_9h": 0,
+      "ue2_7h": 75,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.30 h - 16.00 h",
+      "total": 87
+    },
+    {
+      "name": "St. Martin",
+      "district": "Finthen",
+      "operator": "Katholisch",
+      "u2_7h": 0,
+      "u2_9h": 10,
+      "ue2_7h": 52,
+      "ue2_9h": 58,
+      "ue6": 0,
+      "hours": "07.00 h - 16.00 h",
+      "total": 120
+    },
+    {
+      "name": "Aubachstraße",
+      "district": "Finthen",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 36,
+      "ue2_9h": 48,
+      "ue6": 21,
+      "hours": "07.00 h - 17.00 h",
+      "total": 105
+    },
+    {
+      "name": "Römerquelle",
+      "district": "Finthen",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 27,
+      "ue2_9h": 37,
+      "ue6": 34,
+      "hours": "07.00 h - 17.00 h",
+      "total": 98
+    },
+    {
+      "name": "Sonnenkäfer",
+      "district": "Finthen",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 3,
+      "u2_9h": 0,
+      "ue2_7h": 28,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.30 h - 16.00 h",
+      "total": 31
+    },
+    {
+      "name": "An den Lehmgruben",
+      "district": "Finthen",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 10,
+      "ue2_7h": 0,
+      "ue2_9h": 86,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 96
+    },
+    {
+      "name": "Rodeneckplatz",
+      "district": "Finthen",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 15,
+      "ue2_7h": 18,
+      "ue2_9h": 78,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 111
+    },
+    {
+      "name": "Zauberwald",
+      "district": "Finthen",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 4,
+      "u2_9h": 0,
+      "ue2_7h": 40,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.30 h - 16.00 h",
+      "total": 44
+    },
+    {
+      "name": "Am Finther Wald (Interimskita)",
+      "district": "Finthen",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 8,
+      "ue2_7h": 0,
+      "ue2_9h": 65,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 73
+    },
+    {
+      "name": "Sandflora",
+      "district": "Gonsenheim",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 8,
+      "ue2_7h": 0,
+      "ue2_9h": 132,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 140
+    },
+    {
+      "name": "Sandflöhe",
+      "district": "Gonsenheim",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 0,
+      "u2_9h": 6,
+      "ue2_7h": 0,
+      "ue2_9h": 40,
+      "ue6": 22,
+      "hours": "07.30 h - 16.30 h",
+      "total": 68
+    },
+    {
+      "name": "Gonsbachterrassen",
+      "district": "Gonsenheim",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 0,
+      "ue2_9h": 132,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 132
+    },
+    {
+      "name": "SchottExpress",
+      "district": "Gonsenheim",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 5,
+      "u2_9h": 11,
+      "ue2_7h": 8,
+      "ue2_9h": 55,
+      "ue6": 21,
+      "hours": "08.00 h - 17.00 h",
+      "total": 100
+    },
+    {
+      "name": "St. Petrus Canisius",
+      "district": "Gonsenheim",
+      "operator": "Katholisch",
+      "u2_7h": 4,
+      "u2_9h": 0,
+      "ue2_7h": 96,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.30 h - 16.00 h",
+      "total": 100
+    },
+    {
+      "name": "Am Großen Sand",
+      "district": "Gonsenheim",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 37,
+      "ue2_9h": 48,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 85
+    },
+    {
+      "name": "Maler-Becker-Schule",
+      "district": "Gonsenheim",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 0,
+      "ue2_9h": 44,
+      "ue6": 30,
+      "hours": "07.00 h - 17.30 h",
+      "total": 74
+    },
+    {
+      "name": "Hexenkessel",
+      "district": "Gonsenheim",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 4,
+      "u2_9h": 0,
+      "ue2_7h": 26,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.45 h - 16.15 h",
+      "total": 30
+    },
+    {
+      "name": "Villa Josefus",
+      "district": "Gonsenheim",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 0,
+      "u2_9h": 12,
+      "ue2_7h": 0,
+      "ue2_9h": 32,
+      "ue6": 0,
+      "hours": "07.30 h - 17.00 h",
+      "total": 44
+    },
+    {
+      "name": "Burg Unibunt e.V.",
+      "district": "Gonsenheim",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 0,
+      "ue2_9h": 25,
+      "ue6": 0,
+      "hours": "07.30 h - 16.30 h",
+      "total": 25
+    },
+    {
+      "name": "Am Gonsenheimer Wald",
+      "district": "Gonsenheim",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 14,
+      "ue2_7h": 18,
+      "ue2_9h": 101,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 133
+    },
+    {
+      "name": "Königsgarten",
+      "district": "Gonsenheim",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 0,
+      "u2_9h": 9,
+      "ue2_7h": 0,
+      "ue2_9h": 44,
+      "ue6": 0,
+      "hours": "07.30 h - 17.00 h",
+      "total": 53
+    },
+    {
+      "name": "Fröbel-Kindergarten Coface Kids",
+      "district": "Gonsenheim",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 0,
+      "u2_9h": 12,
+      "ue2_7h": 0,
+      "ue2_9h": 42,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 54
+    },
+    {
+      "name": "Ev. Kindergarten Gonsenheim",
+      "district": "Gonsenheim",
+      "operator": "Evangelisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 55,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.30 h - 16.00 h",
+      "total": 55
+    },
+    {
+      "name": "St. Stephan",
+      "district": "Gonsenheim",
+      "operator": "Katholisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 0,
+      "ue2_9h": 50,
+      "ue6": 0,
+      "hours": "07.00 h - 16.00 h",
+      "total": 50
+    },
+    {
+      "name": "Die Bäumlinge",
+      "district": "Gonsenheim",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 20,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.45 h - 14.45 h",
+      "total": 20
+    },
+    {
+      "name": "BGHM Kisselzwerge",
+      "district": "Hartenberg/Münchfeld",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 0,
+      "u2_9h": 8,
+      "ue2_7h": 0,
+      "ue2_9h": 24,
+      "ue6": 0,
+      "hours": "k. A.",
+      "total": 32
+    },
+    {
+      "name": "Eduard-Frank-Straße",
+      "district": "Hartenberg/Münchfeld",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 20,
+      "ue2_9h": 20,
+      "ue6": 40,
+      "hours": "07.00 h - 17.00 h",
+      "total": 80
+    },
+    {
+      "name": "Kita Nepomuk (KINZ)",
+      "district": "Hartenberg/Münchfeld",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 0,
+      "ue2_9h": 45,
+      "ue6": 0,
+      "hours": "07.30 h - 16.30 h",
+      "total": 45
+    },
+    {
+      "name": "Rasselbande",
+      "district": "Hartenberg/Münchfeld",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 20,
+      "ue2_9h": 85,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 105
+    },
+    {
+      "name": "Kita Evangelische Auferstehungsgemeinde",
+      "district": "Hartenberg/Münchfeld",
+      "operator": "Evangelisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 0,
+      "ue2_9h": 68,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 68
+    },
+    {
+      "name": "Kindergarten Regenbogen",
+      "district": "Hartenberg/Münchfeld",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 18,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.30 h - 16.00 h",
+      "total": 18
+    },
+    {
+      "name": "Kita Hand in Hand",
+      "district": "Hartenberg/Münchfeld",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 26,
+      "ue2_9h": 20,
+      "ue6": 0,
+      "hours": "07.30 h - 16.30 h",
+      "total": 46
+    },
+    {
+      "name": "Alte Patrone",
+      "district": "Hartenberg/Münchfeld",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 10,
+      "ue2_7h": 0,
+      "ue2_9h": 79,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 89
+    },
+    {
+      "name": "Am Hartenbergpark",
+      "district": "Hartenberg/Münchfeld",
+      "operator": "Städtisch",
+      "u2_7h": 12,
+      "u2_9h": 0,
+      "ue2_7h": 53,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.30 h - 16.00 h",
+      "total": 65
+    },
+    {
+      "name": "Kinderkrippe Sausewind",
+      "district": "Hartenberg/Münchfeld",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 0,
+      "u2_9h": 16,
+      "ue2_7h": 0,
+      "ue2_9h": 10,
+      "ue6": 0,
+      "hours": "07.30 h - 16.30 h",
+      "total": 26
+    },
+    {
+      "name": "St. Rabanus Maurus",
+      "district": "Hartenberg/Münchfeld",
+      "operator": "Katholisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 72,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.30 h - 16.00 h",
+      "total": 72
+    },
+    {
+      "name": "Fröbel-Kindergarten Am Fort Hauptstein",
+      "district": "Hartenberg/Münchfeld",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 0,
+      "u2_9h": 20,
+      "ue2_7h": 0,
+      "ue2_9h": 60,
+      "ue6": 0,
+      "hours": "07.30 h - 17.30 h",
+      "total": 80
+    },
+    {
+      "name": "Kita Emmaus",
+      "district": "Hartenberg/Münchfeld",
+      "operator": "Evangelisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 0,
+      "ue2_9h": 59,
+      "ue6": 0,
+      "hours": "07.30 h - 16.30 h",
+      "total": 59
+    },
+    {
+      "name": "Kita St. Pankratius",
+      "district": "Hechtsheim",
+      "operator": "Katholisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 50,
+      "ue2_9h": 25,
+      "ue6": 0,
+      "hours": "07.30 h - 16.30 h",
+      "total": 75
+    },
+    {
+      "name": "Frankenhöhe",
+      "district": "Hechtsheim",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 20,
+      "ue2_9h": 85,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 105
+    },
+    {
+      "name": "Heuergrund",
+      "district": "Hechtsheim",
+      "operator": "Städtisch",
+      "u2_7h": 7,
+      "u2_9h": 0,
+      "ue2_7h": 29,
+      "ue2_9h": 40,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 76
+    },
+    {
+      "name": "in.betrieb gGmbH Rheinlinge",
+      "district": "Hechtsheim",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 0,
+      "u2_9h": 4,
+      "ue2_7h": 0,
+      "ue2_9h": 79,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 83
+    },
+    {
+      "name": "Am Bürgerhaus Hechtsheim",
+      "district": "Hechtsheim",
+      "operator": "Städtisch",
+      "u2_7h": 8,
+      "u2_9h": 6,
+      "ue2_7h": 27,
+      "ue2_9h": 49,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 90
+    },
+    {
+      "name": "Zagrebplatz",
+      "district": "Hechtsheim",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 6,
+      "ue2_7h": 0,
+      "ue2_9h": 68,
+      "ue6": 21,
+      "hours": "07.00 h - 17.00 h",
+      "total": 95
+    },
+    {
+      "name": "St. Franziska",
+      "district": "Hechtsheim",
+      "operator": "Katholisch",
+      "u2_7h": 0,
+      "u2_9h": 5,
+      "ue2_7h": 0,
+      "ue2_9h": 102,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 107
+    },
+    {
+      "name": "Ev. Kita Hechtsheim",
+      "district": "Hechtsheim",
+      "operator": "Evangelisch",
+      "u2_7h": 0,
+      "u2_9h": 10,
+      "ue2_7h": 32,
+      "ue2_9h": 53,
+      "ue6": 0,
+      "hours": "07.00 h - 16.30 h",
+      "total": 95
+    },
+    {
+      "name": "Maria Heimsuchung",
+      "district": "Laubenheim",
+      "operator": "Katholisch",
+      "u2_7h": 20,
+      "u2_9h": 0,
+      "ue2_7h": 0,
+      "ue2_9h": 115,
+      "ue6": 0,
+      "hours": "07.00 h - 16.00 h",
+      "total": 135
+    },
+    {
+      "name": "MinniMax",
+      "district": "Laubenheim",
+      "operator": "Städtisch",
+      "u2_7h": 8,
+      "u2_9h": 0,
+      "ue2_7h": 74,
+      "ue2_9h": 36,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 118
+    },
+    {
+      "name": "Riedweg",
+      "district": "Laubenheim",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 0,
+      "ue2_9h": 84,
+      "ue6": 30,
+      "hours": "07.00 h - 17.00 h",
+      "total": 114
+    },
+    {
+      "name": "Kindertagesstätte auf dem ZDF-Gelände",
+      "district": "Lerchenberg",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 20,
+      "ue2_7h": 0,
+      "ue2_9h": 130,
+      "ue6": 0,
+      "hours": "07.30 h - 17.30 h",
+      "total": 150
+    },
+    {
+      "name": "Integrative Lerchenberg",
+      "district": "Lerchenberg",
+      "operator": "Städtisch",
+      "u2_7h": 1,
+      "u2_9h": 5,
+      "ue2_7h": 28,
+      "ue2_9h": 63,
+      "ue6": 21,
+      "hours": "07.00 h - 17.00 h",
+      "total": 118
+    },
+    {
+      "name": "Am Bürgerhaus Lerchenberg",
+      "district": "Lerchenberg",
+      "operator": "Städtisch",
+      "u2_7h": 8,
+      "u2_9h": 0,
+      "ue2_7h": 42,
+      "ue2_9h": 20,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 70
+    },
+    {
+      "name": "Kindergarten St. Franziskus",
+      "district": "Lerchenberg",
+      "operator": "Katholisch",
+      "u2_7h": 0,
+      "u2_9h": 4,
+      "ue2_7h": 22,
+      "ue2_9h": 46,
+      "ue6": 0,
+      "hours": "07.00 h - 16.00 h",
+      "total": 72
+    },
+    {
+      "name": "Evangelischer Maria-Magdalena Kindergarten",
+      "district": "Lerchenberg",
+      "operator": "Evangelisch",
+      "u2_7h": 8,
+      "u2_9h": 0,
+      "ue2_7h": 17,
+      "ue2_9h": 47,
+      "ue6": 0,
+      "hours": "07.00 h - 16.00 h",
+      "total": 72
+    },
+    {
+      "name": "Ruhestraße",
+      "district": "Marienborn",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 19,
+      "ue2_9h": 69,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 88
+    },
+    {
+      "name": "Pfarrer-Bergmann-Str.",
+      "district": "Marienborn",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 4,
+      "ue2_7h": 0,
+      "ue2_9h": 55,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 59
+    },
+    {
+      "name": "Mombach-West I",
+      "district": "Mombach",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 45,
+      "ue2_9h": 71,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 116
+    },
+    {
+      "name": "Hauptstraße",
+      "district": "Mombach",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 30,
+      "ue2_9h": 50,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 80
+    },
+    {
+      "name": "Mombach-West II",
+      "district": "Mombach",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 6,
+      "ue2_7h": 0,
+      "ue2_9h": 54,
+      "ue6": 30,
+      "hours": "07.00 h - 17.00 h",
+      "total": 90
+    },
+    {
+      "name": "Am alten Kerbeplatz",
+      "district": "Mombach",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 10,
+      "ue2_7h": 18,
+      "ue2_9h": 68,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 96
+    },
+    {
+      "name": "Kindertagesstätte Herz Jesu",
+      "district": "Mombach",
+      "operator": "Katholisch",
+      "u2_7h": 0,
+      "u2_9h": 5,
+      "ue2_7h": 18,
+      "ue2_9h": 32,
+      "ue6": 0,
+      "hours": "07.00 h - 16.00 h",
+      "total": 55
+    },
+    {
+      "name": "Ev. Kindergarten Mombach",
+      "district": "Mombach",
+      "operator": "Evangelisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 50,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.30 h - 16.00 h",
+      "total": 50
+    },
+    {
+      "name": "Kindergarten Heilig Geist",
+      "district": "Mombach",
+      "operator": "Katholisch",
+      "u2_7h": 3,
+      "u2_9h": 0,
+      "ue2_7h": 69,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.00 h - 15.30 h",
+      "total": 72
+    },
+    {
+      "name": "Kindergarten Liebfrauen",
+      "district": "Neustadt",
+      "operator": "Katholisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 48,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.45 h - 15.45 h",
+      "total": 48
+    },
+    {
+      "name": "Emausweg",
+      "district": "Neustadt",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 0,
+      "ue2_9h": 64,
+      "ue6": 21,
+      "hours": "07.00 h - 17.00 h",
+      "total": 85
+    },
+    {
+      "name": "Kreyßigstraße",
+      "district": "Neustadt",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 18,
+      "ue2_9h": 42,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 60
+    },
+    {
+      "name": "Neustadtzentrum",
+      "district": "Neustadt",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 18,
+      "ue2_9h": 37,
+      "ue6": 30,
+      "hours": "07.00 h - 17.00 h",
+      "total": 85
+    },
+    {
+      "name": "Forsterstraße",
+      "district": "Neustadt",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 0,
+      "ue2_9h": 22,
+      "ue6": 30,
+      "hours": "07.00 h - 17.00 h",
+      "total": 52
+    },
+    {
+      "name": "Gabelsbergerstraße",
+      "district": "Neustadt",
+      "operator": "Städtisch",
+      "u2_7h": 4,
+      "u2_9h": 8,
+      "ue2_7h": 18,
+      "ue2_9h": 60,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 90
+    },
+    {
+      "name": "Feldbergplatz",
+      "district": "Neustadt",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 0,
+      "ue2_9h": 60,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 60
+    },
+    {
+      "name": "Goetheplatz",
+      "district": "Neustadt",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 10,
+      "ue2_7h": 20,
+      "ue2_9h": 55,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 85
+    },
+    {
+      "name": "Eltern-Kinder-Initiative Wundertüte e.V.",
+      "district": "Neustadt",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 25,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "08.00 h - 16.00 h",
+      "total": 25
+    },
+    {
+      "name": "Kinderwiese",
+      "district": "Neustadt",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 0,
+      "u2_9h": 7,
+      "ue2_7h": 0,
+      "ue2_9h": 38,
+      "ue6": 0,
+      "hours": "07.45 h - 17.15 h",
+      "total": 45
+    },
+    {
+      "name": "Moltkestraße",
+      "district": "Neustadt",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 18,
+      "ue2_9h": 95,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 113
+    },
+    {
+      "name": "Kinderkrippe ElKiKo",
+      "district": "Neustadt",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 5,
+      "u2_9h": 0,
+      "ue2_7h": 3,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.30 h - 16.00 h",
+      "total": 8
+    },
+    {
+      "name": "Am Zollhafen",
+      "district": "Neustadt",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 18,
+      "ue2_7h": 0,
+      "ue2_9h": 101,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 119
+    },
+    {
+      "name": "Wallaustraße",
+      "district": "Neustadt",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 35,
+      "ue2_7h": 0,
+      "ue2_9h": 35,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 70
+    },
+    {
+      "name": "Kindergarten St. Joseph",
+      "district": "Neustadt",
+      "operator": "Katholisch",
+      "u2_7h": 6,
+      "u2_9h": 0,
+      "ue2_7h": 37,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.30 h - 16.00 h",
+      "total": 43
+    },
+    {
+      "name": "Kunterbunt",
+      "district": "Neustadt",
+      "operator": "Evangelisch",
+      "u2_7h": 10,
+      "u2_9h": 0,
+      "ue2_7h": 15,
+      "ue2_9h": 45,
+      "ue6": 0,
+      "hours": "07.15 h - 16.15 h",
+      "total": 70
+    },
+    {
+      "name": "Evangelisches Pauluskinderhaus",
+      "district": "Neustadt",
+      "operator": "Evangelisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 0,
+      "ue2_9h": 46,
+      "ue6": 14,
+      "hours": "07.00 h - 16.30 h",
+      "total": 60
+    },
+    {
+      "name": "Rheinallee",
+      "district": "Neustadt",
+      "operator": "Städtisch",
+      "u2_7h": 18,
+      "u2_9h": 0,
+      "ue2_7h": 88,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.30 h - 16.00 h",
+      "total": 106
+    },
+    {
+      "name": "Auf dem Unigelände",
+      "district": "Oberstadt",
+      "operator": "Städtisch",
+      "u2_7h": 4,
+      "u2_9h": 10,
+      "ue2_7h": 20,
+      "ue2_9h": 70,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 104
+    },
+    {
+      "name": "Zahlbach",
+      "district": "Oberstadt",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 15,
+      "ue2_7h": 0,
+      "ue2_9h": 94,
+      "ue6": 40,
+      "hours": "06.00 h - 17.30 h",
+      "total": 149
+    },
+    {
+      "name": "Hort Freiligrathstraße",
+      "district": "Oberstadt",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 0,
+      "ue2_9h": 0,
+      "ue6": 60,
+      "hours": "00.00 h - 00.00 h",
+      "total": 60
+    },
+    {
+      "name": "Berliner Viertel",
+      "district": "Oberstadt",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 10,
+      "ue2_7h": 18,
+      "ue2_9h": 105,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 133
+    },
+    {
+      "name": "St. Alban/ St. Jakobus",
+      "district": "Oberstadt",
+      "operator": "Katholisch",
+      "u2_7h": 0,
+      "u2_9h": 10,
+      "ue2_7h": 0,
+      "ue2_9h": 103,
+      "ue6": 30,
+      "hours": "07.00 h - 16.30 h",
+      "total": 143
+    },
+    {
+      "name": "Gleiwitzer Straße",
+      "district": "Oberstadt",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 20,
+      "ue2_7h": 0,
+      "ue2_9h": 20,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 40
+    },
+    {
+      "name": "Kinderhaus Mainz",
+      "district": "Oberstadt",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 0,
+      "u2_9h": 4,
+      "ue2_7h": 0,
+      "ue2_9h": 21,
+      "ue6": 21,
+      "hours": "07.30 h - 17.00 h",
+      "total": 46
+    },
+    {
+      "name": "Spielund Lernstube SkF",
+      "district": "Oberstadt",
+      "operator": "Katholisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 0,
+      "ue2_9h": 0,
+      "ue6": 25,
+      "hours": "00.00 h - 00.00 h",
+      "total": 25
+    },
+    {
+      "name": "Unimediminis",
+      "district": "Oberstadt",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 0,
+      "u2_9h": 24,
+      "ue2_7h": 0,
+      "ue2_9h": 16,
+      "ue6": 0,
+      "hours": "05.30 h - 17.30 h",
+      "total": 40
+    },
+    {
+      "name": "Kita Familienzentrum Schillstraße",
+      "district": "Oberstadt",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 12,
+      "ue2_7h": 0,
+      "ue2_9h": 92,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 104
+    },
+    {
+      "name": "Am Rodelberg (Interimskita)",
+      "district": "Oberstadt",
+      "operator": "Städtisch",
+      "u2_7h": 4,
+      "u2_9h": 3,
+      "ue2_7h": 15,
+      "ue2_9h": 33,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 55
+    },
+    {
+      "name": "Kinderhaus Villa Nees",
+      "district": "Oberstadt",
+      "operator": "Freier/sonstiger Träger",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 0,
+      "ue2_9h": 50,
+      "ue6": 15,
+      "hours": "06.30 h - 17.30 h",
+      "total": 65
+    },
+    {
+      "name": "Heilig Kreuz",
+      "district": "Oberstadt",
+      "operator": "Katholisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 30,
+      "ue2_9h": 35,
+      "ue6": 0,
+      "hours": "07.00 h - 16.00 h",
+      "total": 65
+    },
+    {
+      "name": "Ev. Melanchthon Kindergarten",
+      "district": "Oberstadt",
+      "operator": "Evangelisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 0,
+      "ue2_9h": 55,
+      "ue6": 0,
+      "hours": "07.30 h - 16.30 h",
+      "total": 55
+    },
+    {
+      "name": "Kiga Lutherkirche",
+      "district": "Oberstadt",
+      "operator": "Evangelisch",
+      "u2_7h": 0,
+      "u2_9h": 10,
+      "ue2_7h": 0,
+      "ue2_9h": 66,
+      "ue6": 0,
+      "hours": "07.30 h - 16.30 h",
+      "total": 76
+    },
+    {
+      "name": "Annemarie-Renger-Straße",
+      "district": "Weisenau",
+      "operator": "Städtisch",
+      "u2_7h": 9,
+      "u2_9h": 3,
+      "ue2_7h": 71,
+      "ue2_9h": 29,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 112
+    },
+    {
+      "name": "Maria-Königin",
+      "district": "Weisenau",
+      "operator": "Katholisch",
+      "u2_7h": 6,
+      "u2_9h": 0,
+      "ue2_7h": 46,
+      "ue2_9h": 0,
+      "ue6": 0,
+      "hours": "07.30 h - 15.30 h",
+      "total": 52
+    },
+    {
+      "name": "St. Elisabeth",
+      "district": "Weisenau",
+      "operator": "Katholisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 39,
+      "ue2_9h": 36,
+      "ue6": 0,
+      "hours": "07.00 h - 16.00 h",
+      "total": 75
+    },
+    {
+      "name": "Am Großberg",
+      "district": "Weisenau",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 0,
+      "ue2_7h": 18,
+      "ue2_9h": 92,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 110
+    },
+    {
+      "name": "Friedrich-Ebert-Straße",
+      "district": "Weisenau",
+      "operator": "Städtisch",
+      "u2_7h": 0,
+      "u2_9h": 6,
+      "ue2_7h": 0,
+      "ue2_9h": 68,
+      "ue6": 40,
+      "hours": "07.00 h - 17.00 h",
+      "total": 114
+    },
+    {
+      "name": "Jakob-Laubach-Straße",
+      "district": "Weisenau",
+      "operator": "Städtisch",
+      "u2_7h": 18,
+      "u2_9h": 0,
+      "ue2_7h": 59,
+      "ue2_9h": 18,
+      "ue6": 0,
+      "hours": "07.00 h - 17.00 h",
+      "total": 95
+    },
+    {
+      "name": "Arche Noah",
+      "district": "Weisenau",
+      "operator": "Evangelisch",
+      "u2_7h": 0,
+      "u2_9h": 12,
+      "ue2_7h": 0,
+      "ue2_9h": 78,
+      "ue6": 0,
+      "hours": "07.00 h - 16.30 h",
+      "total": 90
+    }
+  ],
+  "measures": [
+    {
+      "year": "2026",
+      "district": "Altstadt",
+      "facility": "Städt. Kita Zeughausgasse",
+      "action": "Anpassung Betriebserlaubnis",
+      "u2": 2,
+      "ue2": -6,
+      "ue6": 0,
+      "total": -4
+    },
+    {
+      "year": "2026",
+      "district": "Bretzenheim",
+      "facility": "Städt. Kita Mühlweg",
+      "action": "Anpassung Betriebserlaubnis",
+      "u2": 0,
+      "ue2": -22,
+      "ue6": 0,
+      "total": -22
+    },
+    {
+      "year": "2026",
+      "district": "Drais",
+      "facility": "Bilinguale Kita Drais",
+      "action": "Inbetriebnahme nach Sanierung",
+      "u2": 10,
+      "ue2": 44,
+      "ue6": 0,
+      "total": 54
+    },
+    {
+      "year": "2026",
+      "district": "Finthen",
+      "facility": "Städt. Kita Rodeneckplatz",
+      "action": "Anpassung Betriebserlaubnis",
+      "u2": -7,
+      "ue2": -13,
+      "ue6": 0,
+      "total": -20
+    },
+    {
+      "year": "2026",
+      "district": "Hechtsheim",
+      "facility": "Städt. Kita Zagrebplatz",
+      "action": "Erweiterung nach Wasserschaden",
+      "u2": 6,
+      "ue2": 6,
+      "ue6": 0,
+      "total": 12
+    },
+    {
+      "year": "2026",
+      "district": "Hechtsheim",
+      "facility": "Städt. Kita Frankenhöhe",
+      "action": "Anpassung Betriebserlaubnis",
+      "u2": 0,
+      "ue2": -12,
+      "ue6": 0,
+      "total": -12
+    },
+    {
+      "year": "2026",
+      "district": "Hechtsheim",
+      "facility": "Städt. Kita Heuergrund",
+      "action": "Anpassung Betriebserlaubnis",
+      "u2": 3,
+      "ue2": 0,
+      "ue6": 0,
+      "total": 3
+    },
+    {
+      "year": "2026",
+      "district": "Laubenheim",
+      "facility": "Städt. Kita Riedweg",
+      "action": "Umzug wegen Umbau",
+      "u2": 0,
+      "ue2": -6,
+      "ue6": -12,
+      "total": -18
+    },
+    {
+      "year": "2026",
+      "district": "Mombach",
+      "facility": "Städt. Kita Mombach-West I",
+      "action": "Anpassung Betriebserlaubnis",
+      "u2": 0,
+      "ue2": -11,
+      "ue6": 0,
+      "total": -11
+    },
+    {
+      "year": "2026",
+      "district": "Neustadt",
+      "facility": "Kita Kinderwiese",
+      "action": "Erweiterung",
+      "u2": 0,
+      "ue2": 4,
+      "ue6": 0,
+      "total": 4
+    },
+    {
+      "year": "2026",
+      "district": "Neustadt",
+      "facility": "Städt. Kita Gabelsbergerstraße",
+      "action": "Anpassung Betriebserlaubnis",
+      "u2": -4,
+      "ue2": -6,
+      "ue6": 0,
+      "total": -10
+    },
+    {
+      "year": "2026",
+      "district": "Oberstadt",
+      "facility": "Kita an den Römersteinen",
+      "action": "Inbetriebnahme",
+      "u2": 12,
+      "ue2": 42,
+      "ue6": 0,
+      "total": 54
+    },
+    {
+      "year": "2026",
+      "district": "Weisenau",
+      "facility": "Bilinguale Kita Weisenau",
+      "action": "Inbetriebnahme",
+      "u2": 10,
+      "ue2": 50,
+      "ue6": 0,
+      "total": 60
+    },
+    {
+      "year": "2026",
+      "district": "Weisenau",
+      "facility": "Städt. Kita Friedrich-Ebert-Straße",
+      "action": "Anpassung Betriebserlaubnis",
+      "u2": 2,
+      "ue2": -2,
+      "ue6": 0,
+      "total": 0
+    },
+    {
+      "year": "2027",
+      "district": "Drais",
+      "facility": "Bilinguale Kita Drais",
+      "action": "Inbetriebnahme von Gruppen",
+      "u2": 2,
+      "ue2": 9,
+      "ue6": 0,
+      "total": 11
+    },
+    {
+      "year": "2027",
+      "district": "Gonsenheim",
+      "facility": "Kita Bruchspitze",
+      "action": "Inbetriebnahme",
+      "u2": 25,
+      "ue2": 65,
+      "ue6": 0,
+      "total": 90
+    },
+    {
+      "year": "2027",
+      "district": "Gonsenheim",
+      "facility": "Kita Königsgarten",
+      "action": "Umzug nach Mombach",
+      "u2": -9,
+      "ue2": -44,
+      "ue6": 0,
+      "total": -53
+    },
+    {
+      "year": "2027",
+      "district": "Mombach",
+      "facility": "Kita Königsgarten",
+      "action": "Umzug aus Gonsenheim und Erweiterung",
+      "u2": 15,
+      "ue2": 60,
+      "ue6": 0,
+      "total": 75
+    },
+    {
+      "year": "2027",
+      "district": "Neustadt",
+      "facility": "Kita Kinderwiese",
+      "action": "Erweiterung durch zusätzliche Räume",
+      "u2": 0,
+      "ue2": 6,
+      "ue6": 0,
+      "total": 6
+    },
+    {
+      "year": "2027",
+      "district": "Weisenau",
+      "facility": "Städt. Kita Annemarie-Renger-Straße",
+      "action": "Inbetriebnahme von Gruppen",
+      "u2": 6,
+      "ue2": 6,
+      "ue6": 0,
+      "total": 12
+    },
+    {
+      "year": "2028",
+      "district": "Drais",
+      "facility": "Bilinguale Kita Drais",
+      "action": "Inbetriebnahme",
+      "u2": 5,
+      "ue2": 5,
+      "ue6": 0,
+      "total": 10
+    },
+    {
+      "year": "2028",
+      "district": "Gonsenheim",
+      "facility": "Kath. Kita St. Elisabeth",
+      "action": "Neugründung und Umstrukturierung",
+      "u2": 0,
+      "ue2": -50,
+      "ue6": 0,
+      "total": -50
+    },
+    {
+      "year": "2028",
+      "district": "Oberstadt",
+      "facility": "Städt. Kita Rodelberg",
+      "action": "Neubau für Interimskita",
+      "u2": 15,
+      "ue2": 50,
+      "ue6": 0,
+      "total": 65
+    },
+    {
+      "year": "2028",
+      "district": "Weisenau",
+      "facility": "Kita Alexander-Diehl-Straße",
+      "action": "Neubau",
+      "u2": 20,
+      "ue2": 60,
+      "ue6": 0,
+      "total": 80
+    },
+    {
+      "year": "2029",
+      "district": "Laubenheim",
+      "facility": "Städt. Kita Riedweg",
+      "action": "Inbetriebnahme",
+      "u2": 0,
+      "ue2": 6,
+      "ue6": 12,
+      "total": 18
+    },
+    {
+      "year": "2029",
+      "district": "Neustadt",
+      "facility": "Kita an der Hafenbahn (Zollhafen III)",
+      "action": "Neubau",
+      "u2": 15,
+      "ue2": 75,
+      "ue6": 0,
+      "total": 90
+    },
+    {
+      "year": "2029",
+      "district": "Hartenberg/Münchfeld",
+      "facility": "Kita Heiligenhaus",
+      "action": "Inbetriebnahme",
+      "u2": 15,
+      "ue2": 60,
+      "ue6": 0,
+      "total": 75
+    },
+    {
+      "year": "2030 ff.",
+      "district": "Altstadt",
+      "facility": "Kita Holztorschule",
+      "action": "Umbau",
+      "u2": 10,
+      "ue2": 50,
+      "ue6": 0,
+      "total": 60
+    },
+    {
+      "year": "2030 ff.",
+      "district": "Lerchenberg",
+      "facility": "Kita Medienberg",
+      "action": "Neubau",
+      "u2": 10,
+      "ue2": 50,
+      "ue6": 0,
+      "total": 60
+    },
+    {
+      "year": "2030 ff.",
+      "district": "Oberstadt",
+      "facility": "Kita GFZ-Kaserne",
+      "action": "Neubau",
+      "u2": 15,
+      "ue2": 65,
+      "ue6": 0,
+      "total": 80
+    },
+    {
+      "year": "2030 ff.",
+      "district": "Weisenau",
+      "facility": "Kita Heilig-Kreuz-Viertel II",
+      "action": "Neubau",
+      "u2": 20,
+      "ue2": 80,
+      "ue6": 0,
+      "total": 100
+    }
+  ]
+}

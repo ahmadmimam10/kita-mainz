@@ -1,0 +1,4 @@
+# Für `npm run worker:dev`: Datei nach worker/.dev.vars kopieren und Schlüssel eintragen.
+# Diese Datei wird nicht ins Repository übernommen.
+DEEPSEEK_API_KEY=
+GEOAPIFY_API_KEY=
