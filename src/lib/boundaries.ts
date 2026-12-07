@@ -56,3 +56,31 @@ export function loadSocialRoomBoundaries() {
   }
   return socialPromise;
 }
+
+let catchmentPromise: Promise<CatchmentCollection> | null = null;
+
+/** Hinweis zur Herkunft der Bezirksgrenzen – steht auch in der Datei selbst (Feld „note“). */
+export const CATCHMENT_NOTE = "Grundschulbezirke: nachgezeichnet nach der Bekanntmachung im Amtsblatt der Stadt Mainz Nr. 01/2026 (Straßenverlauf: OpenStreetMap). Maßgeblich im Einzelfall ist die Auskunft des Schulamts.";
+
+export type CatchmentCollection = Boundaries & { note?: string; source?: string; approximate?: boolean };
+
+export function catchmentNote(collection: CatchmentCollection | null | undefined) {
+  return collection?.note ? `Grundschulbezirke: ${collection.note}` : CATCHMENT_NOTE;
+}
+
+/**
+ * Flächen der 22 Grundschulbezirke, nachgezeichnet nach der Bekanntmachung des Schulamts
+ * im Amtsblatt 01/2026 (siehe scripts/build-catchments.mjs).
+ * Eigenschaften je Fläche: nr, name (wie in den Kita-Daten), amtsblatt, grundlage, schoolId, school, areaKm2, kitas.
+ */
+export function loadCatchmentAreas(): Promise<CatchmentCollection> {
+  if (!catchmentPromise) {
+    catchmentPromise = fetch(asset("/data/grundschulbezirke.geojson"))
+      .then((response) => {
+        if (!response.ok) throw new Error("Grundschulbezirke konnten nicht geladen werden.");
+        return response.json() as Promise<CatchmentCollection>;
+      })
+      .catch((error) => { catchmentPromise = null; throw error; });
+  }
+  return catchmentPromise;
+}

@@ -4,8 +4,8 @@ import type * as Leaflet from "leaflet";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { dec, num } from "@/lib/format";
 import { asset } from "@/lib/paths";
-import { MapFrame, type MapHandle } from "../maps/map-frame";
-import { createKitaMarkers, kitaPopup, type KitaMarkers } from "./shared";
+import { MapFrame, type MapExportConfig, type MapHandle } from "../maps/map-frame";
+import { createKitaMarkers, kitaFeature, kitaPopup, kitas, type KitaMarkers } from "./shared";
 
 /** [Breite, Länge, U2-Plätze, Ü2-Plätze, erreichbare Kitas, Quote U2, Quote Ü2, Quote gesamt] */
 type Cell = [number, number, number, number, number, number, number, number];
@@ -216,6 +216,48 @@ export function TransitGrid() {
     return () => { handleRef.current = null; };
   }, []);
 
+  // ---- Export (Bild, Word, GeoJSON über die Karte)
+  const exportsConfig: MapExportConfig = {
+    fileName: `Erreichbarkeitsraster-${metric === "total" ? "alle" : METRIC_LABEL[metric]}-${scale === "absolute" ? "Plaetze" : "je-1000-Einwohner"}`,
+    title: "Erreichbare Kita-Plätze im Raster",
+    subtitle: grid ? `${METRIC_LABEL[metric]} · ${scale === "absolute" ? "Anzahl Plätze" : "je 1.000 Einwohner"} · ${grid.minutes} Minuten mit Bus und Bahn · ${num(grid.gridMeters)}-Meter-Raster` : undefined,
+    features: () => {
+      if (!grid) return [];
+      const latHalf = grid.gridMeters / 111_320 / 2;
+      const round = (value: number) => Math.round(value * 1e6) / 1e6;
+      const features: GeoJSON.Feature[] = grid.cells.map((item) => {
+        const lngHalf = grid.gridMeters / (111_320 * Math.cos((item[0] * Math.PI) / 180)) / 2;
+        const [south, north, west, east] = [round(item[0] - latHalf), round(item[0] + latHalf), round(item[1] - lngHalf), round(item[1] + lngHalf)];
+        return {
+          type: "Feature",
+          properties: {
+            ebene: "Erreichbarkeitsraster", u2_plaetze: item[2], ue2_plaetze: item[3], plaetze: item[2] + item[3], kitas: item[4],
+            u2_je_1000: item[5], ue2_je_1000: item[6], plaetze_je_1000: item[7], stufe: classOf(classes, cellValue(item, metric, scale)).label,
+          },
+          geometry: { type: "Polygon", coordinates: [[[west, south], [east, south], [east, north], [west, north], [west, south]]] },
+        };
+      });
+      if (showKitas) features.push(...kitas.map((kita) => kitaFeature(kita)));
+      return features;
+    },
+    tables: () => (grid ? [{
+      title: scale === "absolute" ? "Stufen: erreichbare Plätze" : "Stufen: Plätze je 1.000 Einwohner",
+      columns: ["Stufe", "Quadrate", "Anteil"],
+      widths: [3, 1.2, 1.2],
+      alignRight: [1, 2],
+      rows: [
+        ...classes.map((item, index) => [item.label, counts[index] ?? 0, `${dec(((counts[index] ?? 0) / grid.cells.length) * 100)} %`]),
+        ["Summe", grid.cells.length, "100,0 %"],
+      ],
+      totalRow: true,
+    }] : []),
+    notes: () => (grid ? [
+      `Raster: ${num(grid.gridMeters)} × ${num(grid.gridMeters)} Meter; je Quadratmitte die in ${grid.minutes} Minuten mit Bus und Bahn erreichbare Fläche (Näherung aus Linien- und Wegenetz, nicht fahrplangenau). Vorab berechnet am ${germanDate(grid.calculatedAt)} für ${num(grid.sourceFacilities)} Kita-Standorte.`,
+      ...(scale === "quote" ? ["Je 1.000 Einwohner: Zwei-Schritt-Einzugsbereichsverfahren (2SFCA) mit Bevölkerung aus dem Zensus-Gitter, hochgerechnet auf das Mainzer Melderegister."] : []),
+      "Die Karte ist eine Planungshilfe und sagt nichts über freie Plätze.",
+    ] : []),
+  };
+
   const cell = grid && focus ? grid.cells[focus.index] : null;
   const unit = scale === "absolute" ? "Plätze" : "Plätze je 1.000 Einwohner";
   const heading = scale === "absolute"
@@ -268,11 +310,25 @@ export function TransitGrid() {
                   </span>
                   {focus?.pinned && <span>Festgehalten – erneut antippen löst die Auswahl.</span>}
                 </>
-              ) : <span>Mit dem Zeiger über ein Quadrat fahren oder es antippen.</span>}
+              ) : <span data-export-hide>Mit dem Zeiger über ein Quadrat fahren oder es antippen.</span>}
+              <small className="reach-cell-caption">{heading}</small>
+              <div aria-hidden="true" className="reach-cell-scale">
+                <small>wenig</small>
+                {classes.slice(1).map((item) => <i key={item.label} style={{ background: item.colour }} title={item.label} />)}
+                <small>viel</small>
+              </div>
             </div>
           )}
           defaultLayers={["districts"]}
+          exports={exportsConfig}
           onReady={onReady}
+          panelExtra={(
+            <label className="reach-panel-check">
+              <input checked={showKitas} onChange={(event) => setShowKitas(event.target.checked)} type="checkbox" />
+              <i />
+              <span>Kita-Standorte</span>
+            </label>
+          )}
           topLeft={!grid && !failed ? <div className="map-card reach-busy" role="status">Raster wird geladen …</div> : undefined}
         />
       </div>

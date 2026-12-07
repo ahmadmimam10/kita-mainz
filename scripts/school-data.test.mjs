@@ -138,3 +138,45 @@ test("precomputed transit heatmap is a 200 metre, 15 minute grid inside Mainz", 
     && cell[0] >= south && cell[0] <= north && cell[1] >= west && cell[1] <= east
     && cell.slice(2).every((value) => Number.isFinite(value) && value >= 0)));
 });
+
+test("Grundschulbezirke: 22 Flächen, jede Kita und jede Grundschule liegt in ihrem Bezirk", async () => {
+  const areas = await readJson("public/data/grundschulbezirke.geojson");
+  const catchments = await readJson("src/data/facility-school-catchments.json");
+  const addresses = await readJson("src/data/facility-addresses.json");
+  const schools = await readJson("src/data/school-locations.json");
+  assert.equal(areas.features.length, 22);
+  assert.ok(!areas.approximate, "Die Datei soll die nachgezeichneten Grenzen enthalten, keine Näherung");
+  assert.match(areas.source, /Amtsblatt Nr\. 01 vom 09\.01\.2026/);
+
+  const inRing = ([x, y], ring) => {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+      const [xi, yi] = ring[i];
+      const [xj, yj] = ring[j];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  };
+  const areaAt = (point) => areas.features.filter((feature) => feature.geometry.coordinates
+    .some((polygon) => inRing(point, polygon[0]) && !polygon.slice(1).some((hole) => inRing(point, hole))));
+  const byName = new Map(areas.features.map((feature) => [feature.properties.name, feature]));
+  const addressByKey = new Map(addresses.map((item) => [key(item), item]));
+
+  let checked = 0;
+  for (const item of catchments) {
+    if (!byName.has(item.schoolCatchment)) continue;
+    const address = addressByKey.get(key(item));
+    const found = areaAt([address.lng, address.lat]);
+    assert.equal(found.length, 1, `${item.name}: liegt in ${found.length} Flächen`);
+    assert.equal(found[0].properties.name, item.schoolCatchment, item.name);
+    checked += 1;
+  }
+  assert.equal(checked, 126);
+  assert.equal(new Set(catchments.map((item) => item.schoolCatchment).filter((name) => byName.has(name))).size, 22);
+
+  for (const feature of areas.features) {
+    const school = schools.find((item) => item.id === feature.properties.schoolId);
+    assert.ok(school, `${feature.properties.name}: Schule fehlt`);
+    assert.equal(areaAt([school.lng, school.lat])[0]?.properties.name, feature.properties.name, school.officialName);
+  }
+});

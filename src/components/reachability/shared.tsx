@@ -330,3 +330,91 @@ export const AREA_STYLE = {
   interactive: false,
   pane: "areas",
 } as const;
+
+// ---------------------------------------------------------------- Kita-Auswahl auf der Karte und Exporte
+
+/** all: alle Kitas · inside: nur Kitas in der berechneten Fläche · off: keine Kita-Punkte */
+export type KitaView = "all" | "inside" | "off";
+
+const KITA_VIEW_LABEL: Record<KitaView, string> = { all: "Alle", inside: "In der Fläche", off: "Aus" };
+
+/** Schalter „Kitas: Alle / In der Fläche / Aus“ – für das Ebenen-Fenster der Karte und die Seitenleiste. */
+export function KitaViewSwitch({ value, onChange, title = "Kitas" }: { value: KitaView; onChange: (view: KitaView) => void; title?: string }) {
+  return (
+    <div className="reach-kitaview">
+      <span>{title}</span>
+      <div aria-label="Kitas auf der Karte" className="seg" role="group">
+        {(["all", "inside", "off"] as const).map((key) => (
+          <button aria-pressed={value === key} key={key} onClick={() => onChange(key)} type="button">{KITA_VIEW_LABEL[key]}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+type Polygons = number[][][][];
+
+/** Alle Teilflächen einer Erreichbarkeitsfläche als Liste von Polygonen. */
+export function polygonsOf(collection: GeoJSON.FeatureCollection | null | undefined): Polygons {
+  const polygons: Polygons = [];
+  for (const feature of collection?.features ?? []) {
+    const geometry = feature.geometry;
+    if (geometry?.type === "Polygon") polygons.push(geometry.coordinates);
+    else if (geometry?.type === "MultiPolygon") polygons.push(...geometry.coordinates);
+  }
+  return polygons;
+}
+
+/** Flächeninhalt in km² (für Stadtgröße genau genug: Längengrade mit dem Kosinus der Breite gestaucht). */
+export function areaKm2(polygons: Polygons) {
+  let total = 0;
+  for (const polygon of polygons) {
+    polygon.forEach((ring, ringIndex) => {
+      let sum = 0;
+      const scale = Math.cos(((ring[0]?.[1] ?? 50) * Math.PI) / 180);
+      for (let index = 0; index < ring.length - 1; index += 1) {
+        sum += ring[index][0] * scale * ring[index + 1][1] - ring[index + 1][0] * scale * ring[index][1];
+      }
+      const area = Math.abs(sum / 2) * 111.32 * 111.32;
+      total += ringIndex === 0 ? area : -area;
+    });
+  }
+  return Math.round(total * 100) / 100;
+}
+
+export function areaFeature(polygons: Polygons, properties: Record<string, string | number>): GeoJSON.Feature {
+  return { type: "Feature", properties: { ebene: "Erreichbarkeit", ...properties }, geometry: { type: "MultiPolygon", coordinates: polygons } };
+}
+
+export function pointFeature(point: { lat: number; lng: number }, properties: Record<string, string | number>): GeoJSON.Feature {
+  return { type: "Feature", properties, geometry: { type: "Point", coordinates: [point.lng, point.lat] } };
+}
+
+export function kitaFeature(kita: Kita, extra: Record<string, string | number> = {}): GeoJSON.Feature {
+  return pointFeature(kita, {
+    ebene: "Kita", name: kita.name, stadtteil: kita.district, traeger: kita.operator, adresse: kita.address,
+    u2: kita.u2, ue2: kita.ue2, ue6: kita.ue6, plaetze: kita.total, ...extra,
+  });
+}
+
+export function sumPlaces(items: Kita[]) {
+  return items.reduce((sum, kita) => ({ u2: sum.u2 + kita.u2, ue2: sum.ue2 + kita.ue2, ue6: sum.ue6 + kita.ue6, total: sum.total + kita.total }), { u2: 0, ue2: 0, ue6: 0, total: 0 });
+}
+
+/** Tabelle „Kitas in der Fläche“ fürs Word-Dokument, mit Summenzeile. */
+export function kitaTable(title: string, items: Kita[], extra?: { column: string; value: (kita: Kita) => string | number }) {
+  const sum = sumPlaces(items);
+  return {
+    title,
+    columns: ["Kita", "Stadtteil", ...(extra ? [extra.column] : []), "U2", "Ü2", "Ü6", "Plätze"],
+    widths: [3.4, 2.1, ...(extra ? [1.3] : []), 0.9, 0.9, 0.9, 1.1],
+    alignRight: extra ? [3, 4, 5, 6] : [2, 3, 4, 5],
+    rows: [
+      ...items.map((kita) => [kita.name, kita.district, ...(extra ? [extra.value(kita)] : []), kita.u2, kita.ue2, kita.ue6, kita.total]),
+      [`Summe (${items.length} ${items.length === 1 ? "Kita" : "Kitas"})`, "", ...(extra ? [""] : []), sum.u2, sum.ue2, sum.ue6, sum.total],
+    ],
+    totalRow: true,
+  };
+}
+
+export const ISOLINE_NOTE = "Erreichbarkeitsflächen: Isochronen entlang des Wegenetzes (Kartendienst Geoapify), eine Annäherung ohne Ampel- und Wartezeiten.";

@@ -74,8 +74,25 @@ Welche Seiten den Dienst verwenden dürfen, steht in `worker/wrangler.toml` (`AL
 
 - Kindertagesstättenbedarfsplan 2026 der Landeshauptstadt Mainz (Kapazitätsstand 31.12.2025,
   Maßnahmenstand 01.04.2026)
-- Kartengrund: © OpenStreetMap-Mitwirkende
+- Kartenoptiken (in jeder Karte wählbar): OpenStreetMap-Mitwirkende (Hell, Farbig), basemap.de und
+  TopPlusOpen des BKG (Amtlich, Schlicht), Luftbilder des Landes Rheinland-Pfalz (LVermGeoRP)
 - Geokodierung, Routen und Erreichbarkeitsflächen: Geoapify
-- Grundschulbezirke: Kartendienst der Landeshauptstadt Mainz
+- Stadtteilgrenzen: OpenStreetMap-Mitwirkende; Sozialräume: Zusammenfassung der Stadtteile
+- Grundschulbezirke: `public/data/grundschulbezirke.geojson`, 22 Flächen. Quelle der Grenzen ist die
+  Bekanntmachung des Schulamts „Anmeldung der Schulneulinge“ im Amtsblatt der Stadt Mainz Nr. 01 vom
+  09.01.2026 (S. 6–9). Sie beschreibt 8 Bezirke als Stadtteil und 14 als Abfolge von Straßen, Bahnlinien
+  und Gemarkungsgrenzen. `node scripts/build-catchments.mjs` zeichnet diese Beschreibungen auf dem
+  Straßen- und Schienennetz von OpenStreetMap nach, setzt sie zu einer lückenlosen Aufteilung der Stadt
+  zusammen und prüft das Ergebnis: Alle 126 zugeordneten Kitas und alle 22 Grundschulen liegen im
+  beschriebenen Bezirk. Es ist keine amtliche Geometrie; maßgeblich im Einzelfall ist die Auskunft des
+  Schulamts. Stellen, an denen der Text ausgelegt werden musste, stehen in der Datei unter `hinweise`.
+  Ändert die Stadt die Bezirke, werden die Straßenfolgen im Skript angepasst und die Datei neu erzeugt.
+
+## Karten und Exporte
+
+Jede Karte hat rechts ein Ebenen-Fenster (Stadtteilgrenzen, Sozialräume, Grundschulbezirke, Grundschulen,
+weiterführende Schulen, Kitas, Kartenoptik) und einen Export: Bild (PNG), Word-Dokument mit Karte und
+bearbeitbaren Tabellen sowie GeoJSON mit den gezeigten Flächen und Punkten. Die Bausteine dafür stehen in
+`src/lib/export-tools.ts`.
 
 Die Seite ist ein inoffizielles Auswertungswerkzeug und ersetzt nicht den beschlossenen Bedarfsplan.

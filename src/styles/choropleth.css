@@ -4,9 +4,10 @@
 .choro-canvas { position: relative; }
 .choro-canvas svg { width: 100%; height: auto; max-height: min(72vh, 620px); margin-inline: auto; overflow: visible; }
 .choro-status { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 0.9rem; }
-.choro-shape { stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; cursor: pointer; outline: 0; transition: fill 0.55s var(--ease), opacity 0.25s, stroke 0.2s, stroke-width 0.2s; animation: fade 0.7s var(--ease) both; }
-.choro-shape[data-dimmed="true"] { opacity: 0.55; }
-.choro-shape[data-active="true"], .choro-shape:focus-visible { stroke: var(--ink); stroke-width: 2.4; }
+.choro-shape { stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; cursor: pointer; outline: 0; transition: fill 0.55s var(--ease); animation: fade 0.7s var(--ease) both; }
+/* Beim Überfahren ändert sich nur der Umriss: Er liegt als eigene Linie über der Karte und blendet weich ein und aus. */
+.choro-outline { fill: none; stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; opacity: 0; pointer-events: none; transition: opacity 0.28s var(--ease), stroke-width 0.28s var(--ease); }
+.choro-outline[data-active="true"] { opacity: 1; stroke-width: 2.6; }
 .choro-label { font-family: var(--font-sans); font-size: 11px; font-weight: 600; fill: var(--ink); paint-order: stroke; stroke: rgb(255 255 255 / 0.82); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; animation: fade 0.6s 0.35s both; }
 
 .choro-tip { position: absolute; z-index: 5; width: 232px; padding: 12px 14px; background: var(--ink); color: #fff; border-radius: var(--radius); box-shadow: var(--shadow-pop); pointer-events: none; display: grid; gap: 8px; }

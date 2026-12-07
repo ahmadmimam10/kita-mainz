@@ -1,6 +1,7 @@
 type IconName =
   | "search" | "download" | "sheet" | "pdf" | "walk" | "transit" | "pin" | "layers" | "expand" | "collapse"
-  | "home" | "chat" | "close" | "send" | "play" | "pause" | "external" | "target" | "plus" | "trash" | "info" | "reset";
+  | "home" | "chat" | "close" | "send" | "play" | "pause" | "external" | "target" | "plus" | "trash" | "info" | "reset"
+  | "image" | "doc" | "shape";
 
 const paths: Record<IconName, React.ReactNode> = {
   search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.6-3.6" /></>,
@@ -24,6 +25,9 @@ const paths: Record<IconName, React.ReactNode> = {
   plus: <path d="M12 5v14M5 12h14" />,
   trash: <><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13" /></>,
   info: <><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.5M12 7.8h.01" /></>,
+  image: <><rect x="3.5" y="5" width="17" height="14" rx="1.5" /><circle cx="9" cy="10" r="1.6" /><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4" /></>,
+  doc: <><path d="M6.5 3.5h8l4 4v13h-12z" /><path d="M14.5 3.5v4h4" /><path d="m9 12 1.2 5 1.8-4 1.8 4 1.2-5" /></>,
+  shape: <><path d="M6 7.5 17 5l2 10-9 4.5z" /><circle cx="6" cy="7.5" r="1.7" fill="#fff" /><circle cx="17" cy="5" r="1.7" fill="#fff" /><circle cx="19" cy="15" r="1.7" fill="#fff" /><circle cx="10" cy="19.5" r="1.7" fill="#fff" /></>,
   reset: <><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5" /><path d="M4 4.5v4.5h4.5" /></>,
 };
 

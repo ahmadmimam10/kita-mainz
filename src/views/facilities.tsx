@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FacilityExcelExportButton } from "@/components/excel-export";
+import { ReportBuilder } from "@/components/export/report-builder";
 import { Icon } from "@/components/icons";
 import { FacilityMap, formatHours, type MappedFacility } from "@/components/maps/facility-map";
-import { MapPdfExport } from "@/components/maps/map-pdf-export";
 import { PageHead } from "@/components/page-head";
 import { compareValues, SortHeader, useSort } from "@/components/sort";
 import { addressFor, dashboard, districtPath, type Facility, facilityKey, googleMapsUrl, operatorLabel } from "@/lib/data";
@@ -86,9 +86,13 @@ export function FacilitiesView() {
   const totals = useMemo(() => filtered.reduce((sum, facility) => ({
     u2: sum.u2 + facility.u2_7h + facility.u2_9h,
     ue2: sum.ue2 + facility.ue2_7h + facility.ue2_9h,
+    u2_7h: sum.u2_7h + facility.u2_7h,
+    u2_9h: sum.u2_9h + facility.u2_9h,
+    ue2_7h: sum.ue2_7h + facility.ue2_7h,
+    ue2_9h: sum.ue2_9h + facility.ue2_9h,
     ue6: sum.ue6 + facility.ue6,
     total: sum.total + facility.total,
-  }), { u2: 0, ue2: 0, ue6: 0, total: 0 }), [filtered]);
+  }), { u2: 0, ue2: 0, u2_7h: 0, u2_9h: 0, ue2_7h: 0, ue2_9h: 0, ue6: 0, total: 0 }), [filtered]);
 
   const filtersActive = Boolean(query.trim() || district || room || operator || catchment);
 
@@ -252,6 +256,24 @@ export function FacilitiesView() {
                   );
                 })}
               </tbody>
+              {sorted.length > 0 && (
+                <tfoot>
+                  <tr>
+                    <th scope="row">Summe</th>
+                    <td className="left" colSpan={3}>
+                      {num(sorted.length)} {sorted.length === 1 ? "Einrichtung" : "Einrichtungen"}
+                      {filtersActive ? ` in der Auswahl (von ${dashboard.facilities.length})` : " in ganz Mainz"}
+                    </td>
+                    <td>{num(totals.u2_7h)}</td>
+                    <td>{num(totals.u2_9h)}</td>
+                    <td>{num(totals.ue2_7h)}</td>
+                    <td>{num(totals.ue2_9h)}</td>
+                    <td>{num(totals.ue6)}</td>
+                    <td><b>{num(totals.total)}</b></td>
+                    <td colSpan={2} />
+                  </tr>
+                </tfoot>
+              )}
             </table>
             {!sorted.length && <p className="empty">Keine Einrichtung passt zu dieser Auswahl. <button className="linkish" onClick={reset} type="button">Filter zurücksetzen</button></p>}
           </div>
@@ -285,17 +307,23 @@ export function FacilitiesView() {
                 })}
               </ol>
               {!mapped.length && <p className="empty">Keine Einrichtung in dieser Auswahl.</p>}
+              {mapped.length > 0 && (
+                <footer>
+                  <span>Summe · U2 {num(totals.u2)} · Ü2 {num(totals.ue2)} · Ü6 {num(totals.ue6)}</span>
+                  <b>{num(totals.total)}</b>
+                </footer>
+              )}
             </aside>
           </div>
         )}
       </div>
 
-      {mode === "karte" && <MapPdfExport />}
+      <ReportBuilder facilities={filtered} filters={{ query, district, room, operator, catchment }} />
 
       <p className="section-note">
         Adressen und Koordinaten: geprüfter Stand der Einrichtungsliste. Schulstandorte: Schuladressen der Stadt Mainz und
-        Geoportal Rheinland-Pfalz. Grundschulbezirke: Geoinformationssystem der Landeshauptstadt Mainz. Sozialräume: Zusammenfassung
-        der 15 Stadtteile. Kartengrundlage: © OpenStreetMap-Mitwirkende.
+        Geoportal Rheinland-Pfalz. Grundschulbezirke: Zuordnung der Kitas nach den Schulbezirken der Stadt Mainz; Grenzen auf der Karte nachgezeichnet nach der Bekanntmachung im Amtsblatt Nr. 01/2026, maßgeblich im Einzelfall ist die Auskunft des Schulamts. Sozialräume: Zusammenfassung
+        der 15 Stadtteile. Kartengrundlagen je nach gewählter Optik: © OpenStreetMap-Mitwirkende, GeoBasis-DE / BKG, GeoBasis-DE / LVermGeoRP.
       </p>
     </div>
   );

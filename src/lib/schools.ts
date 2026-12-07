@@ -76,6 +76,14 @@ export function shortSchoolName(name: string) {
   return name.replace(/^Grundschule\s+/u, "").replace(/^Mainz[- ]/u, "").trim() || name;
 }
 
+/** Knapper Name für Kartenbeschriftungen, z. B. „Eisgrubschule“, „Am Gleisberg“, „Drais“. */
+export function schoolLabel(name: string) {
+  let label = name.replace(/^(Ganztagsschule|Grundschule)\s+/u, "").replace(/\s+Mainz$/u, "").replace(/\s+Mainz[- ]\S+$/u, "").replace(/^Mainz[- ]/u, "");
+  const parts = /^(\S+)\s+(.*[Ss]chule)$/u.exec(label);
+  if (parts && !/^(Dr\.|Erich|Am|An|im)$/u.test(parts[1])) label = parts[2];
+  return (label.charAt(0).toLocaleUpperCase("de") + label.slice(1)).trim() || name;
+}
+
 /** Amtlicher Kartendienst der Stadt Mainz für die Grenzen der Grundschulbezirke (WMS). */
 export const CATCHMENT_WMS = {
   url: "https://gint.mainz.de/gint1-cgi/mapserv?map=/data/mapbender-int/umn-www/client/a40/a40-schulbezirke.map",

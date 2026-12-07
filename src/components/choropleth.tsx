@@ -50,8 +50,6 @@ export function Choropleth({
 
   const tipDistrict = hovered && pointer ? districtByName.get(hovered) : undefined;
   const tip = tipDistrict ? supplyAt(tipDistrict, yearIndex) : null;
-  // Der hervorgehobene Stadtteil wird zuletzt gezeichnet, damit sein Rand nicht verdeckt wird.
-  const ordered = shapes ? [...shapes].sort((first, second) => Number(first.name === hovered) - Number(second.name === hovered)) : [];
 
   return (
     <div className="choro">
@@ -62,7 +60,7 @@ export function Choropleth({
           role="group"
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         >
-          {ordered.map((shape) => {
+          {(shapes ?? []).map((shape) => {
             const district = districtByName.get(shape.name);
             if (!district) return null;
             const rate = supplyAt(district, yearIndex)[metric];
@@ -71,8 +69,6 @@ export function Choropleth({
                 aria-label={`${shape.name}: Versorgungsgrad ${METRIC_LABEL[metric]} ${pct(rate)}. Details öffnen`}
                 className="choro-shape"
                 d={shape.path}
-                data-active={hovered === shape.name}
-                data-dimmed={Boolean(hovered) && hovered !== shape.name}
                 key={shape.name}
                 onBlur={() => { onHover(null); setPointer(null); }}
                 onClick={() => router.push(districtPath(shape.name))}
@@ -93,6 +89,10 @@ export function Choropleth({
               />
             );
           })}
+          {/* Hervorhebung: nur der Umriss des Stadtteils blendet ruhig ein – die Flächen selbst bleiben unverändert. */}
+          <g aria-hidden="true">
+            {shapes?.map((shape) => <path className="choro-outline" d={shape.path} data-active={hovered === shape.name} key={shape.name} />)}
+          </g>
           <g aria-hidden="true">
             {shapes?.map((shape) => <Label key={shape.name} name={shape.name} x={shape.cx} y={shape.cy} />)}
           </g>

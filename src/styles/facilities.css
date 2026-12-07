@@ -39,3 +39,10 @@
 }
 
 .facility-table td:nth-last-child(2) { white-space: nowrap; }
+
+/* Summen der Auswahl */
+.facility-table tfoot th, .facility-table tfoot td { border-top: 2px solid var(--ink); font-variant-numeric: tabular-nums; }
+.facility-table tfoot td.left { font-weight: 400; color: var(--ink-2); }
+.facility-side { grid-template-rows: auto minmax(0, 1fr) auto; }
+.facility-side footer { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 14px; border-top: 2px solid var(--ink); background: var(--surface-2); font-size: 0.8rem; color: var(--ink-2); }
+.facility-side footer b { font-size: 0.95rem; color: var(--ink); }

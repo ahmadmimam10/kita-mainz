@@ -2,19 +2,20 @@
 
 import type * as Leaflet from "leaflet";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Route, TravelMode } from "@/lib/api";
+import type { Isoline, Route, TravelMode } from "@/lib/api";
 import { insideMainzBox, pointInCollection } from "@/lib/geo";
 import { num } from "@/lib/format";
 import { Icon } from "../icons";
-import { MapFrame, type MapHandle } from "../maps/map-frame";
+import { MapFrame, type MapExportConfig, type MapHandle } from "../maps/map-frame";
 import {
-  AREA_STYLE, BusyCard, MODE_PHRASE, MinutesPicker, ModeSwitch, NOT_CONFIGURED, OUTSIDE_MAINZ, ProblemNote, TRANSIT_NOTE,
-  airDistance, createKitaMarkers, createPointMarker, distanceLabel, durationLabel, kitaByKey, kitas, pointLabel,
-  problemFrom, routing, validMinutes, type Kita, type KitaMarkers,
+  AREA_STYLE, BusyCard, ISOLINE_NOTE, KitaViewSwitch, MODE_LABEL, MODE_PHRASE, MinutesPicker, ModeSwitch, NOT_CONFIGURED, OUTSIDE_MAINZ,
+  ProblemNote, TRANSIT_NOTE, airDistance, areaFeature, areaKm2, createKitaMarkers, createPointMarker, distanceLabel, durationLabel,
+  kitaByKey, kitaFeature, kitaTable, kitas, pointFeature, pointLabel, polygonsOf, problemFrom, routing, validMinutes,
+  type Kita, type KitaMarkers, type KitaView,
 } from "./shared";
 import { AddressField, KitaField, type AddressPick } from "./suggest-field";
 
-type AreaInfo = { kitaKey: string; minutes: number; mode: TravelMode; approximated: boolean; inside: number; places: number };
+type AreaInfo = { kitaKey: string; minutes: number; mode: TravelMode; approximated: boolean; inside: number; places: number; collection: Isoline; insideKeys: string[] };
 type Routes = { walk: Route | null; transit: Route | null; air: number; from: string; kitaKey: string };
 
 const ROUTE_COLOUR = "#5b4a9c";
@@ -58,6 +59,7 @@ export function KitaAnalysis({ initialKita }: { initialKita: string | null }) {
   const [areaBusy, setAreaBusy] = useState(false);
   const [areaProblem, setAreaProblem] = useState<string | null>(null);
   const [area, setArea] = useState<AreaInfo | null>(null);
+  const [kitaView, setKitaView] = useState<KitaView>("all");
 
   const [compareText, setCompareText] = useState("");
   const [compare, setCompare] = useState<AddressPick | null>(null);
@@ -86,7 +88,6 @@ export function KitaAnalysis({ initialKita }: { initialKita: string | null }) {
     areaLayer.current?.clearLayers();
     setArea(null);
     setAreaProblem(null);
-    markersRef.current?.setStates((item) => (item.key === kita?.key ? "selected" : kita ? "dimmed" : "normal"));
     if (!kita || !handle || !validMinutes(minutes)) { setAreaBusy(false); return; }
 
     setAreaBusy(true);
@@ -98,7 +99,6 @@ export function KitaAnalysis({ initialKita }: { initialKita: string | null }) {
           const bounds = layer.getBounds();
           if (bounds.isValid()) handle.map.flyToBounds(bounds, { padding: [28, 28], maxZoom: 16, duration: 0.7 });
           const inside = kitas.filter((item) => item.key !== kita.key && pointInCollection([item.lng, item.lat], collection));
-          markersRef.current?.setStates((item) => (item.key === kita.key ? "selected" : inside.includes(item) ? "normal" : "dimmed"));
           setArea({
             kitaKey: kita.key,
             minutes,
@@ -106,6 +106,8 @@ export function KitaAnalysis({ initialKita }: { initialKita: string | null }) {
             approximated: collection.modeUsed === "approximated_transit",
             inside: inside.length,
             places: inside.reduce((sum, item) => sum + item.total, 0),
+            collection,
+            insideKeys: inside.map((item) => item.key),
           });
         })
         .catch((caught: unknown) => {
@@ -117,6 +119,19 @@ export function KitaAnalysis({ initialKita }: { initialKita: string | null }) {
     }, 320);
     return () => window.clearTimeout(timer);
   }, [mapReady, kita, minutes, mode]);
+
+  // ---- Kita-Punkte: gewählte Kita rot, Kitas in der Fläche dunkel, übrige je nach Auswahl blass oder ausgeblendet
+  useEffect(() => {
+    if (!mapReady) return;
+    const inside = new Set(area && area.kitaKey === kita?.key ? area.insideKeys : []);
+    markersRef.current?.setStates((item) => {
+      if (!kita) return "normal"; // ohne Auswahl bleiben alle Punkte anklickbar
+      if (item.key === kita.key) return "selected";
+      if (kitaView === "off") return "hidden";
+      if (inside.has(item.key)) return "normal";
+      return kitaView === "all" ? "dimmed" : "hidden";
+    });
+  }, [mapReady, kita, area, kitaView]);
 
   // ---- Wegevergleich Adresse → Kita
   useEffect(() => {
@@ -251,6 +266,62 @@ export function KitaAnalysis({ initialKita }: { initialKita: string | null }) {
   const onMapClick = useCallback((point: { lat: number; lng: number }) => void pickRef.current(point), []);
 
   const busy = routeBusy ?? (areaBusy ? "Erreichbarkeitsfläche wird berechnet …" : null);
+
+  // ---- Export (Bild, Word, GeoJSON über die Karte)
+  const shownArea = kita && area && area.kitaKey === kita.key ? area : null;
+  const shownRoutes = kita && routes && routes.kitaKey === kita.key ? routes : null;
+  const insideKitas = shownArea ? shownArea.insideKeys.flatMap((key) => kitaByKey.get(key) ?? []) : [];
+  const exportsConfig: MapExportConfig = {
+    fileName: kita ? `Einzugsbereich-${kita.name}${shownArea ? `-${shownArea.minutes}-Minuten` : ""}` : "Einzugsbereich-Kita",
+    title: kita ? `Einzugsbereich der Kita ${kita.name}` : "Einzugsbereich einer Kita",
+    subtitle: kita ? `${kita.district} · ${kita.address}${shownArea ? ` · ${shownArea.minutes} Minuten ${MODE_PHRASE[shownArea.mode]}` : ""}` : undefined,
+    features: () => {
+      const features: GeoJSON.Feature[] = [];
+      if (kita && shownArea) {
+        const polygons = polygonsOf(shownArea.collection);
+        features.push(areaFeature(polygons, {
+          art: "Einzugsbereich", kita: kita.name, minuten: shownArea.minutes, verkehrsmittel: MODE_LABEL[shownArea.mode],
+          flaeche_km2: areaKm2(polygons), weitere_kitas: shownArea.inside, deren_plaetze: shownArea.places,
+        }));
+      }
+      if (kita) features.push(kitaFeature(kita, { rolle: "gewählte Kita" }));
+      for (const item of insideKitas) features.push(kitaFeature(item, { rolle: "in der Fläche" }));
+      if (kita && compare && shownRoutes) {
+        features.push(pointFeature(compare, { ebene: "Vergleichsadresse", adresse: compare.label }));
+        for (const [mode, route] of [["walk", shownRoutes.walk], ["transit", shownRoutes.transit]] as const) {
+          for (const feature of route?.geojson.features ?? []) {
+            features.push({ ...feature, properties: { ebene: "Weg", verkehrsmittel: MODE_LABEL[mode], minuten: Math.round(route!.durationSeconds / 60), meter: Math.round(route!.distanceMeters), von: compare.label, nach: kita.name } });
+          }
+        }
+      }
+      return features;
+    },
+    tables: () => {
+      if (!kita) return [];
+      const tables = [{
+        title: "Gewählte Kita",
+        columns: ["Kita", "Stadtteil", "Träger", "Plätze"],
+        widths: [3, 2, 2.4, 1],
+        alignRight: [3],
+        rows: [[kita.name, kita.district, kita.operator, kita.total]],
+      }, ...(shownArea ? [kitaTable(`Weitere Kitas in ${shownArea.minutes} Minuten ${MODE_PHRASE[shownArea.mode]}`, insideKitas)] : [])];
+      if (shownRoutes) {
+        tables.push({
+          title: `Weg von ${shownRoutes.from}`,
+          columns: ["Verkehrsmittel", "Dauer", "Strecke"],
+          widths: [2, 1.2, 1.2],
+          alignRight: [1, 2],
+          rows: [
+            ["Zu Fuß", shownRoutes.walk ? durationLabel(shownRoutes.walk.durationSeconds) : "kein Weg", shownRoutes.walk ? distanceLabel(shownRoutes.walk.distanceMeters) : "–"],
+            ["Bus und Bahn", shownRoutes.transit ? durationLabel(shownRoutes.transit.durationSeconds) : "kein Weg", shownRoutes.transit ? distanceLabel(shownRoutes.transit.distanceMeters) : "–"],
+            ["Luftlinie", "", distanceLabel(shownRoutes.air)],
+          ],
+        });
+      }
+      return tables;
+    },
+    notes: () => [ISOLINE_NOTE, ...(shownArea?.approximated ? [TRANSIT_NOTE] : []), "Plätze: genehmigte Plätze laut Kita-Bedarfsplan Mainz."],
+  };
   const transitNote = routes?.transit?.modeUsed === "approximated_transit" ? "Näherung" : undefined;
 
   return (
@@ -285,7 +356,9 @@ export function KitaAnalysis({ initialKita }: { initialKita: string | null }) {
             </div>
           )}
           crosshair={Boolean(kita)}
+          exports={exportsConfig}
           onMapClick={onMapClick}
+          panelExtra={<KitaViewSwitch onChange={setKitaView} title={kita ? "Übrige Kitas" : "Kitas (nach Auswahl einer Kita)"} value={kitaView} />}
           onReady={onReady}
           topLeft={busy
             ? <BusyCard>{busy}</BusyCard>

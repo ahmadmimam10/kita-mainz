@@ -1,0 +1,96 @@
+/* Bericht nach Maß: Bedienfeld auf der Seite „Einrichtungen“ und die unsichtbare Kartenbühne für die Kartenbilder */
+
+.report { display: grid; gap: 0; }
+.report-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 32px; align-items: end; padding: clamp(16px, 1.8vw, 24px); }
+.report-intro h2 { font-family: var(--font-serif); font-size: 1.3rem; letter-spacing: -0.01em; }
+.report-intro p { color: var(--muted); font-size: 0.86rem; margin-top: 5px; max-width: 70ch; }
+.report-intro .report-summary { margin-top: 10px; padding-left: 10px; border-left: 3px solid var(--red); color: var(--ink); font-weight: 500; }
+.report-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.report-actions .btn small { font-size: 0.7rem; font-weight: 400; opacity: 0.7; }
+
+.report-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; border-top: 1px solid var(--rule); animation: fade 0.25s both; }
+.report-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.report-settings fieldset { display: grid; align-content: start; gap: 14px; min-width: 0; margin: 0; padding: clamp(16px, 1.8vw, 22px) clamp(16px, 1.8vw, 24px); border: 0; border-right: 1px solid var(--rule-soft); border-bottom: 1px solid var(--rule-soft); transition: opacity 0.2s; }
+.report-settings fieldset:nth-child(n + 3) { border-bottom: 0; }
+.report-settings fieldset:disabled { opacity: 0.5; }
+.report-settings legend { float: left; width: 100%; display: flex; align-items: center; gap: 9px; padding: 0; font-family: var(--font-serif); font-size: 1.02rem; font-weight: 600; }
+.report-settings legend b { display: grid; place-items: center; width: 20px; height: 20px; font-family: var(--font-sans); font-size: 0.72rem; font-weight: 600; color: #fff; background: var(--ink); border-radius: 50%; }
+.report-settings legend + * { clear: both; }
+.report-field { display: grid; gap: 6px; min-width: 0; }
+.report-field > span { font-size: 0.78rem; font-weight: 500; color: var(--ink-2); }
+.report-field[data-disabled] { opacity: 0.5; }
+
+.report-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.report-chips button { min-height: 30px; padding: 0 11px; font-size: 0.82rem; color: var(--ink); background: #fff; border: 1px solid var(--rule); border-radius: 2px; transition: background 0.18s, color 0.18s, border-color 0.18s; }
+.report-chips button:hover:not(:disabled) { border-color: var(--ink); }
+.report-chips button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.report-chips button:disabled { cursor: default; }
+.report-chips-small button { min-height: 26px; padding: 0 8px; font-size: 0.76rem; }
+
+.report-checks { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.report-check { display: inline-flex; align-items: center; gap: 8px; font-size: 0.86rem; cursor: pointer; }
+.report-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); flex: none; }
+.report-check[data-disabled] { color: var(--faint); cursor: default; }
+
+/* schematische Vorschau des Seitenaufbaus */
+.report-preview { display: grid; align-content: start; gap: 12px; padding: clamp(16px, 1.8vw, 22px); background: var(--surface-2); border-left: 1px solid var(--rule); font-size: 0.8rem; color: var(--ink-2); }
+.report-preview-title { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.report-preview ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.report-preview li { padding-left: 12px; position: relative; }
+.report-preview li::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 5px; height: 1px; background: var(--ink); }
+.report-preview li b { font-family: var(--font-serif); font-size: 1rem; }
+.report-preview p { color: var(--muted); font-size: 0.76rem; line-height: 1.45; }
+.report-sheet { aspect-ratio: 297 / 210; display: grid; grid-template-rows: auto auto auto auto minmax(0, 1fr); gap: 4px; padding: 7% 6% 8%; background: #fff; border: 1px solid var(--rule); box-shadow: 0 6px 18px rgb(21 24 27 / 0.1); transition: box-shadow 0.2s; }
+.report-sheet[data-paper="a3"] { box-shadow: 0 8px 24px rgb(21 24 27 / 0.14); }
+.report-sheet > b { font-family: var(--font-serif); font-size: 0.74rem; line-height: 1.1; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.report-sheet i { display: block; }
+.report-sheet-kicker { width: 22%; height: 3px; background: var(--red); }
+.report-sheet-rule { height: 1px; background: var(--ink); }
+.report-sheet-facts { display: flex; gap: 5%; margin: 1px 0; }
+.report-sheet-facts i { width: 9%; height: 9px; border-left: 1px solid var(--rule); background: linear-gradient(var(--rule), var(--rule)) left 3px bottom 0 / 70% 4px no-repeat; }
+.report-sheet-facts i:first-child { border-left: 0; }
+.report-sheet-body { display: grid; gap: 5px; min-height: 0; }
+.report-sheet[data-layout="side"] .report-sheet-body { grid-template-columns: 1.25fr 1fr; }
+.report-sheet[data-layout="stack"] .report-sheet-body { grid-template-rows: 1.5fr 1fr; }
+.report-sheet-map { display: grid; place-items: center; min-height: 0; background: repeating-linear-gradient(135deg, #eceee9 0 6px, #e4e7e1 6px 12px); border: 1px solid var(--ink); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.report-sheet-table { display: grid; align-content: start; gap: 3px; min-height: 0; overflow: hidden; }
+.report-sheet-table i { height: 3px; background: var(--rule); }
+.report-sheet-table i.head { height: 5px; background: var(--paper); border-block: 1px solid var(--ink); }
+
+.report-progress { display: flex; align-items: center; gap: 16px; padding: 12px clamp(16px, 1.8vw, 24px); border-top: 1px solid var(--rule); background: var(--surface-2); font-size: 0.84rem; color: var(--ink-2); }
+.report-progress > div { flex: 1; display: grid; gap: 6px; min-width: 0; }
+.report-progress span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.report-progress progress { width: 100%; height: 4px; appearance: none; border: 0; background: var(--rule); border-radius: 0; overflow: hidden; }
+.report-progress progress::-webkit-progress-bar { background: var(--rule); }
+.report-progress progress::-webkit-progress-value { background: var(--red); transition: width 0.3s; }
+.report-progress progress::-moz-progress-bar { background: var(--red); }
+.report-result { display: flex; align-items: center; gap: 9px; margin: 0; padding: 11px clamp(16px, 1.8vw, 24px); border-top: 1px solid var(--rule); font-size: 0.84rem; color: var(--ink-2); }
+.report-result svg { color: var(--rhein); flex: none; }
+.report > .note { margin: 0 clamp(16px, 1.8vw, 24px) clamp(16px, 1.8vw, 24px); }
+
+@media (max-width: 1180px) {
+  .report-body { grid-template-columns: 1fr; }
+  .report-preview { border-left: 0; border-top: 1px solid var(--rule); grid-template-columns: minmax(0, 220px) minmax(0, 1fr); column-gap: 20px; }
+  .report-preview-title, .report-preview p { grid-column: 1 / -1; }
+}
+@media (max-width: 860px) {
+  .report-head { grid-template-columns: 1fr; align-items: start; }
+  .report-actions { justify-content: flex-start; }
+  .report-settings { grid-template-columns: 1fr; }
+  .report-settings fieldset { border-right: 0; }
+  .report-settings fieldset:nth-child(n + 3) { border-bottom: 1px solid var(--rule-soft); }
+  .report-settings fieldset:last-child { border-bottom: 0; }
+}
+@media (max-width: 560px) {
+  .report-actions .btn { flex: 1 1 100%; }
+  .report-preview { grid-template-columns: 1fr; }
+  .report-progress { flex-wrap: wrap; }
+}
+@media print { .report { display: none; } }
+
+/* Unsichtbare Kartenbühne: daraus entstehen die Kartenbilder des Berichts */
+.report-stage { position: fixed; top: 0; left: -30000px; z-index: 99999; overflow: hidden; background: #e9ebe7; font-family: var(--font-sans); color: #15181b; }
+.report-stage-map { position: absolute; inset: 0; background: #e9ebe7; }
+.report-stage[data-basemap="hell"] .map-basemap { filter: grayscale(0.92) contrast(0.92) brightness(1.06); }
+.report-stage[data-basemap="schlicht"] .map-basemap { filter: contrast(0.96) brightness(1.02); }
+.report-stage .leaflet-control-attribution { font-size: 11px; }

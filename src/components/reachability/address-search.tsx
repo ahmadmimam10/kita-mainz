@@ -2,322 +2,389 @@
 
 import type * as Leaflet from "leaflet";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { mapLimited, type Isoline, type TravelMode } from "@/lib/api";
+import type { Isoline, TravelMode } from "@/lib/api";
+import type { ExportTable } from "@/lib/export-tools";
 import { insideMainzBox, pointInCollection } from "@/lib/geo";
 import { num } from "@/lib/format";
 import { BASE_PATH } from "@/lib/paths";
-import { escapeHtml, primarySchools, shortSchoolName, type School } from "@/lib/schools";
 import { ExcelExportButton } from "../excel-export";
 import { Icon } from "../icons";
-import { MapFrame, type MapHandle } from "../maps/map-frame";
+import { MapFrame, type MapExportConfig, type MapHandle } from "../maps/map-frame";
 import {
-  AREA_STYLE, BusyCard, MODE_LABEL, MODE_PHRASE, MinutesPicker, ModeSwitch, NOT_CONFIGURED, OUTSIDE_MAINZ, ProblemNote,
-  TRANSIT_NOTE, airDistance, createKitaMarkers, createPointMarker, distanceLabel, kitaPopup, kitas, pointLabel,
-  problemFrom, routing, validMinutes, type Kita, type KitaMarkers,
+  AREA_STYLE, BusyCard, ISOLINE_NOTE, KitaViewSwitch, MODE_LABEL, MODE_PHRASE, MinutesPicker, ModeSwitch, NOT_CONFIGURED,
+  NotConfiguredNote, OUTSIDE_MAINZ, TRANSIT_NOTE, airDistance, areaFeature, areaKm2, createKitaMarkers, distanceLabel,
+  kitaFeature, kitaPopup, kitaTable, kitas, pointFeature, pointLabel, polygonsOf, problemFrom, routing, sumPlaces,
+  validMinutes, type Kita, type KitaMarkers, type KitaView,
 } from "./shared";
 import { AddressField, type AddressPick } from "./suggest-field";
 
+const MAX_ZONES = 30;
+
+/** Ruhige, gut unterscheidbare Farben; ab der 13. Fläche wird der Farbkreis gleichmäßig weitergezählt. */
+const ZONE_COLOURS = [
+  "#0f5b68", "#a5670f", "#5b4a9c", "#2f7d4f", "#b3121c", "#1f5fa8",
+  "#8a3f7c", "#6b6f1d", "#c2571a", "#3d4a57", "#0e8f8f", "#9c2f55",
+];
+const zoneColour = (slot: number) => ZONE_COLOURS[slot] ?? `hsl(${Math.round((slot * 137.508 + 20) % 360)} 50% 38%)`;
+
 type Origin = AddressPick;
-type Hit = Kita & { distance: number | null; from: string[] };
-type Area = { collection: Isoline; school?: School; colour?: string };
-type Result = {
-  kind: "address" | "schools";
-  label: string;
+type Zone = {
+  id: number;
+  /** Platz in der Farbreihe – bleibt, auch wenn andere Flächen entfernt werden */
+  slot: number;
+  text: string;
+  origin: Origin | null;
   minutes: number;
   mode: TravelMode;
-  approximated: boolean;
-  hits: Hit[];
-  /** Grundschulen, für die keine Fläche berechnet werden konnte */
-  failed: string[];
-  failReason: string;
-  analysed: number;
+  area: Isoline | null;
+  /** wofür `area` berechnet wurde bzw. wofür die Berechnung zuletzt scheiterte */
+  areaKey: string;
+  failedKey: string;
+  locating: boolean;
+  calculating: boolean;
+  problem: string | null;
 };
+type View = "single" | "union";
+type Polygons = number[][][][];
 
-const schoolColour = (index: number) => `hsl(${Math.round((index * 137.508) % 360)} 58% 40%)`;
+const newZone = (id: number, slot: number, minutes = 15, mode: TravelMode = "walk"): Zone => ({
+  id, slot, text: "", origin: null, minutes, mode, area: null, areaKey: "", failedKey: "", locating: false, calculating: false, problem: null,
+});
+
+/** Schlüssel der Berechnung: gleicher Startpunkt, gleiche Zeit, gleiches Verkehrsmittel = gleiche Fläche. */
+const zoneKey = (zone: Zone) => (zone.origin && validMinutes(zone.minutes)
+  ? `${zone.origin.lat.toFixed(5)},${zone.origin.lng.toFixed(5)},${zone.minutes},${zone.mode}`
+  : "");
+const zoneLabel = (zone: Zone) => zone.origin?.school ?? zone.origin?.label ?? "";
+
+const hitCache = new WeakMap<Isoline, Kita[]>();
+/** Kitas in einer Fläche – je Fläche nur einmal ermittelt. */
+function hitsOf(area: Isoline | null) {
+  if (!area) return [];
+  let hits = hitCache.get(area);
+  if (!hits) {
+    hits = kitas.filter((kita) => pointInCollection([kita.lng, kita.lat], area));
+    hitCache.set(area, hits);
+  }
+  return hits;
+}
+
+function zoneIcon(L: typeof Leaflet, index: number, colour: string, active: boolean) {
+  return L.divIcon({
+    className: `map-origin reach-zone-marker${active ? " is-active" : ""}`,
+    html: `<span style="--zone:${colour}">${index + 1}</span>`,
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+  });
+}
 
 export function AddressSearch() {
   const handleRef = useRef<MapHandle | null>(null);
   const markersRef = useRef<KitaMarkers | null>(null);
-  const originMarker = useRef<Leaflet.Marker | null>(null);
+  const zoneMarkers = useRef(new Map<number, { marker: Leaflet.Marker; signature: string }>());
   const areaLayer = useRef<Leaflet.LayerGroup | null>(null);
   const popupClosedAt = useRef(0);
-  const run = useRef(0);
-  const originRef = useRef<Origin | null>(null);
+  const calcToken = useRef(new Map<number, number>());
+  const locateToken = useRef(new Map<number, number>());
+  const pendingKey = useRef(new Map<number, string>());
+  const nextId = useRef(2);
+  const lastFit = useRef("");
 
   const [mapReady, setMapReady] = useState(false);
-  const [text, setText] = useState("");
-  const [origin, setOriginState] = useState<Origin | null>(null);
-  const [minutes, setMinutes] = useState(15);
-  const [mode, setMode] = useState<TravelMode>("walk");
-  const [busy, setBusy] = useState<string | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [result, setResult] = useState<Result | null>(null);
-  const [others, setOthers] = useState<"pale" | "hidden">("pale");
+  const [zones, setZones] = useState<Zone[]>(() => [newZone(1, 0)]);
+  const [activeId, setActiveId] = useState(1);
+  const [view, setView] = useState<View>("single");
+  const [kitaView, setKitaView] = useState<KitaView>("all");
+  const [searching, setSearching] = useState(false);
+  const [formProblem, setFormProblem] = useState<string | null>(null);
+  const [union, setUnion] = useState<{ key: string; polygons: Polygons } | null>(null);
 
-  const setOrigin = (next: Origin | null) => { originRef.current = next; setOriginState(next); };
-  const minutesRef = useRef(minutes);
-  minutesRef.current = minutes;
-  const modeRef = useRef(mode);
-  modeRef.current = mode;
-  const pickRef = useRef<(point: { lat: number; lng: number }) => Promise<void>>(async () => undefined);
+  const zonesRef = useRef(zones);
+  zonesRef.current = zones;
+  const activeRef = useRef(activeId);
+  activeRef.current = activeId;
 
-  // ---- Karte
-  const clearAreas = () => areaLayer.current?.clearLayers();
+  const active = zones.find((zone) => zone.id === activeId) ?? zones[0];
+  const activeIndex = zones.indexOf(active);
 
-  const drawAreas = useCallback((areas: Area[]) => {
-    const handle = handleRef.current;
-    if (!handle || !areaLayer.current) return;
-    const { L, map } = handle;
-    areaLayer.current.clearLayers();
-    map.closePopup();
-    const bounds = L.latLngBounds([]);
-    for (const area of areas) {
-      const layer = L.geoJSON(area.collection, {
-        pane: "areas",
-        style: area.colour
-          ? { color: area.colour, weight: 1.6, opacity: 0.9, fillColor: area.colour, fillOpacity: 0.1 }
-          : AREA_STYLE,
-        interactive: Boolean(area.school),
-      }).addTo(areaLayer.current);
-      if (area.school) {
-        layer.bindTooltip(escapeHtml(shortSchoolName(area.school.name)), { sticky: true });
-        L.marker([area.school.lat, area.school.lng], {
-          alt: area.school.officialName,
-          icon: L.divIcon({ className: "map-school map-school-primary", html: "<span>G</span>", iconSize: [20, 20], iconAnchor: [10, 10], popupAnchor: [0, -10] }),
-        })
-          .bindPopup(`<div class="map-popup"><strong>${escapeHtml(area.school.officialName)}</strong><span>Startpunkt mit eigener Erreichbarkeitsfläche</span><p>${escapeHtml(area.school.address)}</p></div>`)
-          .addTo(areaLayer.current);
-      }
-      const layerBounds = layer.getBounds();
-      if (layerBounds.isValid()) bounds.extend(layerBounds);
-    }
-    if (bounds.isValid()) map.flyToBounds(bounds, { padding: [28, 28], maxZoom: 16, duration: 0.7 });
+  const patch = useCallback((id: number, change: Partial<Zone>) => {
+    setZones((current) => current.map((zone) => (zone.id === id ? { ...zone, ...change } : zone)));
   }, []);
 
-  const removeOriginMarker = () => { originMarker.current?.remove(); originMarker.current = null; };
-
-  // ---- Berechnung
-  const calculate = useCallback(async (from: Origin, forMinutes: number, forMode: TravelMode) => {
-    if (!validMinutes(forMinutes)) return;
-    const current = ++run.current;
-    setProblem(null);
-    setBusy("Erreichbarkeitsfläche wird berechnet …");
+  // ---- Berechnung einer Fläche
+  const calculate = useCallback(async (id: number) => {
+    const zone = zonesRef.current.find((item) => item.id === id);
+    const key = zone ? zoneKey(zone) : "";
+    if (!zone?.origin || !key) return;
+    const token = (calcToken.current.get(id) ?? 0) + 1;
+    calcToken.current.set(id, token);
+    pendingKey.current.set(id, key);
+    patch(id, { calculating: true, problem: null });
     try {
-      const area = await routing.isoline(from, forMinutes, forMode);
-      if (current !== run.current) return;
-      const hits = kitas
-        .filter((kita) => pointInCollection([kita.lng, kita.lat], area))
-        .map((kita) => ({ ...kita, distance: airDistance(from, kita), from: [] as string[] }))
-        .sort((first, second) => (first.distance ?? 0) - (second.distance ?? 0));
-      setResult({
-        kind: "address",
-        label: from.school ?? from.label,
-        minutes: forMinutes,
-        mode: forMode,
-        approximated: area.modeUsed === "approximated_transit",
-        hits,
-        failed: [],
-        failReason: "",
-        analysed: 1,
-      });
-      drawAreas([{ collection: area }]);
+      const area = await routing.isoline(zone.origin, zone.minutes, zone.mode);
+      if (calcToken.current.get(id) !== token) return;
+      patch(id, { area, areaKey: key, failedKey: "", calculating: false });
     } catch (caught) {
-      if (current !== run.current) return;
-      setResult(null);
-      clearAreas();
-      setProblem(problemFrom(caught, "Die Erreichbarkeitsfläche konnte nicht berechnet werden."));
+      if (calcToken.current.get(id) !== token) return;
+      patch(id, { area: null, areaKey: "", failedKey: key, calculating: false, problem: problemFrom(caught, "Die Erreichbarkeitsfläche konnte nicht berechnet werden.") });
     } finally {
-      if (current === run.current) setBusy(null);
+      if (calcToken.current.get(id) === token) pendingKey.current.delete(id);
     }
-  }, [drawAreas]);
+  }, [patch]);
 
-  /** Punkt aus der Karte (Klick oder verschobene Markierung): Markierung sofort, Adresse nachladen, dann rechnen. */
-  const pickMapPoint = useCallback(async (point: { lat: number; lng: number }) => {
+  // Startpunkt, Zeit oder Verkehrsmittel geändert: betroffene Flächen kurz darauf neu rechnen – jede nur einmal.
+  const signature = zones.map((zone) => `${zone.id}:${zoneKey(zone)}`).join("|");
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      for (const zone of zonesRef.current) {
+        const key = zoneKey(zone);
+        if (!key || key === zone.areaKey || key === zone.failedKey || pendingKey.current.get(zone.id) === key) continue;
+        void calculate(zone.id);
+      }
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [signature, calculate]);
+
+  /** Punkt aus der Karte (Klick oder verschobene Markierung): Markierung sofort, Adresse nachladen; gerechnet wird selbsttätig. */
+  const pickPoint = useCallback(async (id: number, point: { lat: number; lng: number }) => {
+    const zone = zonesRef.current.find((item) => item.id === id);
+    if (!zone) return;
     if (!insideMainzBox(point.lat, point.lng)) {
-      setProblem(OUTSIDE_MAINZ);
-      const previous = originRef.current;
-      if (previous) originMarker.current?.setLatLng([previous.lat, previous.lng]);
+      patch(id, { problem: OUTSIDE_MAINZ });
+      if (zone.origin) zoneMarkers.current.get(id)?.marker.setLatLng([zone.origin.lat, zone.origin.lng]);
       return;
     }
-    const handle = handleRef.current;
-    if (!handle) return;
-    if (originMarker.current) originMarker.current.setLatLng([point.lat, point.lng]);
-    else originMarker.current = createPointMarker(handle, point, "origin", (moved) => void pickRef.current(moved));
-
-    const current = ++run.current;
-    const provisional: Origin = { ...point, label: pointLabel(point) };
-    setOrigin(provisional);
-    setText(provisional.label);
-    setProblem(null);
-    setBusy("Adresse wird ermittelt …");
-    let label = provisional.label;
+    const token = (locateToken.current.get(id) ?? 0) + 1;
+    locateToken.current.set(id, token);
+    const provisional = pointLabel(point);
+    setFormProblem(null);
+    patch(id, { origin: { ...point, label: provisional }, text: provisional, problem: null, locating: true });
+    let label = provisional;
     try {
       const place = await routing.reverse(point.lat, point.lng);
-      if (current !== run.current) return;
       if (place.formatted) label = place.formatted;
     } catch (caught) {
-      if (current !== run.current) return;
-      if (problemFrom(caught, "") === NOT_CONFIGURED) {
-        setResult(null);
-        clearAreas();
-        setProblem(NOT_CONFIGURED);
-        setBusy(null);
+      if (locateToken.current.get(id) === token && problemFrom(caught, "") === NOT_CONFIGURED) {
+        patch(id, { locating: false, problem: NOT_CONFIGURED });
         return;
       }
-      // Adresse nicht ermittelbar: mit dem Kartenpunkt weiterrechnen.
+      // Adresse nicht ermittelbar: der Kartenpunkt genügt für die Berechnung.
     }
-    const resolved: Origin = { ...point, label };
-    setOrigin(resolved);
-    setText(label);
-    await calculate(resolved, minutesRef.current, modeRef.current);
-  }, [calculate]);
+    if (locateToken.current.get(id) !== token) return;
+    patch(id, { origin: { ...point, label }, text: label, locating: false });
+  }, [patch]);
 
-  pickRef.current = pickMapPoint;
+  const pickRef = useRef(pickPoint);
+  pickRef.current = pickPoint;
 
   function applyAddress(pick: Origin) {
-    const handle = handleRef.current;
-    setOrigin(pick);
-    setText(pick.label);
-    if (handle) {
-      if (originMarker.current) originMarker.current.setLatLng([pick.lat, pick.lng]);
-      else originMarker.current = createPointMarker(handle, pick, "origin", (moved) => void pickRef.current(moved));
-    }
-    void calculate(pick, minutes, mode);
+    locateToken.current.set(active.id, (locateToken.current.get(active.id) ?? 0) + 1);
+    setFormProblem(null);
+    patch(active.id, { origin: pick, text: pick.label, problem: null, locating: false });
   }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    const query = text.trim();
-    if (!validMinutes(minutes)) return;
+    const zone = active;
+    const query = zone.text.trim();
+    if (!validMinutes(zone.minutes)) return;
     if (!query) {
-      setProblem("Bitte eine Adresse eingeben oder den Startpunkt in der Karte anklicken.");
+      setFormProblem("Bitte eine Adresse eingeben oder den Startpunkt in der Karte anklicken.");
       return;
     }
-    if (origin && origin.label === query) {
-      void calculate(origin, minutes, mode);
+    setFormProblem(null);
+    if (zone.origin && zone.origin.label === query) {
+      // Unverändert: nur dann neu rechnen, wenn noch keine gültige Fläche da ist.
+      if (zoneKey(zone) !== zone.areaKey) void calculate(zone.id);
       return;
     }
-    const current = ++run.current;
-    setProblem(null);
-    setBusy("Adresse wird gesucht …");
+    setSearching(true);
     try {
       const place = await routing.geocode(query);
-      if (current !== run.current) return;
-      if (!insideMainzBox(place.lat, place.lng)) {
-        setProblem(OUTSIDE_MAINZ);
-        setBusy(null);
-        return;
+      if (!insideMainzBox(place.lat, place.lng)) setFormProblem(OUTSIDE_MAINZ);
+      else if (zonesRef.current.some((item) => item.id === zone.id)) {
+        patch(zone.id, { origin: { lat: place.lat, lng: place.lng, label: place.formatted || query }, text: place.formatted || query, problem: null });
       }
-      applyAddress({ lat: place.lat, lng: place.lng, label: place.formatted || query });
     } catch (caught) {
-      if (current !== run.current) return;
-      setResult(null);
-      clearAreas();
-      setProblem(problemFrom(caught, "Die Adresse konnte nicht gesucht werden."));
-      setBusy(null);
+      setFormProblem(problemFrom(caught, "Die Adresse konnte nicht gesucht werden."));
+    } finally {
+      setSearching(false);
     }
   }
 
-  /** Zusatzauswertung: jede Grundschule als eigener Startpunkt. */
-  async function analyseSchools() {
-    if (!validMinutes(minutes)) return;
-    const current = ++run.current;
-    const forMinutes = minutes;
-    const forMode = mode;
-    const total = primarySchools.length;
-    setProblem(null);
-    setBusy(`Grundschulen: 0 von ${total} berechnet …`);
-    try {
-      // Die erste Abfrage zeigt, ob die Wegberechnung überhaupt eingerichtet ist.
-      await routing.isoline(primarySchools[0], forMinutes, forMode);
-    } catch (caught) {
-      if (current !== run.current) return;
-      if (problemFrom(caught, "") === NOT_CONFIGURED) {
-        setProblem(NOT_CONFIGURED);
-        setBusy(null);
-        return;
-      }
-    }
-    const settled = await mapLimited(
-      primarySchools,
-      3,
-      (school) => routing.isoline(school, forMinutes, forMode),
-      (done) => { if (current === run.current) setBusy(`Grundschulen: ${done} von ${total} berechnet …`); },
-    );
-    if (current !== run.current) return;
+  function addZone() {
+    const current = zonesRef.current;
+    if (current.length >= MAX_ZONES) return;
+    const open = current.find((zone) => !zone.origin);
+    if (open) { setActiveId(open.id); return; }
+    const used = new Set(current.map((zone) => zone.slot));
+    let slot = 0;
+    while (used.has(slot)) slot += 1;
+    const id = nextId.current++;
+    setZones([...current, newZone(id, slot, validMinutes(active.minutes) ? active.minutes : 15, active.mode)]);
+    setActiveId(id);
+    setFormProblem(null);
+  }
 
-    const areas: Area[] = [];
-    const failed: string[] = [];
-    let failReason = "";
-    settled.forEach((outcome, index) => {
-      if (outcome.status === "fulfilled") areas.push({ collection: outcome.value, school: primarySchools[index], colour: schoolColour(index) });
-      else {
-        failed.push(shortSchoolName(primarySchools[index].name));
-        failReason ||= problemFrom(outcome.reason, "");
-      }
-    });
-    setBusy(null);
-    if (!areas.length) {
-      setProblem(failReason && failReason !== NOT_CONFIGURED ? failReason : "Für keine Grundschule konnte eine Fläche berechnet werden.");
-      return;
-    }
-    const hits = kitas
-      .map((kita) => ({
-        ...kita,
-        distance: null,
-        from: areas.filter((area) => pointInCollection([kita.lng, kita.lat], area.collection)).map((area) => area.school!.officialName),
-      }))
-      .filter((hit) => hit.from.length > 0);
-    removeOriginMarker();
-    setOrigin(null);
-    setText("");
-    setResult({
-      kind: "schools",
-      label: "alle Grundschulen",
-      minutes: forMinutes,
-      mode: forMode,
-      approximated: areas.some((area) => area.collection.modeUsed === "approximated_transit"),
-      hits,
-      failed,
-      failReason,
-      analysed: areas.length,
-    });
-    drawAreas(areas);
+  function removeZone(id: number) {
+    const current = zonesRef.current;
+    calcToken.current.set(id, (calcToken.current.get(id) ?? 0) + 1);
+    locateToken.current.set(id, (locateToken.current.get(id) ?? 0) + 1);
+    pendingKey.current.delete(id);
+    if (current.length === 1) { reset(); return; }
+    const index = current.findIndex((zone) => zone.id === id);
+    const rest = current.filter((zone) => zone.id !== id);
+    setZones(rest);
+    if (activeRef.current === id) setActiveId(rest[Math.min(index, rest.length - 1)].id);
   }
 
   function reset() {
-    run.current += 1;
-    removeOriginMarker();
-    clearAreas();
-    setOrigin(null);
-    setText("");
-    setResult(null);
-    setProblem(null);
-    setBusy(null);
+    for (const zone of zonesRef.current) {
+      calcToken.current.set(zone.id, (calcToken.current.get(zone.id) ?? 0) + 1);
+      locateToken.current.set(zone.id, (locateToken.current.get(zone.id) ?? 0) + 1);
+    }
+    pendingKey.current.clear();
+    const id = nextId.current++;
+    setZones([newZone(id, 0)]);
+    setActiveId(id);
+    setView("single");
+    setFormProblem(null);
+    setSearching(false);
     handleRef.current?.map.closePopup();
   }
 
-  // Zeit oder Verkehrsmittel geändert: für einen gesetzten Startpunkt gleich neu rechnen.
-  const hasAddressResult = result?.kind === "address" || problem !== null;
-  useEffect(() => {
-    const from = originRef.current;
-    if (!from || !hasAddressResult || !validMinutes(minutes)) return;
-    if (result?.kind === "address" && result.minutes === minutes && result.mode === mode) return;
-    const timer = window.setTimeout(() => void calculate(from, minutes, mode), 380);
-    return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [minutes, mode]);
+  // ---- Auswertung
+  const computed = useMemo(() => zones.filter((zone) => zone.area), [zones]);
+  const areaSignature = computed.map((zone) => `${zone.id}:${zone.areaKey}`).join("|");
+  const showUnion = view === "union" && computed.length > 1;
 
-  // Kita-Punkte einfärben
-  const hitKeys = useMemo(() => new Set(result?.hits.map((hit) => hit.key)), [result]);
+  // Gesamtfläche: Vereinigung aller Flächen
+  useEffect(() => {
+    const sources = zonesRef.current.filter((zone) => zone.area).map((zone) => polygonsOf(zone.area)).filter((polygons) => polygons.length > 0);
+    if (sources.length < 2) { setUnion(null); return; }
+    let cancelled = false;
+    void import("polygon-clipping").then((clipping) => {
+      if (cancelled) return;
+      try {
+        type Geom = Parameters<typeof clipping.default.union>[0];
+        const merged = clipping.default.union(sources[0] as Geom, ...(sources.slice(1) as Geom[]));
+        setUnion({ key: areaSignature, polygons: merged as Polygons });
+      } catch {
+        setUnion(null); // dann werden die Flächen ohne Umriss übereinandergelegt
+      }
+    });
+    return () => { cancelled = true; };
+  }, [areaSignature]);
+  const unionPolygons = union && union.key === areaSignature ? union.polygons : null;
+
+  /** Alle Kitas in mindestens einer Fläche, je Kita mit den Nummern ihrer Flächen – ohne Doppelzählung. */
+  const combined = useMemo(() => {
+    const byKey = new Map<string, { kita: Kita; zones: number[] }>();
+    zones.forEach((zone, index) => {
+      for (const kita of hitsOf(zone.area)) {
+        const entry = byKey.get(kita.key);
+        if (entry) entry.zones.push(index + 1); else byKey.set(kita.key, { kita, zones: [index + 1] });
+      }
+    });
+    return Array.from(byKey.values()).sort((first, second) =>
+      first.kita.district.localeCompare(second.kita.district, "de") || first.kita.name.localeCompare(second.kita.name, "de"));
+  }, [zones]);
+
+  // Liste rechts: eine Fläche (mit Entfernung zum Startpunkt) oder alle zusammen
+  const focusZone = computed.length === 1 ? computed[0] : !showUnion && active.area ? active : null;
+  const listed = useMemo(() => {
+    if (!focusZone?.origin) return combined.map((entry) => ({ ...entry, distance: null as number | null }));
+    const from = focusZone.origin;
+    return hitsOf(focusZone.area)
+      .map((kita) => ({ kita, zones: [] as number[], distance: airDistance(from, kita) as number | null }))
+      .sort((first, second) => (first.distance ?? 0) - (second.distance ?? 0));
+  }, [combined, focusZone]);
+  const listedSum = useMemo(() => sumPlaces(listed.map((entry) => entry.kita)), [listed]);
+  const combinedSum = useMemo(() => sumPlaces(combined.map((entry) => entry.kita)), [combined]);
+
+  // ---- Karte: Flächen
+  useEffect(() => {
+    const handle = handleRef.current;
+    const layer = areaLayer.current;
+    if (!mapReady || !handle || !layer) return;
+    const { L, map } = handle;
+    layer.clearLayers();
+    const bounds = L.latLngBounds([]);
+    if (showUnion && unionPolygons) {
+      const shape = L.geoJSON(areaFeature(unionPolygons, {}), { pane: "areas", style: AREA_STYLE, interactive: false }).addTo(layer);
+      if (shape.getBounds().isValid()) bounds.extend(shape.getBounds());
+    } else {
+      for (const zone of computed) {
+        const colour = showUnion ? AREA_STYLE.color : zoneColour(zone.slot);
+        const shape = L.geoJSON(zone.area!, {
+          pane: "areas",
+          interactive: false,
+          style: showUnion
+            ? { stroke: false, fillColor: colour, fillOpacity: 0.18 }
+            : { color: colour, weight: zone.id === activeId && computed.length > 1 ? 3 : 2, opacity: 0.95, fillColor: colour, fillOpacity: computed.length > 1 ? 0.14 : 0.18 },
+        }).addTo(layer);
+        if (shape.getBounds().isValid()) bounds.extend(shape.getBounds());
+      }
+    }
+    // Nur bei neuen Flächen neu einpassen – nicht beim Umschalten der Darstellung.
+    if (areaSignature !== lastFit.current) {
+      lastFit.current = areaSignature;
+      if (bounds.isValid()) map.flyToBounds(bounds, { padding: [28, 28], maxZoom: 16, duration: 0.7 });
+    }
+  }, [mapReady, computed, areaSignature, showUnion, unionPolygons, activeId]);
+
+  // ---- Karte: Startpunkte (je Fläche eine verschiebbare, nummerierte Markierung)
+  useEffect(() => {
+    const handle = handleRef.current;
+    if (!mapReady || !handle) return;
+    const { L, map } = handle;
+    const seen = new Set<number>();
+    zones.forEach((zone, index) => {
+      if (!zone.origin) return;
+      seen.add(zone.id);
+      const isActive = zone.id === activeId;
+      const signatureNow = `${index}|${zone.slot}|${isActive}`;
+      let entry = zoneMarkers.current.get(zone.id);
+      if (!entry) {
+        const marker = L.marker([zone.origin.lat, zone.origin.lng], {
+          draggable: true, icon: zoneIcon(L, index, zoneColour(zone.slot), isActive), alt: `Startpunkt Fläche ${index + 1}`, zIndexOffset: 1200,
+        }).addTo(map);
+        marker.bindTooltip("", { direction: "top", offset: [0, -12] });
+        marker.on("click", () => setActiveId(zone.id));
+        marker.on("dragstart", () => setActiveId(zone.id));
+        marker.on("dragend", () => {
+          const position = marker.getLatLng();
+          void pickRef.current(zone.id, { lat: position.lat, lng: position.lng });
+        });
+        entry = { marker, signature: "" };
+        zoneMarkers.current.set(zone.id, entry);
+      } else {
+        const position = entry.marker.getLatLng();
+        if (position.lat !== zone.origin.lat || position.lng !== zone.origin.lng) entry.marker.setLatLng([zone.origin.lat, zone.origin.lng]);
+      }
+      if (entry.signature !== signatureNow) {
+        entry.signature = signatureNow;
+        entry.marker.setIcon(zoneIcon(L, index, zoneColour(zone.slot), isActive));
+        entry.marker.setZIndexOffset(isActive ? 1400 : 1200);
+        entry.marker.setTooltipContent(`Startpunkt Fläche ${index + 1} – zum Verschieben ziehen`);
+      }
+    });
+    for (const [id, entry] of zoneMarkers.current) {
+      if (!seen.has(id)) { entry.marker.remove(); zoneMarkers.current.delete(id); }
+    }
+  }, [mapReady, zones, activeId]);
+
+  // ---- Karte: Kita-Punkte
+  const reachedKeys = useMemo(() => new Set(combined.map((entry) => entry.kita.key)), [combined]);
   useEffect(() => {
     if (!mapReady) return;
     markersRef.current?.setStates((kita) => {
-      if (!result) return "normal";
-      if (hitKeys.has(kita.key)) return "reached";
-      return others === "pale" ? "dimmed" : "hidden";
+      if (kitaView === "off") return "hidden";
+      if (!computed.length) return "normal";
+      if (reachedKeys.has(kita.key)) return "reached";
+      return kitaView === "all" ? "dimmed" : "hidden";
     });
-  }, [mapReady, result, hitKeys, others]);
+  }, [mapReady, computed.length, reachedKeys, kitaView]);
 
   const onReady = useCallback((handle: MapHandle) => {
     handleRef.current = handle;
@@ -326,12 +393,14 @@ export function AddressSearch() {
       popup: (kita) => kitaPopup(kita, `<a href="${BASE_PATH}/erreichbarkeit/?ansicht=kita&amp;kita=${encodeURIComponent(kita.key)}">Rund um diese Kita</a>`),
     });
     handle.map.on("popupclose", () => { popupClosedAt.current = performance.now(); });
+    const markers = zoneMarkers.current;
     setMapReady(true);
     return () => {
       markersRef.current?.remove();
       markersRef.current = null;
       areaLayer.current = null;
-      originMarker.current = null;
+      markers.clear();
+      lastFit.current = "";
       handleRef.current = null;
     };
   }, []);
@@ -339,111 +408,288 @@ export function AddressSearch() {
   const onMapClick = useCallback((point: { lat: number; lng: number }) => {
     // Ein Klick, der nur ein offenes Kita-Fenster schließt, setzt keinen neuen Startpunkt.
     if (performance.now() - popupClosedAt.current < 120) return;
-    void pickRef.current(point);
+    void pickRef.current(activeRef.current, point);
   }, []);
 
-  const totals = useMemo(() => ({
-    u2: result?.hits.reduce((sum, hit) => sum + hit.u2, 0) ?? 0,
-    ue2: result?.hits.reduce((sum, hit) => sum + hit.ue2, 0) ?? 0,
-  }), [result]);
-  const stale = result?.kind === "schools" && (result.minutes !== minutes || result.mode !== mode);
+  // ---- Texte, Meldungen
+  const several = zones.length > 1;
+  const locating = zones.some((zone) => zone.locating);
+  const calculating = zones.filter((zone) => zone.calculating).length;
+  const busy = locating ? "Adresse wird ermittelt …"
+    : searching ? "Adresse wird gesucht …"
+      : calculating > 1 ? `${calculating} Flächen werden berechnet …`
+        : calculating ? "Erreichbarkeitsfläche wird berechnet …" : null;
+  const notConfigured = formProblem === NOT_CONFIGURED || zones.some((zone) => zone.problem === NOT_CONFIGURED);
+  const problems = notConfigured ? [] : [
+    ...(formProblem ? [formProblem] : []),
+    ...zones.flatMap((zone, index) => (zone.problem ? [several ? `Fläche ${index + 1}: ${zone.problem}` : zone.problem] : [])),
+  ];
+  const approximated = computed.some((zone) => zone.area?.modeUsed === "approximated_transit");
+  const everyOrigin = zones.every((zone) => zone.origin);
+  const zoneSummary = (zone: Zone) => `${zone.minutes} Min. ${MODE_PHRASE[zone.mode]}`;
+
+  const heading = focusZone
+    ? `${num(listed.length)} ${listed.length === 1 ? "Kita" : "Kitas"} in ${focusZone.minutes} Minuten ${MODE_PHRASE[focusZone.mode]}`
+    : `${num(listed.length)} ${listed.length === 1 ? "Kita" : "Kitas"} in der Gesamtfläche`;
+  const subheading = focusZone
+    ? `${computed.length > 1 ? `Fläche ${zones.indexOf(focusZone) + 1} · ` : ""}ab ${zoneLabel(focusZone)}`
+    : `${computed.length} Flächen zusammen, jede Kita nur einmal gezählt`;
+
+  // ---- Exporte
+  const overviewRows = () => computed.map((zone) => {
+    const hits = hitsOf(zone.area);
+    const sum = sumPlaces(hits);
+    return {
+      Fläche: zones.indexOf(zone) + 1,
+      Startpunkt: zoneLabel(zone),
+      Minuten: zone.minutes,
+      Verkehrsmittel: MODE_LABEL[zone.mode],
+      "Fläche (km²)": areaKm2(polygonsOf(zone.area)),
+      Kitas: hits.length,
+      "U2-Plätze": sum.u2,
+      "Ü2-Plätze": sum.ue2,
+      "Ü6-Plätze": sum.ue6,
+      "Plätze gesamt": sum.total,
+    };
+  });
+  const totalRow = () => ({
+    Fläche: "Gesamt",
+    Startpunkt: "alle Flächen zusammen (jede Kita einmal)",
+    Minuten: "",
+    Verkehrsmittel: "",
+    "Fläche (km²)": unionPolygons ? areaKm2(unionPolygons) : "",
+    Kitas: combined.length,
+    "U2-Plätze": combinedSum.u2,
+    "Ü2-Plätze": combinedSum.ue2,
+    "Ü6-Plätze": combinedSum.ue6,
+    "Plätze gesamt": combinedSum.total,
+  });
+  const fileBase = computed.length === 1 ? `Erreichbarkeit-${zoneLabel(computed[0])}-${computed[0].minutes}-Minuten` : `Erreichbarkeit-${computed.length}-Flaechen`;
+
+  const exportsConfig: MapExportConfig = {
+    fileName: fileBase,
+    title: "Erreichbarkeit von Kitas",
+    subtitle: !computed.length ? "Noch keine Fläche berechnet"
+      : computed.length === 1 ? `${zoneSummary(computed[0])} ab ${zoneLabel(computed[0])}`
+        : `${computed.length} Flächen · ${showUnion ? "als Gesamtfläche" : "einzeln dargestellt"} · ${num(combined.length)} Kitas, ${num(combinedSum.total)} Plätze`,
+    features: () => {
+      const features: GeoJSON.Feature[] = [];
+      if (showUnion && unionPolygons) {
+        features.push(areaFeature(unionPolygons, {
+          art: "Gesamtfläche", flaechen: computed.length, flaeche_km2: areaKm2(unionPolygons), kitas: combined.length,
+          u2: combinedSum.u2, ue2: combinedSum.ue2, ue6: combinedSum.ue6, plaetze: combinedSum.total,
+        }));
+      } else {
+        for (const zone of computed) {
+          const hits = hitsOf(zone.area);
+          const sum = sumPlaces(hits);
+          const polygons = polygonsOf(zone.area);
+          features.push(areaFeature(polygons, {
+            art: "Einzelfläche", nummer: zones.indexOf(zone) + 1, adresse: zoneLabel(zone), minuten: zone.minutes, verkehrsmittel: MODE_LABEL[zone.mode],
+            flaeche_km2: areaKm2(polygons), kitas: hits.length, u2: sum.u2, ue2: sum.ue2, ue6: sum.ue6, plaetze: sum.total, farbe: zoneColour(zone.slot),
+          }));
+        }
+      }
+      zones.forEach((zone, index) => {
+        if (zone.origin) features.push(pointFeature(zone.origin, { ebene: "Startpunkt", nummer: index + 1, adresse: zoneLabel(zone), minuten: zone.minutes, verkehrsmittel: MODE_LABEL[zone.mode] }));
+      });
+      for (const entry of combined) features.push(kitaFeature(entry.kita, { in_flaeche: entry.zones.join(", ") }));
+      return features;
+    },
+    tables: () => {
+      if (!computed.length) return [];
+      const overview = [...overviewRows(), ...(computed.length > 1 ? [totalRow()] : [])];
+      const tables: ExportTable[] = [{
+        title: computed.length > 1 ? "Flächen" : "Fläche",
+        columns: ["Nr.", "Startpunkt", "Min.", "Verkehrsmittel", "km²", "Kitas", "Plätze"],
+        widths: [0.7, 3.6, 0.8, 1.9, 0.9, 0.9, 1.1],
+        alignRight: [2, 4, 5, 6],
+        rows: overview.map((row) => [row.Fläche, row.Startpunkt, row.Minuten, row.Verkehrsmittel, typeof row["Fläche (km²)"] === "number" ? row["Fläche (km²)"].toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : row["Fläche (km²)"], row.Kitas, row["Plätze gesamt"]]),
+        totalRow: computed.length > 1,
+      }];
+      tables.push(computed.length > 1
+        ? kitaTable("Kitas in den Flächen", combined.map((entry) => entry.kita), { column: "Fläche", value: (kita) => combined.find((entry) => entry.kita === kita)?.zones.join(", ") ?? "" })
+        : kitaTable("Kitas in der Fläche", combined.map((entry) => entry.kita)));
+      return tables;
+    },
+    notes: () => [
+      ISOLINE_NOTE,
+      ...(approximated ? [TRANSIT_NOTE] : []),
+      "Plätze: genehmigte Plätze laut Kita-Bedarfsplan Mainz; U2 und Ü2 jeweils mit 7 und 9 Stunden zusammen.",
+    ],
+  };
+
+  const legendZones = computed.length > 1 && !showUnion;
 
   return (
     <div className="reach-work">
       <form className="panel panel-pad reach-form" onSubmit={(event) => void submit(event)}>
         <div>
           <h2>Welche Kitas sind von hier erreichbar?</h2>
-          <p>Adresse eintippen – oder einfach den Startpunkt in der Karte anklicken.</p>
+          <p>Adresse eintippen – oder einfach den Startpunkt in der Karte anklicken. Über „Weitere Fläche“ lassen sich bis zu {MAX_ZONES} Flächen vergleichen.</p>
         </div>
+        {several && (
+          <p className="reach-editing">
+            <i style={{ background: zoneColour(active.slot) }}>{activeIndex + 1}</i>
+            Fläche {activeIndex + 1} wird bearbeitet
+          </p>
+        )}
         <AddressField
-          busy={busy === "Adresse wird ermittelt …" || busy === "Adresse wird gesucht …"}
-          hint={origin?.school ? `Startpunkt: ${origin.school}` : undefined}
+          busy={active.locating || searching}
+          hint={active.origin?.school ? `Startpunkt: ${active.origin.school}` : undefined}
           label="Startadresse"
-          onChange={setText}
+          onChange={(text) => patch(active.id, { text })}
           onPick={applyAddress}
-          value={text}
+          value={active.text}
         />
-        <MinutesPicker id="reach-address-minutes" onChange={setMinutes} value={minutes} />
-        <ModeSwitch onChange={setMode} value={mode} />
+        <MinutesPicker id="reach-address-minutes" onChange={(minutes) => patch(active.id, { minutes })} value={active.minutes} />
+        <ModeSwitch onChange={(mode) => patch(active.id, { mode })} value={active.mode} />
         <div className="reach-actions">
-          <button className={`btn btn-primary btn-block${busy ? " btn-busy" : ""}`} disabled={Boolean(busy) || !validMinutes(minutes)} type="submit">
-            Erreichbare Kitas zeigen
+          <button className={`btn btn-primary btn-block${searching || active.calculating ? " btn-busy" : ""}`} disabled={searching || active.calculating || !validMinutes(active.minutes)} type="submit">
+            {several ? `Fläche ${activeIndex + 1} berechnen` : "Erreichbare Kitas zeigen"}
           </button>
-          {(origin || result) && (
-            <button className="btn btn-quiet" onClick={reset} title="Startpunkt und Ergebnis entfernen" type="button"><Icon name="reset" />Zurücksetzen</button>
+          {(several || active.origin) && (
+            <button className="btn btn-quiet" onClick={reset} title={several ? "Alle Flächen entfernen" : "Startpunkt und Ergebnis entfernen"} type="button"><Icon name="reset" />Zurücksetzen</button>
           )}
         </div>
+
+        {(several || active.origin) && (
+          <div className="reach-zones">
+            <div className="reach-zones-head">
+              <strong>{several ? "Flächen" : "Fläche"} <span>{zones.length} von {MAX_ZONES}</span></strong>
+              {computed.length > 1 && (
+                <div aria-label="Darstellung der Flächen" className="seg" role="group">
+                  <button aria-pressed={view === "single"} onClick={() => setView("single")} title="Jede Fläche in eigener Farbe" type="button">Einzeln</button>
+                  <button aria-pressed={view === "union"} onClick={() => setView("union")} title="Alle Flächen zu einer vereinigt" type="button">Gesamtfläche</button>
+                </div>
+              )}
+            </div>
+            <ol className="reach-zone-list">
+              {zones.map((zone, index) => {
+                const hits = hitsOf(zone.area);
+                const places = sumPlaces(hits).total;
+                const stale = Boolean(zone.area) && zoneKey(zone) !== zone.areaKey;
+                return (
+                  <li data-active={zone.id === activeId} key={zone.id}>
+                    <button aria-pressed={zone.id === activeId} className="reach-zone-pick" onClick={() => setActiveId(zone.id)} title={several ? "Diese Fläche bearbeiten" : undefined} type="button">
+                      <i style={{ background: zoneColour(zone.slot) }}>{index + 1}</i>
+                      <span>
+                        <strong>{zoneLabel(zone) || "Startpunkt noch offen"}</strong>
+                        <small>
+                          {validMinutes(zone.minutes) ? zoneSummary(zone) : "Zeit fehlt"}
+                          {zone.calculating || zone.locating ? " · wird berechnet …" : zone.problem ? " · nicht berechnet" : stale ? " · wird aktualisiert" : !zone.origin ? " · in die Karte klicken" : ""}
+                        </small>
+                      </span>
+                      {zone.area && <b>{num(hits.length)} {hits.length === 1 ? "Kita" : "Kitas"}<small>{num(places)} Plätze</small></b>}
+                    </button>
+                    <button aria-label={`Fläche ${index + 1} entfernen`} className="reach-zone-remove" onClick={() => removeZone(zone.id)} title="Fläche entfernen" type="button"><Icon name="trash" size={15} /></button>
+                  </li>
+                );
+              })}
+            </ol>
+            <div className="reach-zones-foot">
+              <button className="btn btn-small" disabled={zones.length >= MAX_ZONES || !everyOrigin} onClick={addZone} type="button"><Icon name="plus" />Weitere Fläche</button>
+              {zones.length >= MAX_ZONES
+                ? <small>Mehr als {MAX_ZONES} Flächen sind nicht möglich.</small>
+                : !everyOrigin ? <small>Erst den Startpunkt der offenen Fläche setzen.</small>
+                  : computed.length > 1 ? <small>Zusammen {num(combined.length)} Kitas · {num(combinedSum.total)} Plätze</small> : null}
+            </div>
+          </div>
+        )}
       </form>
 
       <div className="reach-map">
         <MapFrame
-          ariaLabel="Karte: Startpunkt wählen und erreichbare Kitas ansehen"
+          ariaLabel="Karte: Startpunkte wählen und erreichbare Kitas ansehen"
           bottomLeft={(
             <div className="map-card map-legend">
-              {result ? (
+              {computed.length > 0 && kitaView !== "off" ? (
                 <>
                   <span><i style={{ background: "#0f5b68" }} />erreichbar</span>
-                  {others === "pale" && <span><i style={{ background: "#b4b8bc" }} />übrige Kitas</span>}
-                  {result.kind === "address"
-                    ? <span><i className="area" style={{ background: "rgb(15 91 104 / 0.3)", outline: "1.5px solid #0f5b68" }} />{result.minutes} Min. {MODE_PHRASE[result.mode]}</span>
-                    : <span><i className="square" style={{ background: "#15181b" }} />Grundschule mit eigener Fläche</span>}
+                  {kitaView === "all" && <span><i style={{ background: "#b4b8bc" }} />übrige Kitas</span>}
                 </>
-              ) : <span><i style={{ background: "#15181b" }} />Kita</span>}
-              {origin && <span><i style={{ background: "#b3121c" }} />Startpunkt</span>}
+              ) : kitaView !== "off" ? <span><i style={{ background: "#15181b" }} />Kita</span> : null}
+              {legendZones && computed.length <= 6 && computed.map((zone) => (
+                <span key={zone.id}><i className="area" style={{ background: zoneColour(zone.slot), opacity: 0.75 }} />{zones.indexOf(zone) + 1} · {zoneSummary(zone)}</span>
+              ))}
+              {legendZones && computed.length > 6 && <span><i className="area reach-rainbow" />{computed.length} Flächen, je eigene Farbe</span>}
+              {computed.length === 1 && <span><i className="area" style={{ background: "rgb(15 91 104 / 0.3)", outline: "1.5px solid #0f5b68" }} />{zoneSummary(computed[0])}</span>}
+              {showUnion && <span><i className="area" style={{ background: "rgb(15 91 104 / 0.3)", outline: "1.5px solid #0f5b68" }} />Gesamtfläche aus {computed.length} Flächen</span>}
+              {zones.some((zone) => zone.origin) && <span><i className="reach-legend-start" />Startpunkt</span>}
             </div>
           )}
           crosshair
+          exports={exportsConfig}
           onMapClick={onMapClick}
           onReady={onReady}
+          panelExtra={(
+            <>
+              <KitaViewSwitch onChange={setKitaView} value={kitaView} />
+              {computed.length > 1 && (
+                <div className="reach-kitaview">
+                  <span>Flächen</span>
+                  <div aria-label="Darstellung der Flächen" className="seg" role="group">
+                    <button aria-pressed={view === "single"} onClick={() => setView("single")} type="button">Einzeln</button>
+                    <button aria-pressed={view === "union"} onClick={() => setView("union")} type="button">Gesamtfläche</button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
           topLeft={busy
             ? <BusyCard>{busy}</BusyCard>
-            : <div className="map-card reach-tip">{origin ? "Markierung ziehen oder neu klicken, um den Startpunkt zu ändern." : "In die Karte klicken, um den Startpunkt zu setzen."}</div>}
+            : (
+              <div className="map-card reach-tip">
+                {several
+                  ? `Klick in die Karte setzt den Startpunkt von Fläche ${activeIndex + 1}. Markierungen lassen sich ziehen.`
+                  : active.origin ? "Markierung ziehen oder neu klicken, um den Startpunkt zu ändern." : "In die Karte klicken, um den Startpunkt zu setzen."}
+              </div>
+            )}
         />
       </div>
 
       <div className="reach-result">
-        <ProblemNote problem={problem} />
+        {notConfigured && <NotConfiguredNote />}
+        {problems.map((problem) => <div className="note error" key={problem} role="alert"><div>{problem}</div></div>)}
 
-        {result && (
+        {computed.length > 0 && (
           <section aria-live="polite" className="panel reach-hits">
             <header className="reach-hits-head">
               <div>
-                <h3>{num(result.hits.length)} {result.hits.length === 1 ? "Kita" : "Kitas"} in {result.minutes} Minuten {MODE_PHRASE[result.mode]}</h3>
-                <p>{result.kind === "address" ? `ab ${result.label}` : `ab mindestens einer von ${result.analysed} Grundschulen`}</p>
+                <h3>{heading}</h3>
+                <p>{subheading}</p>
               </div>
-              <dl className="reach-totals">
-                <div><dt>Kitas</dt><dd>{num(result.hits.length)}</dd></div>
-                <div><dt>U2-Plätze</dt><dd>{num(totals.u2)}</dd></div>
-                <div><dt>Ü2-Plätze</dt><dd>{num(totals.ue2)}</dd></div>
+              <dl className="reach-totals reach-totals-4">
+                <div><dt>Kitas</dt><dd>{num(listed.length)}</dd></div>
+                <div><dt>U2-Plätze</dt><dd>{num(listedSum.u2)}</dd></div>
+                <div><dt>Ü2-Plätze</dt><dd>{num(listedSum.ue2)}</dd></div>
+                <div><dt>Ü6-Plätze</dt><dd>{num(listedSum.ue6)}</dd></div>
               </dl>
             </header>
 
-            {stale && (
+            {computed.length > 1 && focusZone && (
               <p className="reach-stale">
-                Zeit oder Verkehrsmittel wurden geändert.{" "}
-                <button className="linkish" onClick={() => void analyseSchools()} type="button">Grundschulen neu berechnen</button>
+                Alle {computed.length} Flächen zusammen: {num(combined.length)} Kitas mit {num(combinedSum.total)} Plätzen (jede Kita einmal gezählt).{" "}
+                <button className="linkish" onClick={() => setView("union")} type="button">Als Gesamtfläche zeigen</button>
               </p>
             )}
-            {result.failed.length > 0 && (
-              <p className="reach-stale">
-                Für {result.failed.length} {result.failed.length === 1 ? "Grundschule" : "Grundschulen"} gab es keine Fläche ({result.failed.join(", ")}).
-                {result.failReason && result.failReason !== NOT_CONFIGURED ? ` ${result.failReason}` : ""}
-              </p>
+            {computed.length > 1 && !focusZone && !showUnion && (
+              <p className="reach-stale">Die gewählte Fläche ist noch nicht berechnet – die Liste zeigt alle Flächen zusammen.</p>
             )}
 
-            {result.hits.length > 0 ? (
+            {listed.length > 0 ? (
               <ol className="reach-list">
-                {result.hits.map((hit) => (
-                  <li key={hit.key}>
-                    <button onClick={() => markersRef.current?.focus(hit.key)} title="In der Karte zeigen" type="button">
+                {listed.map(({ kita, zones: inZones, distance }) => (
+                  <li key={kita.key}>
+                    <button onClick={() => markersRef.current?.focus(kita.key)} title="In der Karte zeigen" type="button">
                       <span>
-                        <strong>{hit.name}</strong>
-                        <small>{hit.district} · {hit.operator}</small>
-                        <small>U2 {num(hit.u2)} · Ü2 {num(hit.ue2)} Plätze</small>
+                        <strong>{kita.name}</strong>
+                        <small>{kita.district} · {kita.operator}</small>
+                        <small>U2 {num(kita.u2)} · Ü2 {num(kita.ue2)}{kita.ue6 ? ` · Ü6 ${num(kita.ue6)}` : ""} Plätze</small>
                       </span>
-                      {hit.distance != null
-                        ? <b title="Luftlinie zum Startpunkt">{distanceLabel(hit.distance)}</b>
-                        : <b title={hit.from.join(", ")}>{hit.from.length} {hit.from.length === 1 ? "Schule" : "Schulen"}</b>}
+                      {distance != null
+                        ? <b title="Luftlinie zum Startpunkt">{distanceLabel(distance)}</b>
+                        : <b title={`In Fläche ${inZones.join(", ")}`}>{inZones.length === 1 ? `Fläche ${inZones[0]}` : `${inZones.length} Flächen`}</b>}
                     </button>
                   </li>
                 ))}
@@ -451,50 +697,43 @@ export function AddressSearch() {
             ) : <p className="empty">In der gewählten Zeit liegt keine Kita aus dem Bestand. Mehr Minuten oder ein anderes Verkehrsmittel wählen.</p>}
 
             <footer className="reach-hits-foot">
-              <div aria-label="Übrige Kitas in der Karte" className="seg" role="group">
-                <button aria-pressed={others === "pale"} onClick={() => setOthers("pale")} type="button">Übrige blass</button>
-                <button aria-pressed={others === "hidden"} onClick={() => setOthers("hidden")} type="button">Nur erreichbare</button>
-              </div>
+              <KitaViewSwitch onChange={setKitaView} title="Kitas in der Karte" value={kitaView} />
               <ExcelExportButton
-                fileName={`Kitas-Erreichbarkeit-${result.label}-${result.minutes}-Minuten`}
+                fileName={fileBase}
                 label="Liste als Excel"
-                rows={result.hits.map((hit) => ({
-                  Kita: hit.name,
-                  Stadtteil: hit.district,
-                  Adresse: hit.address,
-                  Träger: hit.operator,
-                  "U2-Plätze": hit.u2,
-                  "Ü2-Plätze": hit.ue2,
-                  "Plätze gesamt": hit.total,
-                  "Erreichbar von": result.kind === "schools" ? hit.from.join(", ") : result.label,
-                  ...(hit.distance != null ? { "Luftlinie (m)": Math.round(hit.distance) } : {}),
-                  Verkehrsmittel: MODE_LABEL[result.mode],
-                  Minuten: result.minutes,
-                }))}
-                sheetName="Erreichbare Kitas"
+                sheets={[
+                  { name: computed.length > 1 ? "Flächen" : "Fläche", rows: [...overviewRows(), ...(computed.length > 1 ? [totalRow()] : [])] },
+                  {
+                    name: "Erreichbare Kitas",
+                    rows: combined.map(({ kita, zones: inZones }) => {
+                      const sources = inZones.map((number) => zones[number - 1]).filter((zone) => zone?.origin);
+                      const nearest = sources.length ? Math.min(...sources.map((zone) => airDistance(zone.origin!, kita))) : null;
+                      return {
+                        Kita: kita.name,
+                        Stadtteil: kita.district,
+                        Adresse: kita.address,
+                        Träger: kita.operator,
+                        "U2-Plätze": kita.u2,
+                        "Ü2-Plätze": kita.ue2,
+                        "Ü6-Plätze": kita.ue6,
+                        "Plätze gesamt": kita.total,
+                        "In Fläche": inZones.join(", "),
+                        "Erreichbar von": sources.map((zone) => `${zoneLabel(zone)} (${zoneSummary(zone)})`).join("; "),
+                        ...(nearest != null ? { "Luftlinie zum nächsten Startpunkt (m)": Math.round(nearest) } : {}),
+                      };
+                    }),
+                  },
+                ]}
                 small
               />
             </footer>
             <p className="reach-small">
-              Entfernung = Luftlinie. U2/Ü2 = Plätze mit 7 und 9 Stunden zusammen.
-              {result.approximated ? ` ${TRANSIT_NOTE}` : ""}
+              {focusZone ? "Entfernung = Luftlinie zum Startpunkt. " : ""}U2/Ü2 = Plätze mit 7 und 9 Stunden zusammen. Karte, Tabellen und Flächen lassen sich über das
+              Export-Symbol rechts in der Karte als Bild, Word-Dokument oder GeoJSON speichern.
+              {approximated ? ` ${TRANSIT_NOTE}` : ""}
             </p>
           </section>
         )}
-
-        <details className="panel reach-more">
-          <summary>Zusatzauswertung: alle Grundschulen als Startpunkte</summary>
-          <div>
-            <p>
-              Berechnet für jede der {primarySchools.length} Mainzer Grundschulen eine eigene Fläche mit der oben gewählten Zeit
-              und zeigt, welche Kitas von mindestens einer Schule aus erreichbar sind. Das sind {primarySchools.length} Berechnungen
-              und dauert einen Moment.
-            </p>
-            <button className={`btn${busy?.startsWith("Grundschulen") ? " btn-busy" : ""}`} disabled={Boolean(busy) || !validMinutes(minutes)} onClick={() => void analyseSchools()} type="button">
-              Für alle Grundschulen berechnen
-            </button>
-          </div>
-        </details>
       </div>
     </div>
   );

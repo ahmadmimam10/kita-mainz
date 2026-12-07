@@ -69,29 +69,3 @@ export const geo = {
 export function askAssistant(messages: ChatMessage[], planningYear: number) {
   return post<{ answer: string; remaining?: number }>("/assistant", { messages, planningYear, website: "" });
 }
-
-/** Führt Aufgaben mit begrenzter Gleichzeitigkeit aus und meldet den Fortschritt. */
-export async function mapLimited<T, R>(
-  items: T[],
-  concurrency: number,
-  mapper: (item: T) => Promise<R>,
-  onProgress?: (done: number) => void,
-) {
-  const results = new Array<PromiseSettledResult<R>>(items.length);
-  let cursor = 0;
-  let done = 0;
-  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, async () => {
-    while (cursor < items.length) {
-      const index = cursor;
-      cursor += 1;
-      try {
-        results[index] = { status: "fulfilled", value: await mapper(items[index]) };
-      } catch (reason) {
-        results[index] = { status: "rejected", reason };
-      }
-      done += 1;
-      onProgress?.(done);
-    }
-  }));
-  return results;
-}

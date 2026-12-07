@@ -11,3 +11,4 @@ next-env.d.ts
 worker/.wrangler/
 .DS_Store
 Thumbs.db
+.cache/

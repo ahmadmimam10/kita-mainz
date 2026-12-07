@@ -7,8 +7,8 @@
 .mapframe[data-crosshair="true"] .mapframe-map.leaflet-grab { cursor: crosshair; }
 
 /* ruhige Grundkarte; „Farbig“ schaltet den Filter ab */
-.map-basemap { filter: grayscale(0.92) contrast(0.92) brightness(1.06); transition: filter 0.4s; }
-.mapframe[data-colour="true"] .map-basemap { filter: none; }
+.mapframe[data-basemap="hell"] .map-basemap { filter: grayscale(0.92) contrast(0.92) brightness(1.06); }
+.mapframe[data-basemap="schlicht"] .map-basemap { filter: contrast(0.96) brightness(1.02); }
 
 .leaflet-container { font: inherit; color: var(--ink); }
 .leaflet-container a { color: var(--ink); }
@@ -47,7 +47,7 @@
 .map-catchment-school span { display: block; width: 16px; height: 16px; border: 2px solid #fff; border-radius: 2px; box-shadow: 0 1px 3px rgb(21 24 27 / 0.35); transform: rotate(45deg); }
 .leaflet-tooltip.map-catchment-label { font-size: 0.7rem; font-weight: 600; padding: 1px 5px; background: rgb(255 255 255 / 0.92); }
 .leaflet-tooltip.map-catchment-label::before { display: none; }
-.map-catchment-image { mix-blend-mode: multiply; }
+.leaflet-tooltip.map-catchment-area { border: 0; box-shadow: none; background: rgb(255 255 255 / 0.86); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.01em; padding: 1px 6px; }
 
 /* Kita-Punkte */
 .map-kita { display: grid; place-items: center; }
@@ -80,7 +80,7 @@
 .mapframe-toolgroup button:hover, .mapframe-toolgroup button[aria-expanded="true"], .mapframe-toolgroup button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .mapframe-toolgroup button[data-count]::after { content: attr(data-count); position: absolute; top: 3px; right: 3px; min-width: 14px; height: 14px; display: grid; place-items: center; font-size: 9.5px; font-weight: 700; background: var(--red); color: #fff; border-radius: 99px; }
 
-.mapframe-panel { position: absolute; top: 12px; right: 58px; z-index: 610; width: 252px; padding: 12px 14px 14px; background: #fff; border: 1px solid var(--ink); border-radius: var(--radius); box-shadow: var(--shadow-pop); display: grid; gap: 2px; animation: rise 0.22s var(--ease) both; }
+.mapframe-panel { position: absolute; top: 12px; right: 58px; z-index: 610; width: 252px; padding: 12px 14px 14px; background: #fff; border: 1px solid var(--ink); border-radius: var(--radius); box-shadow: var(--shadow-pop); display: grid; gap: 2px; max-height: calc(100% - 24px); overflow-y: auto; animation: rise 0.22s var(--ease) both; }
 .mapframe-panel header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .mapframe-panel header strong { font-family: var(--font-serif); font-size: 1.02rem; }
 .mapframe-panel header button { width: 24px; height: 24px; display: grid; place-items: center; color: var(--muted); border-radius: 2px; }
@@ -95,8 +95,23 @@
 .mapframe-swatch-primarySchools { width: 12px; height: 12px; margin-inline: 2px; background: var(--ink); border-radius: 2px; }
 .mapframe-swatch-secondarySchools { width: 12px; height: 12px; margin-inline: 2px; background: #fff; border: 1.5px solid var(--ink); border-radius: 2px; }
 .mapframe-panel-note { margin: 4px 0 2px; padding: 8px 10px; background: var(--surface-2); border-left: 2px solid var(--amber); font-size: 0.76rem; line-height: 1.45; color: var(--ink-2); }
-.mapframe-panel-base { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--rule-soft); font-size: 0.8rem; color: var(--muted); }
-.mapframe-panel-base .seg button { min-height: 26px; padding: 0 10px; font-size: 0.78rem; }
+.mapframe-panel-base { display: grid; gap: 7px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--rule-soft); font-size: 0.8rem; color: var(--muted); }
+.mapframe-basemaps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.mapframe-basemaps button { min-height: 28px; padding: 0 6px; font-size: 0.78rem; color: var(--ink); border: 1px solid var(--rule); border-radius: 2px; transition: background 0.18s, color 0.18s, border-color 0.18s; }
+.mapframe-basemaps button:hover { border-color: var(--ink); }
+.mapframe-basemaps button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.mapframe-swatch-kitas { width: 12px; height: 12px; margin-inline: 2px; background: var(--rhein); border-radius: 50%; }
+.mapframe-panel-extra { display: grid; gap: 0; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--rule-soft); font-size: 0.84rem; }
+.mapframe-panel-extra .seg { width: 100%; }
+.mapframe-panel-extra .seg button { flex: 1; min-height: 28px; padding: 0 6px; font-size: 0.76rem; }
+.mapframe-panel-extra > span, .mapframe-panel-extra > div > span { font-size: 0.8rem; color: var(--muted); }
+.mapframe-export { gap: 4px; }
+.mapframe-export-item { display: grid; grid-template-columns: 22px 1fr; align-items: start; gap: 10px; padding: 9px 8px; text-align: left; color: var(--ink); border-radius: 2px; transition: background 0.18s; }
+.mapframe-export-item:hover:not(:disabled) { background: var(--surface-2); }
+.mapframe-export-item:disabled { opacity: 0.55; cursor: progress; }
+.mapframe-export-item svg { margin-top: 2px; }
+.mapframe-export-item b { display: block; font-size: 0.88rem; font-weight: 600; }
+.mapframe-export-item small { display: block; font-size: 0.74rem; line-height: 1.35; color: var(--muted); }
 
 /* Die allgemeine Regel „svg { max-width: 100% }“ würde Zeichenflächen in eigenen Kartenebenen auf Breite 0 drücken. */
 .leaflet-container .leaflet-pane > svg, .leaflet-container .leaflet-pane > canvas { max-width: none; max-height: none; }
@@ -122,10 +137,12 @@
 
 @media (max-width: 640px) {
   .mapframe { height: clamp(380px, 62vh, 560px); }
-  .mapframe-panel { right: 12px; top: 148px; }
+  .mapframe-panel { width: min(252px, calc(100% - 82px)); }
   .mapframe-topleft { max-width: calc(100% - 64px); }
   .map-options { padding: 6px 8px; gap: 8px; font-size: 0.76rem; }
   .map-options .seg button { padding: 0 8px; min-height: 28px; font-size: 0.76rem; }
   .map-legend { gap: 2px 10px; font-size: 0.72rem; padding: 6px 9px; }
 }
 @media print { .mapframe-tools, .mapframe-panel, .mapframe-hint { display: none !important; } }
+/* Auf dem Luftbild bekommen die Gebietsnamen eine helle Unterlage. */
+.mapframe[data-basemap="luftbild"] .leaflet-tooltip.map-area-label { background: rgb(255 255 255 / 0.84); padding: 0 5px; border-radius: 2px; text-shadow: none; }

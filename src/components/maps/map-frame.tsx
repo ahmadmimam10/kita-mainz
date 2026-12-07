@@ -2,29 +2,41 @@
 
 import type * as Leaflet from "leaflet";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { loadDistrictBoundaries, loadSocialRoomBoundaries } from "@/lib/boundaries";
-import { addresses } from "@/lib/data";
+import { type Boundaries, catchmentNote, loadCatchmentAreas, loadDistrictBoundaries, loadSocialRoomBoundaries } from "@/lib/boundaries";
+import { buildWordDocument, captureMap, datedName, downloadBlob, downloadGeoJson, type ExportTable } from "@/lib/export-tools";
 import { MAINZ_BOUNDS } from "@/lib/geo";
-import {
-  CATCHMENT_WMS, catchmentColor, catchmentNames, catchments, escapeHtml, groupSchools,
-  primarySchools, schoolById, secondarySchools, shortSchoolName,
-} from "@/lib/schools";
+import { catchmentColor, escapeHtml, groupSchools, primarySchools, type School, schoolLabel, secondarySchools } from "@/lib/schools";
 import { Icon } from "../icons";
 import "leaflet/dist/leaflet.css";
 import "@/styles/maps.css";
 
 export type LayerKey = "districts" | "socialRooms" | "catchments" | "primarySchools" | "secondarySchools";
 
-/** off: aus · checking: Dienst wird geprüft · official: amtliche Grenzen · fallback: Zuordnungslinien statt Grenzen */
-export type CatchmentState = "off" | "checking" | "official" | "fallback";
+/** off: aus · loading: wird geladen · approx: Näherung · exact: nach der amtlichen Bekanntmachung nachgezeichnet */
+export type CatchmentState = "off" | "loading" | "approx" | "exact";
 
 export type MapHandle = {
   map: Leaflet.Map;
   L: typeof Leaflet;
   container: HTMLDivElement;
+  /** äußerer Rahmen samt Legende – für Bildexporte */
+  frame: HTMLDivElement;
 };
 
 export type MapLayerState = { active: ReadonlySet<LayerKey>; catchments: CatchmentState };
+
+/** Was eine Karte zusätzlich zu Bild und Ebenen in die Exporte gibt. */
+export type MapExportConfig = {
+  /** Dateiname ohne Endung und Datum, z. B. „erreichbarkeit-karcherweg“ */
+  fileName: string;
+  title: string;
+  subtitle?: string;
+  /** eigene Flächen und Punkte der Karte (z. B. Erreichbarkeitsflächen, Kitas) für GeoJSON */
+  features?: () => GeoJSON.Feature[];
+  /** Tabellen für das Word-Dokument (bearbeitbar) */
+  tables?: () => ExportTable[];
+  notes?: () => string[];
+};
 
 const LAYER_LABEL: Record<LayerKey, string> = {
   districts: "Stadtteilgrenzen",
@@ -36,9 +48,52 @@ const LAYER_LABEL: Record<LayerKey, string> = {
 
 const ALL_LAYERS: LayerKey[] = ["districts", "socialRooms", "catchments", "primarySchools", "secondarySchools"];
 
-const CATCHMENT_IMAGE = `${CATCHMENT_WMS.url}&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=${CATCHMENT_WMS.layer}`
-  + `&STYLES=&SRS=EPSG:4326&BBOX=${CATCHMENT_WMS.bounds[0][1]},${CATCHMENT_WMS.bounds[0][0]},${CATCHMENT_WMS.bounds[1][1]},${CATCHMENT_WMS.bounds[1][0]}`
-  + "&WIDTH=2400&HEIGHT=1800&FORMAT=image/png&TRANSPARENT=TRUE";
+// ---------------------------------------------------------------- Kartengrund
+
+export type BasemapKey = "hell" | "farbig" | "amtlich" | "schlicht" | "luftbild";
+
+type Basemap = {
+  key: BasemapKey;
+  label: string;
+  hint: string;
+  source: string;
+  create: (L: typeof Leaflet) => Leaflet.TileLayer;
+};
+
+const OSM_ATTRIBUTION = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
+const BKG_ATTRIBUTION = '© <a href="https://www.bkg.bund.de" target="_blank" rel="noreferrer">GeoBasis-DE / BKG</a>';
+
+const osm = (L: typeof Leaflet) => L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  attribution: OSM_ATTRIBUTION, className: "map-basemap", crossOrigin: true, maxZoom: 19,
+});
+
+export const BASEMAPS: Basemap[] = [
+  { key: "hell", label: "Hell", hint: "Ruhige graue Straßenkarte", source: "OpenStreetMap-Mitwirkende", create: osm },
+  { key: "farbig", label: "Farbig", hint: "Straßenkarte in Farbe", source: "OpenStreetMap-Mitwirkende", create: osm },
+  {
+    key: "amtlich", label: "Amtlich", hint: "Amtliche Karte basemap.de", source: "basemap.de, GeoBasis-DE / BKG (CC BY 4.0)",
+    create: (L) => L.tileLayer("https://sgx.geodatenzentrum.de/wmts_basemapde/tile/1.0.0/de_basemapde_web_raster_farbe/default/GLOBAL_WEBMERCATOR/{z}/{y}/{x}.png", {
+      attribution: `${BKG_ATTRIBUTION} · basemap.de`, className: "map-basemap", crossOrigin: true, maxNativeZoom: 18, maxZoom: 19,
+    }),
+  },
+  {
+    key: "schlicht", label: "Schlicht", hint: "Sehr zurückhaltend, wenig Beschriftung", source: "TopPlusOpen, GeoBasis-DE / BKG (dl-de/by-2-0)",
+    create: (L) => L.tileLayer("https://sgx.geodatenzentrum.de/wmts_topplus_open/tile/1.0.0/web_light/default/WEBMERCATOR/{z}/{y}/{x}.png", {
+      attribution: `${BKG_ATTRIBUTION} · TopPlusOpen`, className: "map-basemap", crossOrigin: true, maxNativeZoom: 18, maxZoom: 19,
+    }),
+  },
+  {
+    key: "luftbild", label: "Luftbild", hint: "Luftbilder des Landes Rheinland-Pfalz", source: "GeoBasis-DE / LVermGeoRP (dl-de/by-2-0)",
+    create: (L) => L.tileLayer.wms("https://geo4.service24.rlp.de/wms/rp_dop20.fcgi", {
+      attribution: '© <a href="https://lvermgeo.rlp.de" target="_blank" rel="noreferrer">GeoBasis-DE / LVermGeoRP</a>',
+      className: "map-basemap", crossOrigin: true, format: "image/jpeg", layers: "rp_dop20", maxZoom: 19, version: "1.1.1",
+    }),
+  },
+];
+
+const BASEMAP_STORE = "kita-mainz:kartengrund";
+
+// ---------------------------------------------------------------- Beschriftungen
 
 function boxesOverlap(first: DOMRect, second: DOMRect, padding = 3) {
   return !(first.right + padding < second.left || first.left > second.right + padding
@@ -69,60 +124,83 @@ export function declutterLabels(container: HTMLElement) {
   place(".map-kita-label");
 }
 
-let catchmentProbe: Promise<boolean> | null = null;
+// ---------------------------------------------------------------- Grundschulbezirke
 
-/** Prüft, ob der Kartendienst der Stadt wirklich ein Bild liefert (bei Ausfall kommt eine HTML-Seite). */
-function probeCatchmentService() {
-  if (!catchmentProbe) {
-    catchmentProbe = new Promise<boolean>((resolve) => {
-      const image = new Image();
-      const timer = window.setTimeout(() => { image.src = ""; resolve(false); }, 9000);
-      image.onload = () => { window.clearTimeout(timer); resolve(image.naturalWidth > 1); };
-      image.onerror = () => { window.clearTimeout(timer); resolve(false); };
-      image.src = CATCHMENT_IMAGE;
-    }).then((available) => {
-      if (!available) catchmentProbe = null; // beim nächsten Einschalten erneut versuchen
-      return available;
-    });
-  }
-  return catchmentProbe;
+type Ring = number[][];
+
+function ringArea(ring: Ring) {
+  let sum = 0;
+  for (let index = 0; index < ring.length - 1; index += 1) sum += ring[index][0] * ring[index + 1][1] - ring[index + 1][0] * ring[index][1];
+  return sum / 2;
 }
 
-const addressByKey = new Map(addresses.map((address) => [`${address.district}::${address.name}`, address]));
+function ringCentroid(ring: Ring): [number, number] {
+  const area = ringArea(ring);
+  if (!area) return [ring[0][0], ring[0][1]];
+  let x = 0;
+  let y = 0;
+  for (let index = 0; index < ring.length - 1; index += 1) {
+    const cross = ring[index][0] * ring[index + 1][1] - ring[index + 1][0] * ring[index][1];
+    x += (ring[index][0] + ring[index + 1][0]) * cross;
+    y += (ring[index][1] + ring[index + 1][1]) * cross;
+  }
+  return [x / (6 * area), y / (6 * area)];
+}
 
-/** Ersatzdarstellung ohne amtliche Grenzen: jede Kita ist mit der Grundschule ihres Bezirks verbunden. */
-function buildCatchmentFallback(L: typeof Leaflet) {
+function insideRing(point: [number, number], ring: Ring) {
+  let inside = false;
+  for (let index = 0, previous = ring.length - 1; index < ring.length; previous = index, index += 1) {
+    const [x1, y1] = ring[index];
+    const [x2, y2] = ring[previous];
+    if ((y1 > point[1]) !== (y2 > point[1]) && point[0] < ((x2 - x1) * (point[1] - y1)) / (y2 - y1) + x1) inside = !inside;
+  }
+  return inside;
+}
+
+/** Platz für den Namen: Schwerpunkt der größten Teilfläche; liegt er außerhalb, die Mitte der breitesten Stelle auf seiner Höhe. */
+function labelPoint(geometry: GeoJSON.Geometry): [number, number] | null {
+  const polygons = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.type === "MultiPolygon" ? geometry.coordinates : [];
+  if (!polygons.length) return null;
+  const largest = polygons.reduce((best, polygon) => (Math.abs(ringArea(polygon[0])) > Math.abs(ringArea(best[0])) ? polygon : best));
+  const outer = largest[0];
+  const centre = ringCentroid(outer);
+  if (insideRing(centre, outer) && !largest.slice(1).some((hole) => insideRing(centre, hole))) return centre;
+  const crossings: number[] = [];
+  for (let index = 0; index < outer.length - 1; index += 1) {
+    const [x1, y1] = outer[index];
+    const [x2, y2] = outer[index + 1];
+    if ((y1 > centre[1]) !== (y2 > centre[1])) crossings.push(x1 + ((centre[1] - y1) / (y2 - y1)) * (x2 - x1));
+  }
+  crossings.sort((first, second) => first - second);
+  let best: [number, number] | null = null;
+  let width = 0;
+  for (let index = 0; index + 1 < crossings.length; index += 2) {
+    if (crossings[index + 1] - crossings[index] > width) {
+      width = crossings[index + 1] - crossings[index];
+      best = [(crossings[index] + crossings[index + 1]) / 2, centre[1]];
+    }
+  }
+  return best ?? centre;
+}
+
+function buildCatchmentLayer(L: typeof Leaflet, collection: Boundaries) {
   const group = L.layerGroup();
-  for (const name of catchmentNames) {
-    const members = catchments.filter((item) => item.schoolCatchment === name);
-    const school = members[0]?.schoolId != null ? schoolById.get(members[0].schoolId) : undefined;
-    const color = catchmentColor(name);
-    for (const member of members) {
-      const address = addressByKey.get(`${member.district}::${member.name}`);
-      if (!address) continue;
-      if (school) {
-        L.polyline([[school.lat, school.lng], [address.lat, address.lng]], {
-          color, weight: 1.6, opacity: 0.8, interactive: false, pane: "areas",
-        }).addTo(group);
-      }
-      L.circleMarker([address.lat, address.lng], {
-        radius: 4, color: "#fff", weight: 1, fillColor: color, fillOpacity: 1, interactive: false, pane: "areas",
-      }).addTo(group);
-    }
-    if (school) {
-      L.marker([school.lat, school.lng], {
-        icon: L.divIcon({
-          className: "map-catchment-school",
-          html: `<span style="background:${color}"></span>`,
-          iconSize: [16, 16],
-          iconAnchor: [8, 8],
-        }),
-        keyboard: false,
-      })
-        .bindTooltip(escapeHtml(shortSchoolName(name)), { className: "map-catchment-label", direction: "top", offset: [0, -8], permanent: true })
-        .bindPopup(`<div class="map-popup"><strong>${escapeHtml(school.officialName)}</strong><span>Grundschulbezirk · ${members.length} ${members.length === 1 ? "Kita" : "Kitas"}</span><p>${escapeHtml(school.address)}</p></div>`)
-        .addTo(group);
-    }
+  L.geoJSON(collection, {
+    pane: "boundaries",
+    interactive: false,
+    style: (feature) => {
+      const colour = catchmentColor(String(feature?.properties?.name ?? ""));
+      return { color: colour, weight: 2.4, opacity: 0.95, fillColor: colour, fillOpacity: 0.1, lineJoin: "round" };
+    },
+  }).addTo(group);
+  for (const feature of collection.features) {
+    const point = labelPoint(feature.geometry);
+    if (!point) continue;
+    const name = String(feature.properties?.name ?? "");
+    L.tooltip({ className: "map-catchment-label map-catchment-area", direction: "center", permanent: true })
+      .setLatLng([point[1], point[0]])
+      .setContent(`<span style="color:${catchmentColor(name)}">${escapeHtml(schoolLabel(name))}</span>`)
+      .addTo(group);
   }
   return group;
 }
@@ -152,9 +230,41 @@ function buildSchoolLayer(L: typeof Leaflet, category: "primary" | "secondary") 
   return group;
 }
 
+// ---------------------------------------------------------------- Ebenen als GeoJSON
+
+function tagged(collection: Boundaries, ebene: string): GeoJSON.Feature[] {
+  return collection.features.map((feature) => ({ ...feature, properties: { ebene, ...feature.properties } }));
+}
+
+function schoolFeature(school: School): GeoJSON.Feature {
+  return {
+    type: "Feature",
+    properties: {
+      ebene: school.category === "primary" ? "Grundschule" : "Weiterführende Schule",
+      name: school.officialName, schulart: school.type, adresse: school.address,
+    },
+    geometry: { type: "Point", coordinates: [school.lng, school.lat] },
+  };
+}
+
+/** Flächen und Punkte der eingeschalteten Ebenen – so, wie sie auf der Karte liegen. */
+export async function layerFeatures(active: ReadonlySet<LayerKey>): Promise<GeoJSON.Feature[]> {
+  const features: GeoJSON.Feature[] = [];
+  if (active.has("districts")) features.push(...tagged(await loadDistrictBoundaries(), "Stadtteil"));
+  if (active.has("socialRooms")) features.push(...tagged(await loadSocialRoomBoundaries(), "Sozialraum"));
+  if (active.has("catchments")) features.push(...tagged(await loadCatchmentAreas(), "Grundschulbezirk"));
+  if (active.has("primarySchools")) features.push(...primarySchools.map(schoolFeature));
+  if (active.has("secondarySchools")) features.push(...secondarySchools.map(schoolFeature));
+  return features;
+}
+
+type Menu = "layers" | "export" | null;
+type ExportKind = "png" | "word" | "geojson";
+
 /**
- * Gemeinsamer Kartenrahmen: ruhige Grundkarte, Zoom-/Vollbild-Knöpfe, Ebenen-Auswahl.
- * Inhalte (Kitas, Erreichbarkeitsflächen …) zeichnet die aufrufende Komponente über `onReady`.
+ * Gemeinsamer Kartenrahmen: Grundkarte in mehreren Optiken, Zoom-/Vollbild-Knöpfe, Ebenen-Auswahl
+ * und Export (Bild, Word, GeoJSON). Inhalte (Kitas, Erreichbarkeitsflächen …) zeichnet die
+ * aufrufende Komponente über `onReady`.
  */
 export function MapFrame({
   ariaLabel,
@@ -167,6 +277,8 @@ export function MapFrame({
   crosshair = false,
   topLeft,
   bottomLeft,
+  panelExtra,
+  exports,
   className,
 }: {
   ariaLabel: string;
@@ -181,24 +293,45 @@ export function MapFrame({
   crosshair?: boolean;
   topLeft?: React.ReactNode;
   bottomLeft?: React.ReactNode;
+  /** zusätzliche Schalter im Ebenen-Fenster, z. B. „Kitas: alle / nur in der Fläche / aus“ */
+  panelExtra?: React.ReactNode;
+  exports?: MapExportConfig;
   className?: string;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<MapHandle | null>(null);
   const layerObjects = useRef<Partial<Record<LayerKey, Leaflet.Layer>>>({});
-  const callbacks = useRef({ onReady, onMapClick, onLayerState });
-  callbacks.current = { onReady, onMapClick, onLayerState };
+  const tileRef = useRef<Leaflet.TileLayer | null>(null);
+  const lineTheme = useRef(false);
+  const callbacks = useRef({ onReady, onMapClick, onLayerState, exports });
+  callbacks.current = { onReady, onMapClick, onLayerState, exports };
   const homeRef = useRef(home);
   homeRef.current = home;
 
   const [ready, setReady] = useState(false);
   const [active, setActive] = useState<ReadonlySet<LayerKey>>(() => new Set(defaultLayers));
   const [catchmentState, setCatchmentState] = useState<CatchmentState>("off");
-  const [panelOpen, setPanelOpen] = useState(false);
+  const [catchmentInfo, setCatchmentInfo] = useState("");
+  const [menu, setMenu] = useState<Menu>(null);
   const [expanded, setExpanded] = useState(false);
-  const [colour, setColour] = useState(false);
+  const [basemap, setBasemap] = useState<BasemapKey>("hell");
   const [wheelHint, setWheelHint] = useState(false);
+  const [busy, setBusy] = useState<ExportKind | null>(null);
+  const [exportError, setExportError] = useState("");
+
+  // Die gewählte Kartenoptik gilt für alle Karten der Seite und bleibt beim nächsten Besuch erhalten.
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(BASEMAP_STORE);
+      if (BASEMAPS.some((item) => item.key === stored)) setBasemap(stored as BasemapKey);
+    } catch { /* ohne Speicher bleibt es bei „Hell“ */ }
+  }, []);
+
+  const chooseBasemap = (key: BasemapKey) => {
+    setBasemap(key);
+    try { window.localStorage.setItem(BASEMAP_STORE, key); } catch { /* nicht schlimm */ }
+  };
 
   // ---- Karte anlegen
   useEffect(() => {
@@ -211,7 +344,8 @@ export function MapFrame({
 
     void import("leaflet").then((L) => {
       const container = containerRef.current;
-      if (cancelled || !container) return;
+      const frame = rootRef.current;
+      if (cancelled || !container || !frame) return;
       map = L.map(container, {
         zoomControl: false,
         scrollWheelZoom: false,
@@ -222,12 +356,6 @@ export function MapFrame({
       });
       map.fitBounds(homeRef.current, { padding: [18, 18] });
       map.attributionControl.setPrefix(false);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
-        className: "map-basemap",
-        crossOrigin: true,
-        maxZoom: 19,
-      }).addTo(map);
       map.createPane("areas").style.zIndex = "350";
       map.createPane("boundaries").style.zIndex = "380";
       map.getPane("boundaries")!.style.pointerEvents = "none";
@@ -270,7 +398,7 @@ export function MapFrame({
       document.addEventListener("visibilitychange", onVisible);
       visibilityCleanup = () => document.removeEventListener("visibilitychange", onVisible);
 
-      const handle: MapHandle = { map, L, container };
+      const handle: MapHandle = { map, L, container, frame };
       handleRef.current = handle;
       setReady(true);
       cleanup = callbacks.current.onReady?.(handle);
@@ -286,11 +414,30 @@ export function MapFrame({
       map = null;
       handleRef.current = null;
       layerObjects.current = {};
+      tileRef.current = null;
       setReady(false);
     };
   }, []);
 
+  // ---- Kartengrund wechseln
+  useEffect(() => {
+    const handle = handleRef.current;
+    if (!ready || !handle) return;
+    const definition = BASEMAPS.find((item) => item.key === basemap) ?? BASEMAPS[0];
+    const next = definition.create(handle.L).addTo(handle.map);
+    next.bringToBack();
+    const previous = tileRef.current;
+    tileRef.current = next;
+    // Die alte Karte bleibt kurz liegen, bis die neue geladen ist – so blitzt kein leerer Grund auf.
+    if (previous) {
+      const drop = () => previous.remove();
+      next.once("load", drop);
+      window.setTimeout(drop, 2500);
+    }
+  }, [basemap, ready]);
+
   // ---- Ebenen ein- und ausschalten
+  const onDark = basemap === "luftbild";
   useEffect(() => {
     const handle = handleRef.current;
     if (!ready || !handle) return;
@@ -313,12 +460,14 @@ export function MapFrame({
 
     for (const key of ALL_LAYERS) if (!active.has(key) && objects[key]) remove(key);
     if (!active.has("catchments")) setCatchmentState("off");
+    // Auf dem Luftbild brauchen die Stadtteilgrenzen eine helle Linie.
+    if (lineTheme.current !== onDark) { lineTheme.current = onDark; remove("districts"); }
 
     if (active.has("districts") && !objects.districts) {
       void loadDistrictBoundaries().then((collection) => add("districts", L.geoJSON(collection, {
         pane: "boundaries",
         interactive: false,
-        style: { color: "#15181b", weight: 1.8, opacity: 0.75, fillOpacity: 0, lineJoin: "round" },
+        style: { color: onDark ? "#ffffff" : "#15181b", weight: onDark ? 2.2 : 1.8, opacity: onDark ? 0.95 : 0.75, fillOpacity: 0, lineJoin: "round" },
         onEachFeature: (feature, layer) => {
           layer.bindTooltip(escapeHtml(String(feature.properties?.name ?? "")), { className: "map-area-label", direction: "center", permanent: true });
         },
@@ -337,20 +486,16 @@ export function MapFrame({
     if (active.has("primarySchools") && !objects.primarySchools) add("primarySchools", buildSchoolLayer(L, "primary"));
     if (active.has("secondarySchools") && !objects.secondarySchools) add("secondarySchools", buildSchoolLayer(L, "secondary"));
     if (active.has("catchments") && !objects.catchments) {
-      setCatchmentState("checking");
-      void probeCatchmentService().then((available) => {
+      setCatchmentState("loading");
+      void loadCatchmentAreas().then((collection) => {
         if (cancelled) return;
-        if (available) {
-          add("catchments", L.imageOverlay(CATCHMENT_IMAGE, CATCHMENT_WMS.bounds, { className: "map-catchment-image", opacity: 0.9, interactive: false, pane: "areas" }));
-          setCatchmentState("official");
-        } else {
-          add("catchments", buildCatchmentFallback(L));
-          setCatchmentState("fallback");
-        }
-      });
+        add("catchments", buildCatchmentLayer(L, collection));
+        setCatchmentInfo(catchmentNote(collection));
+        setCatchmentState(collection.approximate ? "approx" : "exact");
+      }).catch(() => { if (!cancelled) setCatchmentState("off"); });
     }
     return () => { cancelled = true; };
-  }, [active, ready]);
+  }, [active, ready, onDark]);
 
   useEffect(() => {
     callbacks.current.onLayerState?.({ active, catchments: catchmentState });
@@ -401,13 +546,62 @@ export function MapFrame({
     return next;
   });
 
+  // ---- Export
+  const runExport = async (kind: ExportKind) => {
+    const handle = handleRef.current;
+    if (!handle || busy) return;
+    const config = callbacks.current.exports;
+    const title = config?.title ?? ariaLabel;
+    const name = datedName(config?.fileName ?? "karte-kita-mainz");
+    const source = BASEMAPS.find((item) => item.key === basemap) ?? BASEMAPS[0];
+    setBusy(kind);
+    setExportError("");
+    try {
+      if (kind === "geojson") {
+        const features = [...(config?.features?.() ?? []), ...await layerFeatures(active)];
+        if (!features.length) throw new Error("Die Karte enthält noch keine Flächen oder Punkte. Schalten Sie eine Ebene ein.");
+        downloadGeoJson({ type: "FeatureCollection", features }, name);
+      } else {
+        const image = await captureMap(handle.map, handle.frame, 2);
+        if (kind === "png") downloadBlob(image.blob, `${name}.png`);
+        else {
+          const tables = config?.tables?.() ?? [];
+          const rowCount = tables.reduce((sum, table) => sum + table.rows.length + 2, 0);
+          const notes = [
+            ...(config?.notes?.() ?? []),
+            ...(active.has("catchments") && catchmentInfo ? [catchmentInfo] : []),
+            `Kartengrund: ${source.source}. Stand der Karte: ${new Date().toLocaleDateString("de-DE")}.`,
+          ];
+          const blob = await buildWordDocument({
+            title,
+            subtitle: config?.subtitle,
+            paper: "a4",
+            orientation: "landscape",
+            footer: `Kita-Bedarfsplan Mainz · ${title}`,
+            // Kurze Tabellen stehen neben der Karte; lange bekommen eigene Seiten, die Karte dann die ganze erste.
+            sections: rowCount > 0 && rowCount <= 20
+              ? [{ image, tables, notes, layout: "side", pageBreakBefore: false }]
+              : [{ image, notes, pageBreakBefore: false }, ...(rowCount ? [{ heading: "Tabellen zur Karte", tables }] : [])],
+          });
+          downloadBlob(blob, `${name}.docx`);
+        }
+      }
+      setMenu(null);
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : "Der Export ist nicht gelungen.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const available = ALL_LAYERS.filter((key) => layers.includes(key));
   const activeCount = available.filter((key) => active.has(key)).length;
+  const toggleMenu = (next: Exclude<Menu, null>) => { setExportError(""); setMenu((current) => (current === next ? null : next)); };
 
   return (
     <div
       className={`mapframe${className ? ` ${className}` : ""}`}
-      data-colour={colour}
+      data-basemap={basemap}
       data-crosshair={crosshair}
       data-expanded={expanded}
       ref={rootRef}
@@ -426,43 +620,58 @@ export function MapFrame({
           <button aria-label="Ganz Mainz zeigen" onClick={() => handleRef.current?.map.flyToBounds(homeRef.current, { padding: [18, 18], duration: 0.6 })} title="Ganz Mainz zeigen" type="button"><Icon name="home" /></button>
           <button aria-label={expanded ? "Vollbild schließen" : "Vollbild"} aria-pressed={expanded} onClick={() => void toggleFullscreen()} title={expanded ? "Vollbild schließen" : "Vollbild"} type="button"><Icon name={expanded ? "collapse" : "expand"} /></button>
         </div>
-        {available.length > 0 && (
-          <div className="mapframe-toolgroup">
-            <button aria-expanded={panelOpen} aria-label="Kartenebenen" data-count={activeCount || undefined} onClick={() => setPanelOpen((open) => !open)} title="Kartenebenen" type="button"><Icon name="layers" /></button>
-          </div>
-        )}
+        <div className="mapframe-toolgroup">
+          <button aria-expanded={menu === "layers"} aria-label="Ebenen und Kartenoptik" data-count={activeCount || undefined} onClick={() => toggleMenu("layers")} title="Ebenen und Kartenoptik" type="button"><Icon name="layers" /></button>
+          <button aria-expanded={menu === "export"} aria-label="Karte exportieren" onClick={() => toggleMenu("export")} title="Karte exportieren" type="button"><Icon name="download" /></button>
+        </div>
       </div>
 
-      {panelOpen && (
-        <div aria-label="Kartenebenen" className="mapframe-panel" role="group">
+      {menu === "layers" && (
+        <div aria-label="Ebenen und Kartenoptik" className="mapframe-panel" role="group">
           <header>
             <strong>Ebenen</strong>
-            <button aria-label="Ebenen schließen" onClick={() => setPanelOpen(false)} type="button"><Icon name="close" size={14} /></button>
+            <button aria-label="Ebenen schließen" onClick={() => setMenu(null)} type="button"><Icon name="close" size={14} /></button>
           </header>
           {available.map((key) => (
             <label key={key}>
               <input checked={active.has(key)} onChange={() => toggleLayer(key)} type="checkbox" />
               <i className={`mapframe-swatch mapframe-swatch-${key}`} />
               <span>{LAYER_LABEL[key]}</span>
-              {key === "catchments" && catchmentState === "checking" && <em>wird geladen …</em>}
+              {key === "catchments" && catchmentState === "loading" && <em>wird geladen …</em>}
             </label>
           ))}
-          {catchmentState === "fallback" && (
-            <p className="mapframe-panel-note">
-              Der Kartendienst der Stadt Mainz mit den amtlichen Bezirksgrenzen ist zurzeit nicht erreichbar.
-              Ersatzweise verbindet eine Linie jede Kita mit der Grundschule ihres Bezirks.
-            </p>
-          )}
-          {catchmentState === "official" && (
-            <p className="mapframe-panel-note">Bezirksgrenzen: Geoinformationssystem der Landeshauptstadt Mainz.</p>
-          )}
+          {active.has("catchments") && catchmentInfo && <p className="mapframe-panel-note">{catchmentInfo}</p>}
+          {panelExtra && <div className="mapframe-panel-extra">{panelExtra}</div>}
           <div className="mapframe-panel-base">
-            <span>Kartengrund</span>
-            <div className="seg">
-              <button aria-pressed={!colour} onClick={() => setColour(false)} type="button">Hell</button>
-              <button aria-pressed={colour} onClick={() => setColour(true)} type="button">Farbig</button>
+            <span>Kartenoptik</span>
+            <div className="mapframe-basemaps" role="group" aria-label="Kartenoptik">
+              {BASEMAPS.map((item) => (
+                <button aria-pressed={basemap === item.key} key={item.key} onClick={() => chooseBasemap(item.key)} title={item.hint} type="button">{item.label}</button>
+              ))}
             </div>
           </div>
+        </div>
+      )}
+
+      {menu === "export" && (
+        <div aria-label="Karte exportieren" className="mapframe-panel mapframe-export" role="group">
+          <header>
+            <strong>Export</strong>
+            <button aria-label="Export schließen" onClick={() => setMenu(null)} type="button"><Icon name="close" size={14} /></button>
+          </header>
+          <button className="mapframe-export-item" disabled={Boolean(busy)} onClick={() => void runExport("png")} type="button">
+            <Icon name="image" size={18} />
+            <span><b>Bild (PNG)</b><small>{busy === "png" ? "wird erstellt …" : "Karte, wie sie gerade zu sehen ist"}</small></span>
+          </button>
+          <button className="mapframe-export-item" disabled={Boolean(busy)} onClick={() => void runExport("word")} type="button">
+            <Icon name="doc" size={18} />
+            <span><b>Word (bearbeitbar)</b><small>{busy === "word" ? "wird erstellt …" : "Karte mit Titel, Tabellen und Platz für Notizen"}</small></span>
+          </button>
+          <button className="mapframe-export-item" disabled={Boolean(busy)} onClick={() => void runExport("geojson")} type="button">
+            <Icon name="shape" size={18} />
+            <span><b>GeoJSON</b><small>{busy === "geojson" ? "wird erstellt …" : "Flächen und Punkte für QGIS und andere Programme"}</small></span>
+          </button>
+          {exportError && <p className="mapframe-panel-note" role="alert">{exportError}</p>}
         </div>
       )}
 

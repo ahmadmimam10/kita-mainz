@@ -15,7 +15,7 @@ import "@/styles/reachability.css";
 type Tab = "adresse" | "kita" | "raster";
 
 const TABS: { key: Tab; label: string; hint: string }[] = [
-  { key: "adresse", label: "Von einer Adresse", hint: "Welche Kitas sind von hier erreichbar?" },
+  { key: "adresse", label: "Von einer Adresse", hint: "Erreichbare Kitas – für eine oder mehrere Flächen" },
   { key: "kita", label: "Rund um eine Kita", hint: "Einzugsbereich und Wege zu einer Kita" },
   { key: "raster", label: "Stadtweites Raster", hint: "Erreichbare Plätze in ganz Mainz" },
 ];
@@ -53,7 +53,7 @@ export function ReachabilityView() {
           { label: "Kita-Standorte", value: num(kitas.length) },
           { label: "Grundschulen", value: num(primarySchools.length) },
         ]}
-        lead="Welche Kitas liegen in Reichweite – zu Fuß oder mit Bus und Bahn? Adresse eintippen oder einfach in die Karte klicken."
+        lead="Welche Kitas liegen in Reichweite – zu Fuß oder mit Bus und Bahn? Adresse eintippen oder einfach in die Karte klicken; mehrere Flächen lassen sich nebeneinander oder als Gesamtfläche zeigen."
         title="Erreichbarkeit"
       />
 

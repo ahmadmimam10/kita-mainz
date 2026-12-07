@@ -1,12 +1,12 @@
 "use client";
 
 import type * as Leaflet from "leaflet";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { districtPath, type Facility, type FacilityAddress, facilityKey, googleMapsUrl, operatorLabel } from "@/lib/data";
 import { num } from "@/lib/format";
 import { BASE_PATH } from "@/lib/paths";
 import { catchmentColor, catchmentFor, escapeHtml, shortSchoolName } from "@/lib/schools";
-import { declutterLabels, MapFrame, type MapHandle, type MapLayerState } from "./map-frame";
+import { declutterLabels, type MapExportConfig, MapFrame, type MapHandle, type MapLayerState } from "./map-frame";
 
 export type MappedFacility = { facility: Facility; address: FacilityAddress };
 export type ColourBy = "operator" | "catchment";
@@ -77,6 +77,7 @@ export function FacilityMap({
   const [colourBy, setColourBy] = useState<ColourBy>("operator");
   const [names, setNames] = useState(true);
   const [catchmentsOn, setCatchmentsOn] = useState(false);
+  const [showKitas, setShowKitas] = useState(true);
 
   const onReady = useCallback((handle: MapHandle) => {
     handleRef.current = handle;
@@ -108,7 +109,7 @@ export function FacilityMap({
     group.clearLayers();
     markersRef.current.clear();
 
-    for (const item of items) {
+    for (const item of showKitas ? items : []) {
       const key = facilityKey(item.facility);
       const size = markerSize(item.facility.total);
       const colour = colourBy === "catchment"
@@ -142,7 +143,7 @@ export function FacilityMap({
       if (points.length) map.fitBounds(points, { maxZoom: 16, padding: [44, 44] });
     }
     window.setTimeout(() => declutterLabels(handle.container), 120);
-  }, [colourBy, items, ready]);
+  }, [colourBy, items, ready, showKitas]);
 
   // ---- Hervorhebung aus der Liste
   useEffect(() => {
@@ -150,7 +151,7 @@ export function FacilityMap({
       const element = marker.getElement();
       if (element) element.dataset.hover = String(key === hoverKey);
     }
-  }, [hoverKey, items, colourBy, ready]);
+  }, [hoverKey, items, colourBy, ready, showKitas]);
 
   // ---- Zu einer Kita fliegen
   useEffect(() => {
@@ -168,6 +169,43 @@ export function FacilityMap({
     if (ready && container && names) window.requestAnimationFrame(() => declutterLabels(container));
   }, [names, ready]);
 
+  // ---- Export: Bild, Word-Dokument mit Tabelle der gezeigten Kitas, GeoJSON mit Punkten
+  const exports = useMemo<MapExportConfig>(() => ({
+    fileName: "kitas-mainz-karte",
+    title: "Kindertagesstätten in Mainz",
+    subtitle: `${items.length} ${items.length === 1 ? "Einrichtung" : "Einrichtungen"} · ${num(items.reduce((sum, item) => sum + item.facility.total, 0))} genehmigte Plätze`,
+    features: () => (showKitas ? items : []).map(({ facility, address }) => ({
+      type: "Feature" as const,
+      properties: {
+        ebene: "Kita", name: facility.name, stadtteil: facility.district, traeger: operatorLabel(facility.operator),
+        adresse: address.address, grundschulbezirk: catchmentFor(facility)?.schoolCatchment ?? null,
+        u2: facility.u2_7h + facility.u2_9h, ue2: facility.ue2_7h + facility.ue2_9h, ue6: facility.ue6, plaetze: facility.total,
+      },
+      geometry: { type: "Point" as const, coordinates: [address.lng, address.lat] },
+    })),
+    tables: () => (items.length ? [{
+      title: "Einrichtungen auf der Karte",
+      columns: ["Kita", "Stadtteil", "Träger", "U2", "Ü2", "Ü6", "Plätze"],
+      widths: [3.2, 1.8, 1.8, 0.7, 0.7, 0.7, 0.9],
+      alignRight: [3, 4, 5, 6],
+      totalRow: true,
+      rows: [
+        ...items.map(({ facility }) => [
+          facility.name, facility.district, operatorLabel(facility.operator),
+          facility.u2_7h + facility.u2_9h, facility.ue2_7h + facility.ue2_9h, facility.ue6, facility.total,
+        ]),
+        [
+          `Summe (${items.length})`, "", "",
+          items.reduce((sum, item) => sum + item.facility.u2_7h + item.facility.u2_9h, 0),
+          items.reduce((sum, item) => sum + item.facility.ue2_7h + item.facility.ue2_9h, 0),
+          items.reduce((sum, item) => sum + item.facility.ue6, 0),
+          items.reduce((sum, item) => sum + item.facility.total, 0),
+        ],
+      ],
+    }] : []),
+    notes: () => ["Quelle: Kita-Bedarfsplan Mainz, genehmigte Plätze der Einrichtungen. Punktgröße entspricht der Platzzahl."],
+  }), [items, showKitas]);
+
   return (
       <MapFrame
         ariaLabel={`Karte mit ${items.length} Kindertagesstätten`}
@@ -180,7 +218,14 @@ export function FacilityMap({
           </div>
         )}
         className={names ? undefined : "mapframe-no-names"}
+        exports={exports}
         onLayerState={onLayerState}
+        panelExtra={(
+          <>
+            <label><input checked={showKitas} onChange={(event) => setShowKitas(event.target.checked)} type="checkbox" /><i className="mapframe-swatch mapframe-swatch-kitas" /><span>Kitas der Auswahl</span></label>
+            <label><input checked={names} disabled={!showKitas} onChange={(event) => setNames(event.target.checked)} type="checkbox" /><i className="mapframe-swatch" /><span>Namen der Kitas</span></label>
+          </>
+        )}
         onReady={onReady}
         topLeft={(
           <div className="map-card map-options">
