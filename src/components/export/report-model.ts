@@ -14,7 +14,6 @@ export type Paper = "a4" | "a3";
 export type Orientation = "landscape" | "portrait";
 /** names: Namensschilder an den Punkten · numbers: nur Nummern (Namen stehen in der Tabelle) · none: schlichte Punkte */
 export type LabelMode = "names" | "numbers" | "none";
-export type OutputFormat = "pdf" | "word";
 export type ReportLayer = "districts" | "socialRooms" | "catchments" | "primarySchools" | "secondarySchools";
 export type ReportBasemap = "hell" | "farbig" | "amtlich" | "schlicht" | "luftbild";
 export type ColumnKey =
@@ -285,9 +284,6 @@ export function factsTop(geo: Geometry, lead: boolean) {
 
 // ---------------------------------------------------------------- Abschnitte
 
-/** Höhe, die Word gegenüber dem PDF zusätzlich braucht (großzügigere Absätze) – die Karten werden dafür etwas niedriger geplant. */
-const WORD_RESERVE = 9;
-
 export type PlannedTable = ExportTable & {
   /** Spaltenbreiten in mm */
   mm: number[];
@@ -433,8 +429,19 @@ function groupTable(groups: ReportGroup[], grouping: Grouping, geo: Geometry): P
   };
 }
 
-/** Verteilt freie Breite auf die Textspalten (höchstens das 1,6-Fache der Grundbreite). */
+/**
+ * Passt die Tabelle an die verfügbare Breite an: freie Breite geht an die Textspalten (höchstens das 1,6-Fache der
+ * Grundbreite); ist die Tabelle zu breit, geben zuerst die Textspalten nach, erst dann alle Spalten.
+ */
 function widen(table: PlannedTable, target: number) {
+  if (table.widthMm > target + 0.01) {
+    const text = table.textColumns.reduce((sum, index) => sum + table.mm[index], 0);
+    const factor = text > 0 ? Math.min(1, Math.max(0.62, (target - (table.widthMm - text)) / text)) : 1;
+    let mm = table.mm.map((value, index) => (table.textColumns.includes(index) ? value * factor : value));
+    const sum = mm.reduce((total, value) => total + value, 0);
+    if (sum > target) mm = mm.map((value) => (value * target) / sum);
+    return { ...table, mm, widths: mm, widthMm: Math.min(sum, target) };
+  }
   const extra = Math.min(target, table.widthMm * 1.6) - table.widthMm;
   if (extra <= 0 || !table.textColumns.length) return table;
   const base = table.textColumns.reduce((sum, index) => sum + table.mm[index], 0);
@@ -457,9 +464,9 @@ const ARRANGEMENTS: Arrangement[] = ["side", "stack", "split"];
  * Legt Karte und Tabelle eines Abschnitts auf die Seite. `atLeast` erzwingt einen Aufbau, der mindestens so
  * groß ist – damit alle Abschnitte eines Berichts gleich aussehen (siehe planReport).
  */
-function arrange(section: SectionPlan, geo: Geometry, wantMap: boolean, format: OutputFormat, reserveLine: boolean, atLeast: Arrangement = "side"): Arrangement | null {
+function arrange(section: SectionPlan, geo: Geometry, wantMap: boolean, reserveLine: boolean, atLeast: Arrangement = "side"): Arrangement | null {
   const top = bodyTop(geo, { lead: Boolean(section.lead), facts: section.facts.length > 0 });
-  const body = geo.bodyBottom - top - (format === "word" ? WORD_RESERVE * geo.scale : 0);
+  const body = geo.bodyBottom - top;
   const landscape = geo.width > geo.height;
   const noteRoom = noteRoomFor(section.notes, geo.contentWidth, geo, reserveLine && wantMap);
   const table = section.table;
@@ -525,9 +532,8 @@ export function chooseGroups(facilities: Facility[], options: Pick<ReportOptions
   return { all, chosen, groups: [combined], everything };
 }
 
-export function planReport(options: ReportOptions, allFacilities: Facility[], filters: ReportFilters, extra: { catchmentNote?: string; format?: OutputFormat } = {}): ReportPlan {
+export function planReport(options: ReportOptions, allFacilities: Facility[], filters: ReportFilters, extra: { catchmentNote?: string } = {}): ReportPlan {
   const geo = geometry(options.paper, options.orientation);
-  const format = extra.format ?? "pdf";
   const { chosen, groups, everything } = chooseGroups(allFacilities, options);
   // Mit einer Auswahl von Gebieten zählt nur, was in diesen Gebieten liegt.
   const facilities = everything ? allFacilities : chosen.flatMap((group) => group.facilities);
@@ -555,7 +561,7 @@ export function planReport(options: ReportOptions, allFacilities: Facility[], fi
       table: groupTable(groups, options.grouping, geo),
       layout: "stack", tableOnNewPage: false, notes: [...mapNotes, ...missing(facilities)], groups, pages: 1,
     };
-    arrange(section, geo, options.map, format, false);
+    arrange(section, geo, options.map, false);
     sections.push(section);
   }
   const grouped: { section: SectionPlan; table?: PlannedTable }[] = [];
@@ -582,7 +588,7 @@ export function planReport(options: ReportOptions, allFacilities: Facility[], fi
   // sonst stünde die Karte einmal neben der Tabelle und im nächsten Abschnitt allein auf der Seite.
   const layOut = (atLeast?: Arrangement) => grouped.map(({ section, table }) => {
     section.table = table;
-    return arrange(section, geo, options.map, format, reserveLine, atLeast);
+    return arrange(section, geo, options.map, reserveLine, atLeast);
   });
   let arrangements = layOut();
   for (let round = 0; round < 2; round += 1) {
@@ -616,7 +622,6 @@ export type SheetInput = {
   kicker?: string;
   paper: Paper;
   orientation: Orientation;
-  format: OutputFormat;
   tables: ExportTable[];
   notes: string[];
   /** eine Zeile für den Hinweis „… Namen fanden keinen Platz“ freihalten */
@@ -667,7 +672,7 @@ export function planSheet(input: SheetInput): ReportPlan {
   const landscape = geo.width > geo.height;
   const lead = input.subtitle?.trim() || undefined;
   const top = bodyTop(geo, { lead: Boolean(lead), facts: false });
-  const body = geo.bodyBottom - top - (input.format === "word" ? WORD_RESERVE * geo.scale : 0);
+  const body = geo.bodyBottom - top;
   const base = {
     kind: "sheet" as const, kicker: input.kicker ?? "Karte", heading: input.title, lead,
     facts: [], facilities: [], numbered: false, tableOnNewPage: false,
@@ -678,7 +683,7 @@ export function planSheet(input: SheetInput): ReportPlan {
   const noteRoom = (width: number) => noteRoomFor(input.notes, width, geo, input.reserveLine);
 
   const sideWidth = Math.max(natural, geo.contentWidth * 0.34);
-  const sideTables = tables.map((table) => plannedFrom({ ...table, compact: true }, sideWidth));
+  const sideTables = tables.map((table) => plannedFrom(table, sideWidth));
   const fullWidth = Math.min(geo.contentWidth, Math.max(natural * 1.35, geo.contentWidth * 0.6));
   const fullTables = tables.map((table) => plannedFrom(table, fullWidth));
   const fullHeight = tablesHeight(fullTables, geo);

@@ -516,17 +516,67 @@ export function paintLabelBoxes(painter: Painter, labels: NameLabel[]) {
   context.restore();
 }
 
-/** Namensschilder als Anteile der Bildgröße – daraus werden in Word verschiebbare Textfelder. */
-export function toImageLabels(painter: Painter, labels: NameLabel[]): ImageLabel[] {
+/**
+ * Rahmen am Bildrand – für Word. Dort bekommt das Bild keinen eigenen Umriss: Word rückt ein Bild mit Umriss
+ * um dessen Breite ein, die Karte stünde dann nicht mehr bündig.
+ */
+export function paintFrame(painter: Painter) {
+  const { context, k, width, height } = painter;
+  const line = 1.3 * k;
+  context.save();
+  context.strokeStyle = INK;
+  context.lineWidth = line;
+  context.strokeRect(line / 2, line / 2, width * k - line, height * k - line);
+  context.restore();
+}
+
+/**
+ * Namensschilder als Anteile der Bildgröße – daraus werden in Word verschiebbare Textfelder.
+ * Im Bild liegen die Führungslinien unter den Punkten; in Word liegen sie als Formen darüber. Deshalb wird jede
+ * Linie dort ausgespart, wo sie einen fremden Punkt kreuzt (`cuts`, Anteile der Linienlänge).
+ */
+export function toImageLabels(painter: Painter, labels: NameLabel[], dots?: { points: Point[]; radius: number }): ImageLabel[] {
   const { width, height } = painter;
+  const cutsOf = (line: { x1: number; y1: number; x2: number; y2: number }, own: Point) => {
+    if (!dots) return undefined;
+    const reach = dots.radius + 1.3;
+    const dx = line.x2 - line.x1;
+    const dy = line.y2 - line.y1;
+    const squared = dx * dx + dy * dy;
+    if (squared < 1) return undefined;
+    const cuts: [number, number][] = [];
+    for (const point of dots.points) {
+      if (Math.hypot(point.x - own.x, point.y - own.y) < 0.5) continue;
+      const along = ((point.x - line.x1) * dx + (point.y - line.y1) * dy) / squared;
+      const off = Math.hypot(line.x1 + dx * along - point.x, line.y1 + dy * along - point.y);
+      if (off >= reach) continue;
+      const half = Math.sqrt(reach * reach - off * off) / Math.sqrt(squared);
+      const from = Math.max(0, along - half);
+      const to = Math.min(1, along + half);
+      if (to - from > 0.002) cuts.push([from, to]);
+    }
+    if (!cuts.length) return undefined;
+    cuts.sort((first, second) => first[0] - second[0]);
+    const merged: [number, number][] = [];
+    for (const cut of cuts) {
+      const last = merged[merged.length - 1];
+      if (last && cut[0] <= last[1] + 0.01) last[1] = Math.max(last[1], cut[1]);
+      else merged.push([cut[0], cut[1]]);
+    }
+    return merged;
+  };
   return labels.map(({ marker, lines, box, line }) => ({
     text: marker.name,
     x: box.left / width,
     y: box.top / height,
     width: (box.right - box.left) / width,
     height: (box.bottom - box.top) / height,
-    wrap: lines.length > 1,
-    line: line ? { x1: line.x1 / width, y1: line.y1 / height, x2: line.x2 / width, y2: line.y2 / height } : undefined,
+    lines,
+    size: LABEL_SIZE / width,
+    pitch: LABEL_LINE / height,
+    padX: LABEL_PAD_X / width,
+    padY: LABEL_PAD_Y / height,
+    line: line ? { x1: line.x1 / width, y1: line.y1 / height, x2: line.x2 / width, y2: line.y2 / height, cuts: cutsOf(line, marker.point) } : undefined,
   }));
 }
 

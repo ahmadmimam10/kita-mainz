@@ -49,6 +49,7 @@ export function ReachabilityView() {
   return (
     <div className="shell page">
       <PageHead
+        art="erreichbarkeit"
         facts={[
           { label: "Kita-Standorte", value: num(kitas.length) },
           { label: "Grundschulen", value: num(primarySchools.length) },

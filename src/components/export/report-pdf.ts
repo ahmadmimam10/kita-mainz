@@ -5,7 +5,7 @@
 import type { jsPDF as JsPdf } from "jspdf";
 import { addressFor, type Facility } from "@/lib/data";
 import type { ExportCell, ExportImage } from "@/lib/export-tools";
-import { asset } from "@/lib/paths";
+import { loadFontBytes } from "./report-fonts";
 import { bodyTop, factsTop, type Geometry, type PlannedTable, type ReportPlan, type SectionPlan, TABLE_GAP, TABLE_TITLE_ROOM } from "./report-model";
 
 type Rgb = [number, number, number];
@@ -25,7 +25,6 @@ const FONT_FILES: { file: string; family: string; style: string }[] = [
   { file: "SourceSerif4-SemiBold.ttf", family: "SourceSerif", style: "bold" },
 ];
 
-let fontCache: Promise<string[] | null> | null = null;
 
 function toBase64(buffer: ArrayBuffer) {
   const bytes = new Uint8Array(buffer);
@@ -34,16 +33,35 @@ function toBase64(buffer: ArrayBuffer) {
   return btoa(binary);
 }
 
-/** Lädt die Schriftdateien einmal je Sitzung; bei einem Fehler entsteht das PDF mit Standardschriften. */
-function loadFonts() {
-  if (!fontCache) {
-    fontCache = Promise.all(FONT_FILES.map(async ({ file }) => {
-      const response = await fetch(asset(`/fonts/${file}`));
-      if (!response.ok) throw new Error(file);
-      return toBase64(await response.arrayBuffer());
-    })).catch(() => { fontCache = null; return null; });
-  }
-  return fontCache;
+/** Die Schriftdateien für jsPDF; bei einem Fehler entsteht das PDF mit Standardschriften. */
+async function loadFonts() {
+  const bytes = await loadFontBytes();
+  return bytes ? bytes.map(toBase64) : null;
+}
+
+/** Meldet die Schriften im PDF an; ohne Schriftdateien bleiben die Standardschriften von jsPDF. */
+function registerFonts(pdf: JsPdf, fontData: string[] | null): Fonts {
+  if (!fontData) return { sans: ["helvetica", "normal"], bold: ["helvetica", "bold"], serif: ["times", "bold"] };
+  FONT_FILES.forEach((font, index) => {
+    pdf.addFileToVFS(font.file, fontData[index]);
+    pdf.addFont(font.file, font.family, font.style);
+  });
+  return { sans: ["Plex", "normal"], bold: ["Plex", "bold"], serif: ["SourceSerif", "bold"] };
+}
+
+/**
+ * Textbreite in mm, gemessen wie im PDF. Der Word-Export rechnet damit, damit Zeilenumbrüche und Kürzungen
+ * in beiden Formaten an derselben Stelle liegen.
+ */
+export async function createPdfMeasure(): Promise<(text: string, pt: number, role?: FontRole) => number> {
+  const [{ jsPDF }, fontData] = await Promise.all([import("jspdf"), loadFonts()]);
+  const pdf = new jsPDF({ unit: "mm" });
+  const fonts = registerFonts(pdf, fontData);
+  return (text, pt, role = "sans") => {
+    pdf.setFont(fonts[role][0], fonts[role][1]);
+    pdf.setFontSize(pt);
+    return pdf.getTextWidth(text);
+  };
 }
 
 export type PdfSection = SectionPlan & { image?: ExportImage };
@@ -332,14 +350,7 @@ export async function renderPdf(
   const [{ jsPDF }, fontData] = await Promise.all([import("jspdf"), loadFonts()]);
   const geo = plan.geometry;
   const pdf = new jsPDF({ compress: true, format: geo.paper, orientation: geo.orientation, unit: "mm" });
-  let fonts: Fonts = { sans: ["helvetica", "normal"], bold: ["helvetica", "bold"], serif: ["times", "bold"] };
-  if (fontData) {
-    FONT_FILES.forEach((font, index) => {
-      pdf.addFileToVFS(font.file, fontData[index]);
-      pdf.addFont(font.file, font.family, font.style);
-    });
-    fonts = { sans: ["Plex", "normal"], bold: ["Plex", "bold"], serif: ["SourceSerif", "bold"] };
-  }
+  const fonts = registerFonts(pdf, fontData);
   pdf.setProperties({ title: plan.title, subject: plan.subtitle, creator: "Kita-Bedarfsplan Mainz" });
   const pen: Pen = { pdf, geo, fonts, s: geo.scale };
   let first = true;

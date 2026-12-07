@@ -6,10 +6,10 @@
  */
 import type { LayerKey, MapExportConfig, MapExportPoint, MapHandle } from "@/components/maps/map-frame";
 import { CATCHMENT_LINE, CATCHMENT_LINE_ON_DARK } from "@/lib/boundaries";
-import { buildWordDocument, captureMap, datedName, type ExportImage, type ExportTable, waitForTiles } from "@/lib/export-tools";
+import { captureMap, datedName, type ExportImage, type ExportTable, waitForTiles } from "@/lib/export-tools";
 import {
   type Box, dot, drawCredit, drawLegend, INK, layoutNameLabels, type LegendItem, type NameMarker, NEIGHBOUR, numberedDot, originSign, paintLabelBoxes, paintLeaderLines, schoolSign, type Painter, spreadPoints,
-  toImageLabels, VIOLET,
+  paintFrame, toImageLabels, VIOLET,
 } from "./map-paint";
 import { type LabelMode, type Orientation, type Paper, planSheet, type ReportPlan } from "./report-model";
 import type { PdfSection } from "./report-pdf";
@@ -110,6 +110,8 @@ async function captureSheet(
 
   try {
     map.closePopup();
+    // eine laufende Kartenbewegung (etwa nach einem Filterwechsel) würde den Ausschnitt nach dem Einpassen wieder verschieben
+    map.stop();
     frame.dataset.exporting = points.length ? "points" : "plain";
     if (ownLegend) frame.dataset.exportLegend = "own";
     Object.assign(frame.style, { position: "fixed", left: "-30000px", top: "0px", width: `${Math.round(stage.width * MAP_DENSITY)}px`, height: `${Math.round(stage.height * MAP_DENSITY)}px`, zIndex: "1" });
@@ -221,10 +223,11 @@ async function captureSheet(
       // Reihenfolge: Führungslinien, Punkte, Schilder
       if (!options.editable) paintLeaderLines(painter, layout.labels);
       drawPoints();
-      if (options.editable) labels = toImageLabels(painter, layout.labels);
+      if (options.editable) labels = toImageLabels(painter, layout.labels, { points: main.filter((point) => visible(point.pixel, radius)).map((point) => point.pixel), radius });
       else paintLabelBoxes(painter, layout.labels);
     } else drawPoints();
     if (ownLegend) drawLegend(painter, legend, false, legendWidth, legendLift);
+    if (options.editable) paintFrame(painter);
 
     const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob((result) => (result ? resolve(result) : reject(new Error("Das Kartenbild konnte nicht erzeugt werden."))), options.format === "jpg" ? "image/jpeg" : "image/png", 0.86);
@@ -261,7 +264,6 @@ export function prepareSheet(options: SheetOptions, config: MapExportConfig | un
     subtitle: options.subtitle.trim() || config?.subtitle,
     paper: options.paper,
     orientation: options.orientation,
-    format: options.format === "word" ? "word" : "pdf",
     tables,
     notes,
     reserveLine: main.length > 0,
@@ -347,16 +349,7 @@ export async function runSheetExport(
     return { blob, fileName: `${base}-${suffix}.pdf`, pages };
   }
   onProgress("Das Word-Dokument wird geschrieben …");
-  const { wordSections } = await import("./report-run");
-  const blob = await buildWordDocument({
-    title: plan.title,
-    subtitle: plan.subtitle,
-    paper: options.paper,
-    orientation: options.orientation,
-    marginMm: geo.margin,
-    plainStart: true,
-    footer: [plan.footer, ...sources].join(" · "),
-    sections: wordSections(plan, sections),
-  });
+  const { renderWord } = await import("./report-word");
+  const blob = await renderWord(plan, sections, { cover: false }, { sources });
   return { blob, fileName: `${base}-${suffix}.docx`, pages: 0 };
 }

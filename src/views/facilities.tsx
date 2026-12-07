@@ -133,6 +133,7 @@ export function FacilitiesView() {
   return (
     <div className="shell page">
       <PageHead
+        art="einrichtungen"
         aside={<FacilityExcelExportButton fileName={filtersActive ? "Einrichtungen-Auswahl" : "Einrichtungen"} label={filtersActive ? "Auswahl als Excel speichern" : "Als Excel speichern"} rows={exportRows} />}
         facts={[{ label: "Kapazitätsstand", value: dashboard.meta.capacityDate }]}
         lead={(

@@ -148,6 +148,13 @@ ihn vor). Das Gebiet des Abschnitts bleibt auf der Karte klar, die Umgebung wird
 
 PDF und Word entstehen aus demselben Seitenplan (`report-model.ts`); gezeichnet wird in
 `map-paint.ts` (Punkte, Schilder, Legende), `sheet-run.ts` (Kartenexport), `report-maps.ts`
-(Berichtskarten), `report-pdf.ts` und `src/lib/export-tools.ts` (Word).
+(Berichtskarten), `report-pdf.ts` und `report-word.ts`.
+
+Word sieht aus wie das PDF: `report-word.ts` setzt jede Seite nach demselben Plan – gleiche Maße, gleiche
+Umbrüche (Textbreiten werden wie im PDF gemessen), dieselben Schriften (IBM Plex Sans und Source Serif 4 sind
+in die Word-Datei eingebettet, `report-fonts.ts`). Texte und Tabellen bleiben dabei echte Word-Elemente, die
+Namensschilder Textfelder; ihre Führungslinien sind dort ausgespart, wo sie einen anderen Punkt kreuzen.
+Geprüft wird durch Umwandeln der Word-Datei in PDF und Vergleich der Textpositionen mit dem PDF-Export
+(Abweichung unter 0,1 mm).
 
 Die Seite ist ein inoffizielles Auswertungswerkzeug und ersetzt nicht den beschlossenen Bedarfsplan.

@@ -4,48 +4,16 @@
 import { BASEMAPS } from "@/components/maps/map-frame";
 import { catchmentNote } from "@/lib/boundaries";
 import { dashboard, type Facility } from "@/lib/data";
-import { buildWordDocument, type WordSection } from "@/lib/export-tools";
 import { createMapRenderer, loadMapData } from "./report-maps";
 import { planReport, type ReportFilters, type ReportOptions, type ReportPlan } from "./report-model";
 import { type PdfSection, renderPdf } from "./report-pdf";
+import { renderWord } from "./report-word";
 
 export type ReportFormat = "pdf" | "word";
 export type Progress = { done: number; total: number; label: string };
 
 export class ReportCancelled extends Error {
   constructor() { super("Abgebrochen."); }
-}
-
-/** Abschnitte des Seitenplans als Word-Abschnitte – Karten in genau der geplanten Größe. */
-export function wordSections(plan: ReportPlan, sections: PdfSection[]): WordSection[] {
-  const geo = plan.geometry;
-  return sections.flatMap((section): WordSection[] => {
-    const tables = (section.tables ?? (section.table ? [section.table] : [])).map((table) => ({ ...table, compact: true }));
-    const base: WordSection = {
-      kicker: section.kicker,
-      heading: section.heading,
-      lead: section.lead,
-      facts: section.facts.length ? section.facts : undefined,
-      image: section.image,
-      tables: tables.length ? tables : undefined,
-      notes: section.notes,
-      layout: "stack",
-      tableWidthMm: tables.length ? Math.max(...tables.map((table) => table.widthMm)) : undefined,
-    };
-    if (!section.image || !section.map) return [base];
-    const size = { imageMaxWidthMm: section.map.width, imageMaxHeightMm: section.map.height };
-    if (section.layout === "side" && tables.length) {
-      return [{ ...base, ...size, layout: "side", sideRatio: (section.map.width + geo.gap) / geo.contentWidth }];
-    }
-    if (tables.length && section.tableOnNewPage) {
-      // Wie im PDF: die Karte füllt die erste Seite, die Tabelle beginnt sauber auf der nächsten.
-      return [
-        { ...base, ...size, tables: undefined },
-        { kicker: section.kicker, heading: `${section.heading} – ${section.kind === "overview" ? "Summen" : "Einrichtungen"}`, tables, notes: [], layout: "stack", tableWidthMm: base.tableWidthMm },
-      ];
-    }
-    return [{ ...base, ...size }];
-  });
 }
 
 export async function createReport(
@@ -59,7 +27,7 @@ export async function createReport(
   hooks.onProgress({ done: 0, total: 1, label: "Grenzen und Daten werden geladen …" });
   const data = await loadMapData(options);
   check();
-  const plan = planReport(options, facilities, filters, { catchmentNote: catchmentNote(data.catchments), format });
+  const plan = planReport(options, facilities, filters, { catchmentNote: catchmentNote(data.catchments) });
   const withMap = plan.sections.filter((section) => section.map);
   const total = withMap.length + 1;
   const sections: PdfSection[] = plan.sections.map((section) => ({ ...section }));
@@ -93,17 +61,7 @@ export async function createReport(
     hooks.onProgress({ done: total, total, label: "Fertig." });
     return { blob, pages: plan.pages, plan };
   }
-  const blob = await buildWordDocument({
-    title: plan.title,
-    subtitle: plan.subtitle,
-    paper: options.paper,
-    orientation: options.orientation,
-    marginMm: plan.geometry.margin,
-    plainStart: true,
-    cover: options.cover ? { kicker: "Kita-Bedarfsplan Mainz", lines: [...plan.coverLines, ...sources.slice(1)] } : undefined,
-    footer: [plan.footer, ...sources].join(" · "),
-    sections: wordSections(plan, sections),
-  });
+  const blob = await renderWord(plan, sections, options, { outline: data.districts, sources });
   hooks.onProgress({ done: total, total, label: "Fertig." });
   return { blob, pages: plan.pages, plan };
 }

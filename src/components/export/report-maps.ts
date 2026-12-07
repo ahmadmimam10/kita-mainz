@@ -11,7 +11,7 @@ import { captureMap, type ExportImage, waitForTiles } from "@/lib/export-tools";
 import { catchmentColor, catchmentFor, groupSchools, primarySchools, schoolById, schoolLabel, secondarySchools } from "@/lib/schools";
 import {
   type Box, dot, drawCredit, drawLegend, font, haloText, INK, layoutNameLabels, type LegendItem, type NameMarker, NEIGHBOUR, numberedDot, overlap, spreadPoints,
-  paintLabelBoxes, paintLeaderLines, type Painter, type Point, schoolSign, toImageLabels, VIOLET,
+  paintFrame, paintLabelBoxes, paintLeaderLines, type Painter, type Point, schoolSign, toImageLabels, VIOLET,
 } from "./map-paint";
 import type { ReportOptions, ReportPlan, SectionPlan } from "./report-model";
 
@@ -437,12 +437,13 @@ const markers = mapped.map(({ facility, address, number }) => ({ id: facilityKey
       numberedDot(painter, marker.point, radius, marker.colour, numbered ? marker.number : null);
     }
     if (layout) {
-      if (editable) labels = toImageLabels(painter, layout.labels);
+      if (editable) labels = toImageLabels(painter, layout.labels, { points: markers.map((marker) => marker.point), radius });
       else paintLabelBoxes(painter, layout.labels);
       if (layout.dropped) remark = `${layout.dropped} ${layout.dropped === 1 ? "Name fand" : "Namen fanden"} auf der Karte keinen freien Platz – die Nummern führen zur Tabelle.`;
     }
     if (moved) remark = [remark, "Dicht beieinanderliegende Punkte sind leicht auseinandergerückt."].filter(Boolean).join(" ");
     drawLegend(painter, legend, false, legendWidth, legendLift);
+    if (editable) paintFrame(painter);
 
     const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob((result) => (result ? resolve(result) : reject(new Error("Das Kartenbild konnte nicht erzeugt werden."))), "image/jpeg", JPEG_QUALITY);
