@@ -8,16 +8,21 @@ export function PageHead({
   lead,
   facts,
   aside,
+  art,
 }: {
   crumbs?: Crumb[];
   title: React.ReactNode;
   lead?: React.ReactNode;
   facts?: { label: string; value: React.ReactNode }[];
   aside?: React.ReactNode;
+  /** kleines Zeichen links neben dem Titel (rein schmückend) */
+  art?: string;
 }) {
   return (
     <header className="pagehead reveal">
-      <div>
+      <div className="pagehead-main">
+        {art && <img alt="" className="pagehead-art" height={116} src={art} width={116} />}
+        <div>
         {crumbs && crumbs.length > 0 && (
           <p className="pagehead-kicker">
             {crumbs.map((crumb, index) => (
@@ -30,6 +35,7 @@ export function PageHead({
         )}
         <h1>{title}</h1>
         {lead && <p className="pagehead-lead">{lead}</p>}
+        </div>
       </div>
       {(facts || aside) && (
         <div className="pagehead-aside">

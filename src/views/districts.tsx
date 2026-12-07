@@ -9,7 +9,8 @@ import { useApp } from "@/components/providers";
 import { compareValues, SortHeader, useSort } from "@/components/sort";
 import { Sparkline } from "@/components/sparkline";
 import { YearScrubber } from "@/components/year-scrubber";
-import { dashboard, districtPath, supplyAt, years } from "@/lib/data";
+import { dashboard, districtPath, districtSlug, supplyAt, years } from "@/lib/data";
+import { asset } from "@/lib/paths";
 import { num, pct, signed } from "@/lib/format";
 import { socialRoomForDistrict } from "@/lib/social-rooms";
 import "@/styles/pages.css";
@@ -105,7 +106,7 @@ export function DistrictsView() {
           <tbody>
             {rows.map((row) => (
               <tr key={row.district.name}>
-                <th scope="row"><Link className="linkish" href={districtPath(row.district.name)}>{row.district.name}</Link></th>
+                <th scope="row"><span className="district-name"><img alt="" className="district-sign" height={30} loading="lazy" src={asset(`/images/stadtteile/${districtSlug(row.district.name)}.svg`)} width={30} /><Link className="linkish" href={districtPath(row.district.name)}>{row.district.name}</Link></span></th>
                 <td className="left muted">{row.room}</td>
                 <td>{row.district.facilityCount}</td>
                 <td>{num(row.district.u2Demand[yearIndex])}</td>

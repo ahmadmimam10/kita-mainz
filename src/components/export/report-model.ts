@@ -11,6 +11,10 @@ import { SOCIAL_ROOMS, socialRoomForDistrict } from "@/lib/social-rooms";
 
 export type Grouping = "none" | "catchment" | "district" | "room" | "operator";
 export type Paper = "a4" | "a3";
+export type Orientation = "landscape" | "portrait";
+/** names: Namensschilder an den Punkten · numbers: nur Nummern (Namen stehen in der Tabelle) · none: schlichte Punkte */
+export type LabelMode = "names" | "numbers" | "none";
+export type OutputFormat = "pdf" | "word";
 export type ReportLayer = "districts" | "socialRooms" | "catchments" | "primarySchools" | "secondarySchools";
 export type ReportBasemap = "hell" | "farbig" | "amtlich" | "schlicht" | "luftbild";
 export type ColumnKey =
@@ -29,11 +33,16 @@ export type ReportOptions = {
   basemap: ReportBasemap;
   layers: ReportLayer[];
   colourBy: "operator" | "catchment";
-  names: boolean;
+  labels: LabelMode;
   neighbours: boolean;
   title: string;
   subtitle: string;
   paper: Paper;
+  orientation: Orientation;
+  /** nur diese Gebiete bzw. Gruppen (Kennungen aus `groupFacilities`); leer = alle */
+  selected: string[];
+  /** die gewählten Gebiete zusammen auf einer Karte und in einer Tabelle statt je Gebiet ein Abschnitt */
+  combine: boolean;
 };
 
 export type ReportFilters = { query: string; district: string; room: string; operator: string; catchment: string };
@@ -103,11 +112,14 @@ export function defaultOptions(): ReportOptions {
     basemap: "hell",
     layers: ["districts"],
     colourBy: "operator",
-    names: true,
+    labels: "names",
     neighbours: true,
     title: "",
     subtitle: "",
-    paper: "a3",
+    paper: "a4",
+    orientation: "landscape",
+    selected: [],
+    combine: false,
   };
 }
 
@@ -136,9 +148,17 @@ export function defaultTitle() {
   return "Kindertagesstätten in Mainz";
 }
 
-export function defaultSubtitle(filters: ReportFilters, grouping: Grouping) {
-  const phrase = GROUPINGS.find((item) => item.key === grouping)?.phrase ?? "";
-  return [describeFilters(filters) || "Alle Einrichtungen", phrase].filter(Boolean).join(" · ");
+export function defaultSubtitle(filters: ReportFilters, grouping: Grouping, chosen?: { titles: string[]; all: boolean; combine: boolean }) {
+  const item = GROUPINGS.find((entry) => entry.key === grouping);
+  const filterText = describeFilters(filters);
+  if (chosen && !chosen.all && grouping !== "none") {
+    const names = chosen.titles.length <= 4 ? chosen.titles.join(", ") : `${chosen.titles.length} ${item?.plural ?? "Gebiete"}`;
+    // „Sozialraum 5“ nennt seine Art schon selbst – dann steht sie nicht noch einmal davor
+    const selfNamed = Boolean(item?.noun) && chosen.titles.every((title) => title.startsWith(item?.noun ?? ""));
+    const lead = chosen.titles.length <= 4 && !selfNamed ? `${chosen.titles.length === 1 ? item?.noun : item?.plural} ${names}` : names;
+    return [filterText, lead].filter(Boolean).join(" · ");
+  }
+  return [filterText || "Alle Einrichtungen", chosen?.combine ? "" : item?.phrase ?? ""].filter(Boolean).join(" · ");
 }
 
 // ---------------------------------------------------------------- Gruppen
@@ -151,6 +171,8 @@ export type ReportGroup = {
   lead?: string;
   facilities: Facility[];
   boundary?: GroupBoundary;
+  /** zusammengefasste Auswahl: alle Gebiete, die hervorgehoben werden */
+  boundaries?: GroupBoundary[];
   schoolId?: number | null;
 };
 
@@ -212,6 +234,7 @@ export function groupFacilities(facilities: Facility[], grouping: Grouping): Rep
 
 export type Geometry = {
   paper: Paper;
+  orientation: Orientation;
   width: number;
   height: number;
   margin: number;
@@ -228,12 +251,13 @@ export type Geometry = {
   tableFont: number;
 };
 
-export function geometry(paper: Paper): Geometry {
+export function geometry(paper: Paper, orientation: Orientation = "landscape"): Geometry {
   const scale = paper === "a3" ? 1.16 : 1;
-  const [width, height, margin] = paper === "a3" ? [420, 297, 18] : [297, 210, 14];
+  const [long, short, margin] = paper === "a3" ? [420, 297, 18] : [297, 210, 14];
+  const [width, height] = orientation === "landscape" ? [long, short] : [short, long];
   const footerRuleY = height - margin - 4 * scale;
   return {
-    paper, width, height, margin, scale,
+    paper, orientation, width, height, margin, scale,
     contentWidth: width - margin * 2,
     ruleY: margin + 14.5 * scale,
     bodyBottom: footerRuleY - 4 * scale,
@@ -258,6 +282,9 @@ export function factsTop(geo: Geometry, lead: boolean) {
 
 // ---------------------------------------------------------------- Abschnitte
 
+/** Höhe, die Word gegenüber dem PDF zusätzlich braucht (großzügigere Absätze) – die Karten werden dafür etwas niedriger geplant. */
+const WORD_RESERVE = 9;
+
 export type PlannedTable = ExportTable & {
   /** Spaltenbreiten in mm */
   mm: number[];
@@ -268,7 +295,8 @@ export type PlannedTable = ExportTable & {
 
 export type SectionPlan = {
   id: string;
-  kind: "overview" | "group";
+  /** overview: Übersicht aller Gruppen · group: ein Abschnitt des Berichts · sheet: Blatt eines Kartenexports */
+  kind: "overview" | "group" | "sheet";
   kicker: string;
   heading: string;
   lead?: string;
@@ -277,6 +305,8 @@ export type SectionPlan = {
   facilities: Facility[];
   numbered: boolean;
   table?: PlannedTable;
+  /** Kartenexport: mehrere Tabellen mit eigenen Titeln (statt `table`) */
+  tables?: PlannedTable[];
   /** Platz für die Karte in mm */
   map?: { width: number; height: number };
   /** side: Karte links, Tabelle rechts · stack: Karte oben, Tabelle darunter oder auf Folgeseiten */
@@ -328,12 +358,24 @@ function factsFor(facilities: Facility[]) {
 }
 
 /** Grobe Zeilenzahl eines Textes in einer Spalte (für die Planung; gezeichnet wird später genau). */
-function estimateLines(text: string, widthMm: number, fontPt: number) {
-  const perChar = fontPt * 0.3528 * 0.5;
-  return Math.min(2, Math.max(1, Math.ceil((text.length * perChar) / Math.max(4, widthMm - 3))));
+let measure: CanvasRenderingContext2D | null | undefined;
+
+/** Textbreite in mm – im Browser mit der Schrift der Seite gemessen, sonst geschätzt. */
+function textWidthMm(text: string, fontPt: number) {
+  if (measure === undefined) {
+    try { measure = typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d"); } catch { measure = null; }
+  }
+  if (!measure) return text.length * fontPt * 0.3528 * 0.5;
+  measure.font = `400 100px ${getComputedStyle(document.body).fontFamily || "Arial, sans-serif"}`;
+  return (measure.measureText(text).width / 100) * fontPt * 0.3528;
 }
 
-function tableHeight(table: PlannedTable, geo: Geometry) {
+/** Zeilen einer Tabellenzelle: eine oder zwei (mehr schreibt das PDF nicht). */
+function estimateLines(text: string, widthMm: number, fontPt: number) {
+  return textWidthMm(text, fontPt) <= Math.max(4, widthMm - 3.3) ? 1 : 2;
+}
+
+export function tableHeight(table: PlannedTable, geo: Geometry) {
   let height = geo.headRowHeight;
   const lineHeight = geo.tableFont * 0.3528 * 1.22;
   table.rows.forEach((row) => {
@@ -397,16 +439,18 @@ function widen(table: PlannedTable, target: number) {
   return { ...table, mm, widths: mm, widthMm: mm.reduce((sum, value) => sum + value, 0) };
 }
 
-function arrange(section: SectionPlan, options: ReportOptions, geo: Geometry, wantMap: boolean) {
+/** Platz für die Hinweise unter Karte oder Tabelle – längere Hinweise brechen um (Schätzung: 1,26 mm je Zeichen). */
+function noteRoomFor(notes: string[], width: number, geo: Geometry, reserveLine = false) {
+  const lines = notes.reduce((sum, note) => sum + Math.max(1, Math.ceil((note.length * 1.26 * geo.scale) / width)), 0) + (reserveLine ? Math.max(1, Math.ceil((115 * 1.26 * geo.scale) / width)) : 0);
+  if (!lines) return 0;
+  return (2.5 + lines * 3.1 + (notes.length + (reserveLine ? 1 : 0)) * 0.5) * geo.scale;
+}
+
+function arrange(section: SectionPlan, geo: Geometry, wantMap: boolean, format: OutputFormat, reserveLine: boolean) {
   const top = bodyTop(geo, { lead: Boolean(section.lead), facts: section.facts.length > 0 });
-  const body = geo.bodyBottom - top;
-  // Platz für die Hinweise unter Karte oder Tabelle – längere Hinweise brechen um (Schätzung: 1,26 mm je Zeichen).
-  const noteRoomFor = (width: number) => {
-    if (!section.notes.length) return 0;
-    const lines = section.notes.reduce((sum, note) => sum + Math.max(1, Math.ceil((note.length * 1.26 * geo.scale) / width)), 0);
-    return (2.5 + lines * 3.1 + section.notes.length * 0.5) * geo.scale;
-  };
-  const noteRoom = noteRoomFor(geo.contentWidth);
+  const body = geo.bodyBottom - top - (format === "word" ? WORD_RESERVE * geo.scale : 0);
+  const landscape = geo.width > geo.height;
+  const noteRoom = noteRoomFor(section.notes, geo.contentWidth, geo, reserveLine && wantMap);
   const table = section.table;
 
   if (!wantMap) {
@@ -422,24 +466,23 @@ function arrange(section: SectionPlan, options: ReportOptions, geo: Geometry, wa
     section.pages = 1;
     return;
   }
+  // Querformat: Karte links, Tabelle rechts – wenn die Tabelle schmal genug ist und auf die Seite passt.
   const height = tableHeight(table, geo);
-  const sideTable = Math.max(table.widthMm, geo.contentWidth * 0.36);
-  if (table.widthMm <= geo.contentWidth * 0.52 && height <= body - 1) {
+  if (landscape && table.widthMm <= geo.contentWidth * 0.56 && height <= body - 1) {
     section.layout = "side";
-    section.table = widen(table, sideTable);
+    section.table = widen(table, Math.max(table.widthMm, geo.contentWidth * 0.36));
     const mapWidth = geo.contentWidth - section.table.widthMm - geo.gap;
-    section.map = { width: mapWidth, height: body - noteRoomFor(mapWidth) };
+    section.map = { width: mapWidth, height: body - noteRoomFor(section.notes, mapWidth, geo, reserveLine) };
     section.pages = 1;
     return;
   }
+  // Sonst: Karte über die ganze Breite, Tabelle darunter – solange die Karte dabei groß genug bleibt.
   section.layout = "stack";
   section.table = widen(table, geo.contentWidth);
   const wide = tableHeight(section.table, geo);
-  const minMap = body * 0.46;
+  const minMap = body * (landscape ? 0.58 : 0.38);
   if (wide + geo.gap + minMap + noteRoom <= body) {
-    const mapHeight = body - wide - geo.gap - noteRoom;
-    // Karte und Tabelle möglichst gleich breit, ohne dass die Karte zum schmalen Band wird.
-    section.map = { width: Math.min(geo.contentWidth, Math.max(mapHeight * 2.3, Math.min(section.table.widthMm, mapHeight * 2.8))), height: mapHeight };
+    section.map = { width: geo.contentWidth, height: body - wide - geo.gap - noteRoom };
     section.pages = 1;
     return;
   }
@@ -447,16 +490,40 @@ function arrange(section: SectionPlan, options: ReportOptions, geo: Geometry, wa
   section.map = { width: geo.contentWidth, height: body - noteRoom };
   const continued = geo.bodyBottom - (geo.ruleY + 4.5 * geo.scale);
   section.pages = 1 + Math.max(1, Math.ceil(wide / continued));
-  void options;
 }
 
-export function planReport(options: ReportOptions, facilities: Facility[], filters: ReportFilters, extra: { catchmentNote?: string } = {}): ReportPlan {
-  const geo = geometry(options.paper);
-  const groups = groupFacilities(facilities, options.grouping);
+/** Gruppen der Gliederung nach der Auswahl: nur gewählte Gebiete, auf Wunsch zu einem Abschnitt zusammengefasst. */
+export function chooseGroups(facilities: Facility[], options: Pick<ReportOptions, "grouping" | "selected" | "combine">) {
+  const all = groupFacilities(facilities, options.grouping);
+  if (options.grouping === "none") return { all, chosen: all, groups: all, everything: true };
+  const picked = options.selected.length ? all.filter((group) => options.selected.includes(group.id)) : all;
+  const chosen = picked.length ? picked : all;
+  const everything = chosen.length === all.length;
+  if (!options.combine) return { all, chosen, groups: chosen, everything };
+  const item = GROUPINGS.find((entry) => entry.key === options.grouping) ?? GROUPINGS[0];
+  const title = everything ? `Alle ${item.plural}` : chosen.length <= 3 ? chosen.map((group) => group.title).join(", ") : `${chosen.length} ${item.plural}`;
+  const combined: ReportGroup = {
+    id: "auswahl",
+    title,
+    lead: !everything && chosen.length > 3 ? chosen.map((group) => group.title).join(", ") : undefined,
+    facilities: chosen.flatMap((group) => group.facilities).sort(byName),
+    boundaries: chosen.flatMap((group) => (group.boundary ? [group.boundary] : [])),
+  };
+  return { all, chosen, groups: [combined], everything };
+}
+
+export function planReport(options: ReportOptions, allFacilities: Facility[], filters: ReportFilters, extra: { catchmentNote?: string; format?: OutputFormat } = {}): ReportPlan {
+  const geo = geometry(options.paper, options.orientation);
+  const format = extra.format ?? "pdf";
+  const { chosen, groups, everything } = chooseGroups(allFacilities, options);
+  // Mit einer Auswahl von Gebieten zählt nur, was in diesen Gebieten liegt.
+  const facilities = everything ? allFacilities : chosen.flatMap((group) => group.facilities);
   const grouping = GROUPINGS.find((item) => item.key === options.grouping) ?? GROUPINGS[0];
+  const combined = options.combine && options.grouping !== "none";
   const title = options.title.trim() || defaultTitle();
-  const subtitle = options.subtitle.trim() || defaultSubtitle(filters, options.grouping);
-  const filterText = describeFilters(filters);
+  const subtitle = options.subtitle.trim() || defaultSubtitle(filters, options.grouping, { titles: chosen.map((group) => group.title), all: everything, combine: combined });
+  const filterText = [describeFilters(filters), !everything && options.grouping !== "none" ? `${chosen.length} von ${grouping.plural === "Träger" ? "allen Trägern" : `allen ${grouping.plural}n`}` : ""].filter(Boolean).join(" · ");
+  const reserveLine = options.map && options.labels === "names";
   // Herkunft der Bezirksgrenzen: immer nennen, sobald Grundschulbezirke in einer Karte oder als Gliederung vorkommen.
   const showsCatchments = options.grouping === "catchment" || (options.map && options.layers.includes("catchments"));
   const mapNotes = showsCatchments ? [extra.catchmentNote ?? catchmentNote(null)] : [];
@@ -466,7 +533,7 @@ export function planReport(options: ReportOptions, facilities: Facility[], filte
   };
 
   const sections: SectionPlan[] = [];
-  if (options.grouping !== "none" && options.overview && groups.length > 1) {
+  if (options.grouping !== "none" && !combined && options.overview && groups.length > 1) {
     const section: SectionPlan = {
       id: "uebersicht", kind: "overview", kicker: "Übersicht", heading: `${grouping.plural} im Überblick`,
       lead: filterText || `Alle ${facilities.length} Einrichtungen`,
@@ -475,15 +542,16 @@ export function planReport(options: ReportOptions, facilities: Facility[], filte
       table: groupTable(groups, options.grouping, geo),
       layout: "stack", tableOnNewPage: false, notes: [...mapNotes, ...missing(facilities)], groups, pages: 1,
     };
-    arrange(section, options, geo, options.map);
+    arrange(section, geo, options.map, format, false);
     sections.push(section);
   }
   groups.forEach((group, index) => {
     // Nummern verbinden Karte und Tabelle – bei sehr vielen Punkten wären sie nicht mehr lesbar.
-    const numbered = options.map && options.table && group.facilities.length <= NUMBER_LIMIT;
+    const numbered = options.map && options.table && options.labels !== "none" && group.facilities.length <= NUMBER_LIMIT;
+    const single = options.grouping === "none" || combined;
     const section: SectionPlan = {
       id: group.id, kind: "group",
-      kicker: options.grouping === "none" ? (filterText ? "Auswahl" : "Gesamtstadt") : `${grouping.noun} ${index + 1} von ${groups.length}`,
+      kicker: single ? (filterText || combined ? "Auswahl" : "Gesamtstadt") : `${grouping.noun} ${index + 1} von ${groups.length}`,
       heading: group.title,
       lead: options.grouping === "none" ? (filterText || `Alle ${facilities.length} Einrichtungen in Mainz`) : group.lead,
       facts: options.facts ? factsFor(group.facilities) : [],
@@ -493,14 +561,14 @@ export function planReport(options: ReportOptions, facilities: Facility[], filte
       notes: [...(options.grouping === "catchment" || options.layers.includes("catchments") ? mapNotes : []), ...missing(group.facilities)],
       group, pages: 1,
     };
-    arrange(section, options, geo, options.map);
+    arrange(section, geo, options.map, format, reserveLine);
     sections.push(section);
   });
 
   const totals = sums(facilities);
   const coverLines = [
     filterText ? `Auswahl: ${filterText}` : "Auswahl: alle Einrichtungen",
-    options.grouping === "none" ? `${fmt(facilities.length)} Einrichtungen · ${fmt(totals.total)} Plätze` : `${fmt(facilities.length)} Einrichtungen · ${fmt(totals.total)} Plätze · ${groups.length} ${groups.length === 1 ? "Abschnitt" : "Abschnitte"} ${grouping.phrase}`,
+    options.grouping === "none" || combined ? `${fmt(facilities.length)} Einrichtungen · ${fmt(totals.total)} Plätze` : `${fmt(facilities.length)} Einrichtungen · ${fmt(totals.total)} Plätze · ${groups.length} ${groups.length === 1 ? "Abschnitt" : "Abschnitte"} ${grouping.phrase}`,
     `Kapazitätsstand ${dashboard.meta.capacityDate} · erstellt am ${new Date().toLocaleDateString("de-DE")}`,
   ];
   return {
@@ -509,5 +577,105 @@ export function planReport(options: ReportOptions, facilities: Facility[], filte
     geometry: geo, sections,
     pages: (options.cover ? 1 : 0) + sections.reduce((sum, section) => sum + section.pages, 0),
     facilities,
+  };
+}
+
+// ---------------------------------------------------------------- Kartenexport: ein Blatt mit Karte, Tabellen und Hinweisen
+
+export type SheetInput = {
+  title: string;
+  subtitle?: string;
+  kicker?: string;
+  paper: Paper;
+  orientation: Orientation;
+  format: OutputFormat;
+  tables: ExportTable[];
+  notes: string[];
+  /** eine Zeile für den Hinweis „… Namen fanden keinen Platz“ freihalten */
+  reserveLine?: boolean;
+  /** Tabellen immer auf eigene Seiten, die Karte füllt das erste Blatt */
+  separate?: boolean;
+};
+
+const MM_PER_WEIGHT = 12.5;
+
+function isNumber(value: ExportCell) {
+  return typeof value === "number" || /^[-−+]?\d[\d.,]*\s*(%|m|km|Min\.?)?$/.test(String(value).trim());
+}
+
+function plannedFrom(table: ExportTable, widthMm: number): PlannedTable {
+  const count = table.columns.length;
+  const weights = table.widths?.length === count ? table.widths : table.columns.map(() => 1);
+  const sum = weights.reduce((total, value) => total + value, 0);
+  const mm = weights.map((weight) => (weight / sum) * widthMm);
+  const body = table.totalRow ? table.rows.slice(0, -1) : table.rows;
+  const right = table.alignRight ?? table.columns.map((_, index) => index).filter((index) => body.length > 0 && body.every((row) => row[index] === "" || row[index] === "–" || isNumber(row[index])));
+  return {
+    ...table, widths: mm, mm, alignRight: right,
+    textColumns: table.columns.map((_, index) => index).filter((index) => !right.includes(index)),
+    widthMm,
+  };
+}
+
+function naturalWidth(table: ExportTable, geo: Geometry) {
+  const weights = table.widths?.length === table.columns.length ? table.widths : table.columns.map(() => 1.4);
+  return weights.reduce((total, value) => total + value, 0) * MM_PER_WEIGHT * geo.scale;
+}
+
+/** Höhe mehrerer Tabellen untereinander, mit Titeln und Abständen. */
+export function tablesHeight(tables: PlannedTable[], geo: Geometry) {
+  return tables.reduce((sum, table, index) => sum + tableHeight(table, geo) + (table.title ? TABLE_TITLE_ROOM * geo.scale : 0) + (index ? TABLE_GAP * geo.scale : 0), 0);
+}
+
+export const TABLE_TITLE_ROOM = 6.5;
+export const TABLE_GAP = 6;
+
+/**
+ * Plant das Blatt eines Kartenexports: Karte so groß wie möglich, Tabellen daneben (Querformat),
+ * darunter (kurze Tabellen) oder auf eigenen Seiten (lange Tabellen).
+ */
+export function planSheet(input: SheetInput): ReportPlan {
+  const geo = geometry(input.paper, input.orientation);
+  const landscape = geo.width > geo.height;
+  const lead = input.subtitle?.trim() || undefined;
+  const top = bodyTop(geo, { lead: Boolean(lead), facts: false });
+  const body = geo.bodyBottom - top - (input.format === "word" ? WORD_RESERVE * geo.scale : 0);
+  const base = {
+    kind: "sheet" as const, kicker: input.kicker ?? "Karte", heading: input.title, lead,
+    facts: [], facilities: [], numbered: false, tableOnNewPage: false,
+  };
+  const tables = input.tables.filter((table) => table.rows.length > 0);
+  const natural = Math.min(geo.contentWidth, Math.max(0, ...tables.map((table) => naturalWidth(table, geo))));
+  const sections: SectionPlan[] = [];
+  const noteRoom = (width: number) => noteRoomFor(input.notes, width, geo, input.reserveLine);
+
+  const sideWidth = Math.max(natural, geo.contentWidth * 0.34);
+  const sideTables = tables.map((table) => plannedFrom({ ...table, compact: true }, sideWidth));
+  const fullWidth = Math.min(geo.contentWidth, Math.max(natural * 1.35, geo.contentWidth * 0.6));
+  const fullTables = tables.map((table) => plannedFrom(table, fullWidth));
+  const fullHeight = tablesHeight(fullTables, geo);
+  // auf eigenen Seiten dürfen die Tabellen breiter werden – weniger Umbrüche, weniger Seiten
+  const pageWidth = Math.min(geo.contentWidth, Math.max(natural * 1.6, geo.contentWidth * 0.78));
+  const pageTables = tables.map((table) => plannedFrom(table, pageWidth));
+  const pageHeight = tablesHeight(pageTables, geo);
+
+  if (!tables.length) {
+    sections.push({ ...base, id: "karte", layout: "stack", notes: input.notes, map: { width: geo.contentWidth, height: body - noteRoom(geo.contentWidth) }, pages: 1 });
+  } else if (!input.separate && landscape && natural <= geo.contentWidth * 0.56 && tablesHeight(sideTables, geo) <= body - 1) {
+    const mapWidth = geo.contentWidth - sideWidth - geo.gap;
+    sections.push({ ...base, id: "karte", layout: "side", notes: input.notes, tables: sideTables, map: { width: mapWidth, height: body - noteRoom(mapWidth) }, pages: 1 });
+  } else if (!input.separate && fullHeight + geo.gap + noteRoom(geo.contentWidth) <= body * (landscape ? 0.36 : 0.48)) {
+    sections.push({ ...base, id: "karte", layout: "stack", notes: input.notes, tables: fullTables, map: { width: geo.contentWidth, height: body - fullHeight - geo.gap - noteRoom(geo.contentWidth) }, pages: 1 });
+  } else {
+    sections.push({ ...base, id: "karte", layout: "stack", notes: input.notes, map: { width: geo.contentWidth, height: body - noteRoom(geo.contentWidth) }, pages: 1 });
+    const continued = geo.bodyBottom - (geo.ruleY + 4.5 * geo.scale);
+    sections.push({ ...base, id: "tabellen", kicker: "Zur Karte", heading: `${input.title} – Tabellen`, lead: undefined, layout: "stack", notes: [], tables: pageTables, pages: Math.max(1, Math.ceil(pageHeight / continued)) });
+  }
+  return {
+    title: input.title, subtitle: lead ?? "", coverLines: [],
+    footer: `Kita-Bedarfsplan Mainz · ${input.title}`,
+    geometry: geo, sections,
+    pages: sections.reduce((sum, section) => sum + section.pages, 0),
+    facilities: [],
   };
 }

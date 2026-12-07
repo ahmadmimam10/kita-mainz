@@ -4,7 +4,7 @@
 .report-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 32px; align-items: end; padding: clamp(16px, 1.8vw, 24px); }
 .report-intro h2 { font-family: var(--font-serif); font-size: 1.3rem; letter-spacing: -0.01em; }
 .report-intro p { color: var(--muted); font-size: 0.86rem; margin-top: 5px; max-width: 70ch; }
-.report-intro .report-summary { margin-top: 10px; padding-left: 10px; border-left: 3px solid var(--red); color: var(--ink); font-weight: 500; }
+.report-intro .report-summary { margin-top: 10px; color: var(--ink); font-weight: 500; }
 .report-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .report-actions .btn small { font-size: 0.7rem; font-weight: 400; opacity: 0.7; }
 
@@ -18,6 +18,8 @@
 .report-settings legend + * { clear: both; }
 .report-field { display: grid; gap: 6px; min-width: 0; }
 .report-field > span { font-size: 0.78rem; font-weight: 500; color: var(--ink-2); }
+.report-field > span em { font-style: normal; font-weight: 400; color: var(--muted); margin-left: 6px; }
+.report-field > small { font-size: 0.74rem; color: var(--muted); }
 .report-field[data-disabled] { opacity: 0.5; }
 
 .report-chips { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -42,6 +44,8 @@
 .report-preview p { color: var(--muted); font-size: 0.76rem; line-height: 1.45; }
 .report-sheet { aspect-ratio: 297 / 210; display: grid; grid-template-rows: auto auto auto auto minmax(0, 1fr); gap: 4px; padding: 7% 6% 8%; background: #fff; border: 1px solid var(--rule); box-shadow: 0 6px 18px rgb(21 24 27 / 0.1); transition: box-shadow 0.2s; }
 .report-sheet[data-paper="a3"] { box-shadow: 0 8px 24px rgb(21 24 27 / 0.14); }
+.report-sheet[data-orientation="portrait"] { aspect-ratio: 210 / 297; max-width: 190px; padding: 9% 8% 10%; }
+.report-sheet[data-orientation="portrait"][data-layout="stack"] .report-sheet-body { grid-template-rows: 1.2fr 1fr; }
 .report-sheet > b { font-family: var(--font-serif); font-size: 0.74rem; line-height: 1.1; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .report-sheet i { display: block; }
 .report-sheet-kicker { width: 22%; height: 3px; background: var(--red); }

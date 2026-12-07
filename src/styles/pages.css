@@ -4,17 +4,19 @@
 .sparkline { display: inline-block; vertical-align: middle; }
 
 .year-table tbody tr { cursor: pointer; }
-.year-table tbody tr[aria-selected="true"] { background: var(--paper); box-shadow: inset 3px 0 0 var(--red); }
+.year-table tbody tr[aria-selected="true"] { background: var(--paper); }
 .year-table tbody tr[aria-selected="true"] th { color: var(--red); }
 
 /* Stadtteil-Verweise als Liste mit Linien */
 .district-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 28px; border-top: 1px solid var(--ink); }
-.district-grid a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--rule); transition: padding 0.3s var(--ease), border-color 0.2s; }
-.district-grid a span { display: grid; line-height: 1.25; min-width: 0; }
-.district-grid a strong { font-weight: 600; transition: color 0.2s; }
+.district-grid a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 2px; border-bottom: 1px solid var(--rule); }
+.district-grid a span { display: grid; line-height: 1.25; min-width: 0; margin-right: auto; }
+.district-grid a img, .district-sign { flex: none; width: 40px; height: 40px; }
+.district-name { display: inline-flex; align-items: center; gap: 10px; }
+.district-name .district-sign { width: 30px; height: 30px; }
+.district-grid a strong { min-width: 0; font-weight: 600; overflow-wrap: anywhere; transition: color 0.2s; }
 .district-grid a small { color: var(--muted); font-size: 0.76rem; }
-.district-grid a b { font-weight: 600; font-size: 0.92rem; }
-.district-grid a:hover { padding-left: 8px; border-color: var(--ink); }
+.district-grid a b { flex: none; font-weight: 600; font-size: 0.92rem; white-space: nowrap; }
 .district-grid a:hover strong { color: var(--red); }
 
 /* Lagekarte im Seitenkopf der Stadtteile */

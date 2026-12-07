@@ -29,7 +29,7 @@
 .facility-side button small { color: var(--muted); font-size: 0.76rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .facility-side button b { font-weight: 600; font-size: 0.88rem; flex: none; }
 .facility-side button:hover, .facility-side button[data-hover="true"] { background: var(--paper); }
-.facility-side button[aria-current="true"] { background: var(--paper); box-shadow: inset 3px 0 0 var(--red); }
+.facility-side button[aria-current="true"] { background: var(--paper); }
 .facility-side button[aria-current="true"] strong { color: var(--red); }
 
 @media (max-width: 960px) {

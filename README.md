@@ -75,7 +75,8 @@ Welche Seiten den Dienst verwenden dürfen, steht in `worker/wrangler.toml` (`AL
 - Kindertagesstättenbedarfsplan 2026 der Landeshauptstadt Mainz (Kapazitätsstand 31.12.2025,
   Maßnahmenstand 01.04.2026)
 - Kartenoptiken (in jeder Karte wählbar): OpenStreetMap-Mitwirkende (Hell, Farbig), basemap.de und
-  TopPlusOpen des BKG (Amtlich, Schlicht), Luftbilder des Landes Rheinland-Pfalz (LVermGeoRP)
+  TopPlusOpen des BKG (Amtlich, Schlicht), Luftbilder des Landes Rheinland-Pfalz (LVermGeoRP) und – für
+  die rechte Rheinseite – der Hessischen Verwaltung für Bodenmanagement und Geoinformation
 - Geokodierung, Routen und Erreichbarkeitsflächen: Geoapify
 - Stadtteilgrenzen: OpenStreetMap-Mitwirkende; Sozialräume: Zusammenfassung der Stadtteile
 - Grundschulbezirke: `public/data/grundschulbezirke.geojson`, 22 Flächen. Quelle der Grenzen ist die
@@ -88,11 +89,35 @@ Welche Seiten den Dienst verwenden dürfen, steht in `worker/wrangler.toml` (`AL
   Schulamts. Stellen, an denen der Text ausgelegt werden musste, stehen in der Datei unter `hinweise`.
   Ändert die Stadt die Bezirke, werden die Straßenfolgen im Skript angepasst und die Datei neu erzeugt.
 
+## Zeichnungen
+
+Die Zeichnungen unter `public/images/` (Startseite, „Mainz gesamt“, Maßnahmen, Simulator und je ein
+Zeichen für die 15 Stadtteile in `public/images/stadtteile/`) sind KI-erzeugt: Recraft V4.1 Text to
+Vector über fal.ai, danach zugeschnitten, ohne Papiergrund gespeichert und auf die Farben der Seite umgefärbt. Es sind
+Vektorgrafiken (SVG) ohne Text; sie stehen nur auf den Seiten, nicht in Karten und Exporten. Das Foto
+in der Fußzeile (`public/images/ahmed-imam.jpg`) ist kein KI-Bild.
+
 ## Karten und Exporte
 
 Jede Karte hat rechts ein Ebenen-Fenster (Stadtteilgrenzen, Sozialräume, Grundschulbezirke, Grundschulen,
-weiterführende Schulen, Kitas, Kartenoptik) und einen Export: Bild (PNG), Word-Dokument mit Karte und
-bearbeitbaren Tabellen sowie GeoJSON mit den gezeigten Flächen und Punkten. Die Bausteine dafür stehen in
-`src/lib/export-tools.ts`.
+weiterführende Schulen, Kitas, Kita-Namen, Kartenoptik). Alle Grenzen sind reine Linien in eigener Farbe.
+Was auf der Karte ein- oder ausgeschaltet ist, gilt auch für den Export.
+
+**Karte exportieren** (Knopf an jeder Karte, `src/components/maps/map-export.tsx`):
+
+- Format: PDF, Word, Bild (PNG) oder GeoJSON; Papier A4/A3, Hoch- oder Querformat, Titel und Untertitel
+- Ausschnitt: auf den Inhalt zugeschnitten oder wie auf dem Bildschirm
+- Beschriftung: Namen, nur Nummern oder keine; Tabelle bei der Karte, auf eigener Seite oder ohne
+- In Word sind die Namensschilder verschiebbare Textfelder mit Führungslinie, die Tabellen echte Tabellen.
+- Liegen mehr als 45 Punkte im Ausschnitt oder stehen sie zu dicht, zeigt die Karte Nummern statt Namen;
+  die Nummer ist die Zeile der Tabelle. Ein Hinweis unter der Karte sagt das jeweils dazu.
+
+**Bericht erstellen** (Seite „Einrichtungen“, `src/components/export/`): gegliedert nach Stadtteil,
+Sozialraum, Grundschulbezirk oder Träger, für einzelne oder alle Gebiete, je Gebiet ein Abschnitt oder
+alle zusammen auf einer Karte – mit Deckblatt, Übersicht, Kennzahlen, Karte und Tabelle, als PDF oder Word.
+
+PDF und Word entstehen aus demselben Seitenplan (`report-model.ts`); gezeichnet wird in
+`map-paint.ts` (Punkte, Schilder, Legende), `sheet-run.ts` (Kartenexport), `report-maps.ts`
+(Berichtskarten), `report-pdf.ts` und `src/lib/export-tools.ts` (Word).
 
 Die Seite ist ein inoffizielles Auswertungswerkzeug und ersetzt nicht den beschlossenen Bedarfsplan.

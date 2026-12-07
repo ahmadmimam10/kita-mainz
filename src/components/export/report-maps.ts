@@ -3,32 +3,31 @@
  * (über `captureMap`), Punkte, Nummern, Namensschilder, Gebietsnamen und Legende werden danach
  * direkt auf die Zeichenfläche gesetzt – so bleiben sie in jeder Größe scharf und gleichmäßig.
  */
-import type * as Leaflet from "leaflet";
 import { OPERATOR_COLOURS } from "@/components/maps/facility-map";
 import { BASEMAPS } from "@/components/maps/map-frame";
-import { type Boundaries, type CatchmentCollection, loadCatchmentAreas, loadDistrictBoundaries, loadSocialRoomBoundaries } from "@/lib/boundaries";
+import { type Boundaries, CATCHMENT_LINE, CATCHMENT_LINE_ON_DARK, type CatchmentCollection, loadCatchmentAreas, loadDistrictBoundaries, loadSocialRoomBoundaries } from "@/lib/boundaries";
 import { addressFor, dashboard, type Facility, facilityKey } from "@/lib/data";
 import { captureMap, type ExportImage, waitForTiles } from "@/lib/export-tools";
 import { catchmentColor, catchmentFor, groupSchools, primarySchools, schoolById, schoolLabel, secondarySchools } from "@/lib/schools";
+import {
+  type Box, dot, drawCredit, drawLegend, font, haloText, INK, layoutNameLabels, type LegendItem, type NameMarker, NEIGHBOUR, numberedDot, overlap, spreadPoints,
+  paintNameLabels, type Painter, type Point, schoolSign, toImageLabels, VIOLET,
+} from "./map-paint";
 import type { ReportOptions, ReportPlan, SectionPlan } from "./report-model";
 
-const INK = "#15181b";
-const VIOLET = "#5b4a9c";
-const NEIGHBOUR = "#7d8288";
 /** Bildpunkte je Millimeter auf der Bühne (A4) und Vergrößerung beim Abgreifen: zusammen rund 180 dpi (A3: 155 dpi). */
-const STAGE_PX_PER_MM = 5;
-const CAPTURE_SCALE = 1.4;
-const JPEG_QUALITY = 0.8;
+export const STAGE_PX_PER_MM = 5;
+export const CAPTURE_SCALE = 1.8;
+const JPEG_QUALITY = 0.82;
 const LABEL_LIMIT = 42;
 
 const operatorColour = new Map(OPERATOR_COLOURS.map((item) => [item.operator, item.colour]));
 
-type Point = { x: number; y: number };
-type Box = { left: number; top: number; right: number; bottom: number };
 type Ring = number[][];
 
 export type MapRenderer = {
-  render: (section: SectionPlan) => Promise<ExportImage>;
+  /** `editable`: Namensschilder nicht ins Bild malen, sondern als `labels` mitgeben (für Word-Textfelder) */
+  render: (section: SectionPlan, editable?: boolean) => Promise<ExportImage>;
   dispose: () => void;
   source: string;
 };
@@ -98,237 +97,6 @@ function labelPoint(geometry: GeoJSON.Geometry): [number, number] | null {
   return best;
 }
 
-function overlap(first: Box, second: Box, padding = 3) {
-  const width = Math.max(0, Math.min(first.right + padding, second.right) - Math.max(first.left - padding, second.left));
-  const height = Math.max(0, Math.min(first.bottom + padding, second.bottom) - Math.max(first.top - padding, second.top));
-  return width * height;
-}
-
-// ---------------------------------------------------------------- Zeichnen
-
-type Painter = {
-  context: CanvasRenderingContext2D;
-  /** Bühnen-Bildpunkte → Bildpunkte der Zeichenfläche */
-  k: number;
-  family: string;
-  width: number;
-  height: number;
-};
-
-function font(painter: Painter, size: number, weight = 500) {
-  painter.context.font = `${weight} ${size * painter.k}px ${painter.family}`;
-}
-
-function haloText(painter: Painter, text: string, point: Point, size: number, colour: string, weight = 600) {
-  const { context, k } = painter;
-  font(painter, size, weight);
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.lineJoin = "round";
-  context.strokeStyle = "rgba(255,255,255,0.92)";
-  context.lineWidth = 4 * k;
-  context.strokeText(text, point.x * k, point.y * k);
-  context.fillStyle = colour;
-  context.fillText(text, point.x * k, point.y * k);
-}
-
-function dot(painter: Painter, point: Point, radius: number, colour: string, options: { alpha?: number; stroke?: number; shadow?: boolean } = {}) {
-  const { context, k } = painter;
-  context.save();
-  context.globalAlpha = options.alpha ?? 1;
-  if (options.shadow) { context.shadowColor = "rgba(21,24,27,0.35)"; context.shadowBlur = 4 * k; context.shadowOffsetY = 1 * k; }
-  context.beginPath();
-  context.arc(point.x * k, point.y * k, radius * k, 0, Math.PI * 2);
-  context.fillStyle = colour;
-  context.fill();
-  context.shadowColor = "transparent";
-  context.lineWidth = (options.stroke ?? 2) * k;
-  context.strokeStyle = "#ffffff";
-  context.stroke();
-  context.restore();
-}
-
-function schoolSign(painter: Painter, point: Point, letter: string, primary: boolean, size = 19) {
-  const { context, k } = painter;
-  const half = (size / 2) * k;
-  context.save();
-  context.shadowColor = "rgba(21,24,27,0.3)";
-  context.shadowBlur = 3 * k;
-  context.fillStyle = primary ? INK : "#ffffff";
-  context.fillRect(point.x * k - half, point.y * k - half, half * 2, half * 2);
-  context.shadowColor = "transparent";
-  context.lineWidth = 1.5 * k;
-  context.strokeStyle = primary ? "#ffffff" : INK;
-  context.strokeRect(point.x * k - half, point.y * k - half, half * 2, half * 2);
-  font(painter, size * 0.6, 700);
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.fillStyle = primary ? "#ffffff" : INK;
-  context.fillText(letter, point.x * k, point.y * k + 0.5 * k);
-  context.restore();
-}
-
-function wrapName(painter: Painter, name: string, maxWidth: number) {
-  const { context, k } = painter;
-  if (context.measureText(name).width / k <= maxWidth) return [name];
-  const words = name.split(/(?<=[\s\-/])/u);
-  const lines: string[] = [];
-  let line = "";
-  for (const word of words) {
-    if (line && context.measureText(line + word).width / k > maxWidth) { lines.push(line.trimEnd()); line = word; } else line += word;
-  }
-  if (line) lines.push(line.trimEnd());
-  if (lines.length > 2) {
-    let last = lines.slice(1).join(" ");
-    while (last.length > 4 && context.measureText(`${last}…`).width / k > maxWidth) last = last.slice(0, -1);
-    return [lines[0], `${last.trimEnd()}…`];
-  }
-  return lines;
-}
-
-type Marker = { facility: Facility; point: Point; colour: string; number: number };
-
-/** Namensschilder so setzen, dass sie weder einander noch die Punkte verdecken; dünne Linien führen zum Punkt. */
-function drawNameLabels(painter: Painter, markers: Marker[], radius: number, obstacles: Box[]) {
-  const { context, k, width, height } = painter;
-  const size = 12.5;
-  const lineHeight = 15;
-  font(painter, size, 500);
-  const entries = markers.map((marker) => {
-    const lines = wrapName(painter, marker.facility.name, 178);
-    const textWidth = Math.max(...lines.map((line) => context.measureText(line).width / k));
-    return {
-      marker, lines,
-      width: textWidth + 14,
-      height: lines.length * lineHeight + 8,
-      crowd: markers.filter((other) => Math.hypot(other.point.x - marker.point.x, other.point.y - marker.point.y) < 90).length,
-    };
-  }).sort((first, second) => second.crowd - first.crowd);
-
-  const markerBoxes = markers.map(({ point }) => ({ left: point.x - radius - 1, top: point.y - radius - 1, right: point.x + radius + 1, bottom: point.y + radius + 1 }));
-  const placed: Box[] = obstacles.slice();
-  const angles = [0, Math.PI, -Math.PI / 2, Math.PI / 2, -Math.PI / 4, Math.PI / 4, (-3 * Math.PI) / 4, (3 * Math.PI) / 4, -Math.PI / 8, Math.PI / 8, (7 * Math.PI) / 8, (-7 * Math.PI) / 8];
-  const results: { entry: (typeof entries)[number]; box: Box }[] = [];
-
-  for (const entry of entries) {
-    const { point } = entry.marker;
-    let best: { box: Box; score: number } | null = null;
-    search: for (const distance of [radius + 5, radius + 16, radius + 30, radius + 48, radius + 70, radius + 96, radius + 126, radius + 160, radius + 200]) {
-      for (const angle of angles) {
-        const horizontal = Math.cos(angle);
-        const vertical = Math.sin(angle);
-        const left = point.x + horizontal * distance - (horizontal < -0.25 ? entry.width : horizontal > 0.25 ? 0 : entry.width / 2);
-        const top = point.y + vertical * distance - (vertical < -0.25 ? entry.height : vertical > 0.25 ? 0 : entry.height / 2);
-        const box = { left, top, right: left + entry.width, bottom: top + entry.height };
-        const outside = Math.max(0, 6 - box.left) + Math.max(0, box.right - width + 6) + Math.max(0, 6 - box.top) + Math.max(0, box.bottom - height + 6);
-        const score = outside * 10_000
-          + placed.reduce((sum, other) => sum + overlap(box, other), 0) * 120
-          + markerBoxes.reduce((sum, other) => sum + overlap(box, other, 1), 0) * 40
-          + distance;
-        if (!best || score < best.score) best = { box, score };
-        if (score === distance) break search;
-      }
-    }
-    if (!best) continue;
-    placed.push(best.box);
-    results.push({ entry, box: best.box });
-  }
-
-  // erst alle Linien, dann die Schilder – so liegt keine Linie über einem Namen
-  context.save();
-  context.lineCap = "round";
-  for (const { entry, box } of results) {
-    const { point } = entry.marker;
-    const targetX = Math.max(box.left, Math.min(point.x, box.right));
-    const targetY = Math.max(box.top, Math.min(point.y, box.bottom));
-    const length = Math.hypot(targetX - point.x, targetY - point.y);
-    if (length <= radius + 2) continue;
-    const startX = point.x + ((targetX - point.x) / length) * radius;
-    const startY = point.y + ((targetY - point.y) / length) * radius;
-    context.beginPath();
-    context.moveTo(startX * k, startY * k);
-    context.lineTo(targetX * k, targetY * k);
-    context.strokeStyle = "rgba(255,255,255,0.9)";
-    context.lineWidth = 3 * k;
-    context.stroke();
-    context.strokeStyle = "rgba(21,24,27,0.62)";
-    context.lineWidth = 1.1 * k;
-    context.stroke();
-  }
-  for (const { entry, box } of results) {
-    context.fillStyle = "rgba(255,255,255,0.96)";
-    context.fillRect(box.left * k, box.top * k, entry.width * k, entry.height * k);
-    context.strokeStyle = "rgba(21,24,27,0.28)";
-    context.lineWidth = 1 * k;
-    context.strokeRect(box.left * k, box.top * k, entry.width * k, entry.height * k);
-    context.fillStyle = entry.marker.colour;
-    context.fillRect(box.left * k, box.top * k, 3 * k, entry.height * k);
-    font(painter, size, 500);
-    context.textAlign = "left";
-    context.textBaseline = "middle";
-    context.fillStyle = INK;
-    entry.lines.forEach((line, index) => context.fillText(line, (box.left + 9) * k, (box.top + 4 + lineHeight * (index + 0.5)) * k + 0.5 * k));
-  }
-  context.restore();
-}
-
-type LegendItem = { kind: "dot" | "pale" | "primary" | "secondary" | "number" | "text" | "line"; colour?: string; label: string };
-
-/** Legende unten links; gibt die belegte Fläche zurück, damit Namensschilder ihr ausweichen. */
-function drawLegend(painter: Painter, items: LegendItem[], measureOnly = false): Box | null {
-  if (!items.length) return null;
-  const { context, k, height } = painter;
-  const size = 12;
-  font(painter, size, 500);
-  const widths = items.map((item) => (item.kind === "text" ? 0 : 20) + context.measureText(item.label).width / k);
-  const gap = 16;
-  const total = widths.reduce((sum, value) => sum + value, 0) + gap * (items.length - 1) + 22;
-  const boxHeight = 28;
-  const box = { left: 10, top: height - boxHeight - 10, right: 10 + total, bottom: height - 10 };
-  if (measureOnly) return box;
-  context.save();
-  context.shadowColor = "rgba(21,24,27,0.18)";
-  context.shadowBlur = 6 * k;
-  context.fillStyle = "#ffffff";
-  context.fillRect(box.left * k, box.top * k, total * k, boxHeight * k);
-  context.shadowColor = "transparent";
-  context.strokeStyle = INK;
-  context.lineWidth = 1 * k;
-  context.strokeRect(box.left * k, box.top * k, total * k, boxHeight * k);
-  let x = box.left + 11;
-  const y = box.top + boxHeight / 2;
-  items.forEach((item, index) => {
-    if (item.kind === "dot") dot(painter, { x: x + 6, y }, 5.5, item.colour ?? INK, { stroke: 1.5 });
-    if (item.kind === "pale") dot(painter, { x: x + 6, y }, 4.5, NEIGHBOUR, { stroke: 1.2, alpha: 0.85 });
-    if (item.kind === "primary") schoolSign(painter, { x: x + 6, y }, "G", true, 13);
-    if (item.kind === "secondary") schoolSign(painter, { x: x + 6, y }, "S", false, 13);
-    if (item.kind === "line") {
-      context.strokeStyle = item.colour ?? INK;
-      context.lineWidth = 2.6 * k;
-      context.beginPath();
-      context.moveTo(x * k, y * k);
-      context.lineTo((x + 13) * k, y * k);
-      context.stroke();
-    }
-    if (item.kind === "number") {
-      dot(painter, { x: x + 6, y }, 6.5, INK, { stroke: 1.5 });
-      font(painter, 8, 700);
-      context.textAlign = "center";
-      context.textBaseline = "middle";
-      context.fillStyle = "#ffffff";
-      context.fillText("1", (x + 6) * k, y * k + 0.5 * k);
-    }
-    font(painter, size, 500);
-    context.textAlign = "left";
-    context.textBaseline = "middle";
-    context.fillStyle = INK;
-    context.fillText(item.label, (x + (item.kind === "text" ? 0 : 20)) * k, y * k + 0.5 * k);
-    x += widths[index] + gap;
-  });
-  context.restore();
-  return box;
-}
-
 // ---------------------------------------------------------------- Bühne
 
 export async function createMapRenderer(options: ReportOptions, plan: ReportPlan, data: MapData): Promise<MapRenderer> {
@@ -350,11 +118,10 @@ export async function createMapRenderer(options: ReportOptions, plan: ReportPlan
   stage.style.height = "800px";
 
   const map = L.map(mapElement, {
-    attributionControl: true, fadeAnimation: false, markerZoomAnimation: false, scrollWheelZoom: false,
+    attributionControl: false, fadeAnimation: false, markerZoomAnimation: false, scrollWheelZoom: false,
     zoomAnimation: false, zoomControl: false, zoomSnap: 0.25, maxZoom: 19,
   }).setView([49.9929, 8.2473], 12);
-  map.attributionControl.setPrefix(false);
-  const tiles = basemap.create(L).addTo(map);
+  const tiles = [basemap.create(L)].flat().map((layer) => layer.addTo(map));
   const overlays = L.layerGroup().addTo(map);
   const allMapped = dashboard.facilities.flatMap((facility) => {
     const address = addressFor(facility);
@@ -367,7 +134,7 @@ export async function createMapRenderer(options: ReportOptions, plan: ReportPlan
     ? catchmentColor(catchmentFor(facility)?.schoolCatchment ?? "")
     : operatorColour.get(facility.operator) ?? INK);
 
-  async function render(section: SectionPlan): Promise<ExportImage> {
+  async function render(section: SectionPlan, editable = false): Promise<ExportImage> {
     const slot = section.map;
     if (!slot) throw new Error("Für diesen Abschnitt ist keine Karte vorgesehen.");
     let density = pxPerMm;
@@ -379,10 +146,13 @@ export async function createMapRenderer(options: ReportOptions, plan: ReportPlan
     map.invalidateSize(false);
     overlays.clearLayers();
 
-    const focus = L.latLngBounds([]);
+    let focus = L.latLngBounds([]);
     const group = section.group;
     const areaLabels: { text: string; lngLat: [number, number]; colour: string; size: number; weight: number }[] = [];
-    const skipLabel = (layer: string, key: string) => group?.boundary?.layer === layer && group.boundary.key === key;
+const highlighted = group?.boundaries ?? (group?.boundary ? [group.boundary] : []);
+    // Der Name des eigenen Gebiets steht schon in der Überschrift – bei mehreren hervorgehobenen Gebieten bleibt er stehen.
+    const skipLabel = (layer: string, key: string) => highlighted.length === 1 && highlighted[0].layer === layer && highlighted[0].key === key;
+    const catchmentLine = dark ? CATCHMENT_LINE_ON_DARK : CATCHMENT_LINE;
     const addLabel = (feature: GeoJSON.Feature, text: string, colour: string, size: number) => {
       const point = labelPoint(feature.geometry);
       if (!point || !text) return;
@@ -398,17 +168,11 @@ export async function createMapRenderer(options: ReportOptions, plan: ReportPlan
     if (showCatchments && data.catchments) {
       L.geoJSON(data.catchments, {
         interactive: false,
-        style: (feature) => {
-          const name = String(feature?.properties?.name ?? "");
-          const colour = catchmentColor(name);
-          const current = skipLabel("catchment", name);
-          const quiet = section.kind === "group" && options.grouping === "catchment" && !current;
-          return { color: colour, weight: current ? 4.5 : quiet ? 1.6 : 2.6, opacity: quiet ? 0.7 : 0.95, fillColor: colour, fillOpacity: current ? 0.14 : quiet ? 0.03 : 0.09, lineJoin: "round" };
-        },
+        style: { color: catchmentLine, weight: 2.3, opacity: 0.95, fillOpacity: 0, lineJoin: "round" },
       }).addTo(overlays);
       for (const feature of data.catchments.features) {
         const name = String(feature.properties?.name ?? "");
-        if (!skipLabel("catchment", name)) addLabel(feature, schoolLabel(name), catchmentColor(name), 12.5);
+        if (!skipLabel("catchment", name)) addLabel(feature, schoolLabel(name), dark ? INK : "#17603c", 12.5);
       }
     }
     if (showDistricts) {
@@ -424,7 +188,7 @@ export async function createMapRenderer(options: ReportOptions, plan: ReportPlan
     if (showRooms && data.rooms) {
       L.geoJSON(data.rooms, {
         interactive: false,
-        style: { color: VIOLET, weight: 3.4, opacity: 0.9, fillColor: VIOLET, fillOpacity: 0.04, lineJoin: "round" },
+        style: { color: VIOLET, weight: 3, opacity: 0.9, fillOpacity: 0, lineJoin: "round" },
       }).addTo(overlays);
       if (!showDistricts && !showCatchments) for (const feature of data.rooms.features) {
         if (!skipLabel("room", String(feature.properties?.id ?? ""))) addLabel(feature, String(feature.properties?.short ?? ""), "#4a3b85", 14);
@@ -432,18 +196,14 @@ export async function createMapRenderer(options: ReportOptions, plan: ReportPlan
     }
 
     // ---- Gebiet des Abschnitts hervorheben
-    let highlight: GeoJSON.Feature | undefined;
-    if (group?.boundary?.layer === "district") highlight = featureBy(data.districts, "name", group.boundary.key);
-    if (group?.boundary?.layer === "room") highlight = featureBy(data.rooms, "id", group.boundary.key);
-    if (group?.boundary?.layer === "catchment") highlight = featureBy(data.catchments, "name", group.boundary.key);
-    if (highlight) {
-      const colour = group?.boundary?.layer === "room" ? VIOLET : group?.boundary?.layer === "catchment" ? catchmentColor(group.boundary.key) : INK;
-      const casing = L.geoJSON(highlight, { interactive: false, style: { color: "#ffffff", weight: 8, opacity: 0.95, fillOpacity: 0, lineJoin: "round" } }).addTo(overlays);
-      if (group?.boundary?.layer !== "catchment") {
-        L.geoJSON(highlight, { interactive: false, style: { color: colour, weight: 3.6, opacity: 1, fillColor: colour, fillOpacity: 0.06, lineJoin: "round" } }).addTo(overlays);
-      } else {
-        L.geoJSON(highlight, { interactive: false, style: { color: colour, weight: 4.2, opacity: 1, fillOpacity: 0, lineJoin: "round" } }).addTo(overlays);
-      }
+    for (const boundary of highlighted) {
+      const feature = boundary.layer === "district" ? featureBy(data.districts, "name", boundary.key)
+        : boundary.layer === "room" ? featureBy(data.rooms, "id", boundary.key)
+        : featureBy(data.catchments, "name", boundary.key);
+      if (!feature) continue;
+      const colour = boundary.layer === "room" ? VIOLET : boundary.layer === "catchment" ? catchmentLine : dark ? "#ffffff" : INK;
+      const casing = L.geoJSON(feature, { interactive: false, style: { color: dark ? "#15181b" : "#ffffff", weight: 8, opacity: 0.9, fillOpacity: 0, lineJoin: "round" } }).addTo(overlays);
+      L.geoJSON(feature, { interactive: false, style: { color: colour, weight: 4, opacity: 1, fillOpacity: 0, lineJoin: "round" } }).addTo(overlays);
       focus.extend(casing.getBounds());
     }
     if (section.kind === "overview") {
@@ -459,11 +219,27 @@ export async function createMapRenderer(options: ReportOptions, plan: ReportPlan
       const address = addressFor(facility);
       return address ? [{ facility, address, number: index + 1 }] : [];
     });
-    mapped.forEach(({ address }) => focus.extend([address.lat, address.lng]));
     const school = group?.schoolId != null ? schoolById.get(group.schoolId) : undefined;
-    if (school) focus.extend([school.lat, school.lng]);
+    // Ein Gebiet, das viel größer ist als die Fläche mit den Kitas (Hafen, Felder, Wald), wird auf deren Umgebung
+    // zugeschnitten – sonst drängen sich Punkte und Namen in einer Ecke der Karte.
+    const kitaBounds = L.latLngBounds([]);
+    mapped.forEach(({ address }) => kitaBounds.extend([address.lat, address.lng]));
+    if (school) kitaBounds.extend([school.lat, school.lng]);
+    if (section.kind === "group" && kitaBounds.isValid() && focus.isValid()) {
+      const centre = kitaBounds.getCenter();
+      const halfLat = Math.max((kitaBounds.getNorth() - kitaBounds.getSouth()) / 2, 0.0035) * 1.7;
+      const halfLng = Math.max((kitaBounds.getEast() - kitaBounds.getWest()) / 2, 0.0055) * 1.7;
+      const south = Math.max(focus.getSouth(), centre.lat - halfLat);
+      const north = Math.min(focus.getNorth(), centre.lat + halfLat);
+      const west = Math.max(focus.getWest(), centre.lng - halfLng);
+      const east = Math.min(focus.getEast(), centre.lng + halfLng);
+      if (south < north && west < east) {
+        focus = L.latLngBounds([south, west], [north, east]);
+      }
+    }
+    if (kitaBounds.isValid()) focus.extend(kitaBounds);
 
-    const withNames = options.names && section.kind === "group" && mapped.length <= LABEL_LIMIT;
+    const withNames = options.labels === "names" && section.kind === "group" && mapped.length <= LABEL_LIMIT;
     if (focus.isValid()) {
       const padding: [number, number] = withNames ? [Math.min(150, width * 0.14), Math.min(70, height * 0.1)] : [34, 34];
       // Ein einzelner Punkt ohne Gebiet braucht Umgebung, sonst zeigt die Karte nur einen Waldweg.
@@ -472,7 +248,7 @@ export async function createMapRenderer(options: ReportOptions, plan: ReportPlan
     } else {
       map.setView([49.9929, 8.2473], 12, { animate: false });
     }
-    await waitForTiles(map, options.basemap === "luftbild" ? 14_000 : 8000);
+    await waitForTiles(map, options.basemap === "luftbild" ? 20_000 : 8000);
     const captured = await captureMap(map, stage, CAPTURE_SCALE);
 
     // ---- Punkte, Namen und Legende auf die Zeichenfläche
@@ -488,21 +264,6 @@ export async function createMapRenderer(options: ReportOptions, plan: ReportPlan
     const toPoint = (lat: number, lng: number): Point => { const point = map.latLngToContainerPoint([lat, lng]); return { x: point.x, y: point.y }; };
     const visible = (point: Point, margin = 0) => point.x >= -margin && point.y >= -margin && point.x <= width + margin && point.y <= height + margin;
 
-    // Gebietsnamen: große Flächen zuerst; was einen schon gesetzten Namen berühren würde, entfällt
-    const areaBoxes: Box[] = [];
-    const areaTexts: { text: string; point: Point; size: number; colour: string }[] = [];
-    for (const label of areaLabels.slice().sort((first, second) => second.weight - first.weight)) {
-      const point = toPoint(label.lngLat[1], label.lngLat[0]);
-      if (!visible(point, -24)) continue;
-      font(painter, label.size, 600);
-      const half = context.measureText(label.text).width / painter.k / 2 + 3;
-      const box = { left: point.x - half, right: point.x + half, top: point.y - label.size * 0.75, bottom: point.y + label.size * 0.75 };
-      if (box.left < 4 || box.right > width - 4 || areaBoxes.some((other) => overlap(box, other, 4) > 0)) continue;
-      areaBoxes.push(box);
-      areaTexts.push({ text: label.text, point, size: label.size, colour: label.colour });
-    }
-    const drawAreaTexts = () => areaTexts.forEach((item) => haloText(painter, item.text, item.point, item.size, item.colour));
-
     const inSection = new Set(section.facilities.map((facility) => facilityKey(facility)));
     const showNeighbours = options.neighbours && section.kind === "group" && options.grouping !== "none";
     if (showNeighbours) {
@@ -514,18 +275,57 @@ export async function createMapRenderer(options: ReportOptions, plan: ReportPlan
     }
 
     const schoolsOn = { primary: options.layers.includes("primarySchools"), secondary: options.layers.includes("secondarySchools") };
+    // Schulzeichen bleiben frei: kein Namensschild legt sich darüber
+    const schoolBoxes: Box[] = [];
+    const drawSchool = (point: Point, letter: string, primary: boolean) => {
+      schoolSign(painter, point, letter, primary);
+      schoolBoxes.push({ left: point.x - 11, top: point.y - 11, right: point.x + 11, bottom: point.y + 11 });
+    };
     if (schoolsOn.secondary) for (const location of groupSchools(secondarySchools)) {
       const point = toPoint(location.lat, location.lng);
-      if (visible(point, 10)) schoolSign(painter, point, "S", false);
+      if (visible(point, 10)) drawSchool(point, "S", false);
     }
     if (schoolsOn.primary) for (const location of groupSchools(primarySchools)) {
       const point = toPoint(location.lat, location.lng);
-      if (visible(point, 10)) schoolSign(painter, point, "G", true);
-    } else if (school) schoolSign(painter, toPoint(school.lat, school.lng), "G", true);
+      if (visible(point, 10)) drawSchool(point, "G", true);
+    } else if (school) drawSchool(toPoint(school.lat, school.lng), "G", true);
 
     const numbered = section.numbered && section.kind === "group";
     const radius = numbered ? (mapped.length > 70 ? 9.5 : 11.5) : 6.5;
-    const markers: Marker[] = mapped.map(({ facility, address, number }) => ({ facility, number, colour: colourOf(facility), point: toPoint(address.lat, address.lng) }));
+const markers = mapped.map(({ facility, address, number }) => ({ id: facilityKey(facility), name: facility.name, number, colour: colourOf(facility), point: toPoint(address.lat, address.lng) }));
+    // nummerierte Punkte, die sich überdecken würden, rücken leicht auseinander
+    let moved = 0;
+    if (numbered) {
+      const spread = spreadPoints(markers.map((marker) => marker.point), radius);
+      markers.forEach((marker, index) => { marker.point = spread.points[index]; });
+      moved = spread.moved;
+    }
+    const credit = drawCredit(painter, `© ${basemap.source}`);
+
+    // Gebietsnamen: große Flächen zuerst. Ein Name weicht Punkten, Schulzeichen und schon gesetzten Namen
+    // nach oben oder unten aus; findet er keinen freien Platz, entfällt er (halb verdeckt wäre er unlesbar).
+    const areaBoxes: Box[] = [];
+    const areaTexts: { text: string; point: Point; size: number; colour: string }[] = [];
+    const taken: Box[] = [
+      ...schoolBoxes,
+      ...markers.filter((marker) => visible(marker.point, radius)).map(({ point }) => ({ left: point.x - radius, top: point.y - radius, right: point.x + radius, bottom: point.y + radius })),
+    ];
+    for (const label of areaLabels.slice().sort((first, second) => second.weight - first.weight)) {
+      const anchor = toPoint(label.lngLat[1], label.lngLat[0]);
+      if (!visible(anchor, -24)) continue;
+      font(painter, label.size, 600);
+      const half = context.measureText(label.text).width / painter.k / 2 + 3;
+      for (const shift of [0, -19, 19, -36, 36, -54, 54]) {
+        const point = { x: anchor.x, y: anchor.y + shift };
+        const box = { left: point.x - half, right: point.x + half, top: point.y - label.size * 0.75, bottom: point.y + label.size * 0.75 };
+        if (box.left < 4 || box.right > width - 4 || box.top < 4 || box.bottom > height - 4) continue;
+        if (areaBoxes.some((other) => overlap(box, other, 4) > 0) || taken.some((other) => overlap(box, other, 1) > 0)) continue;
+        areaBoxes.push(box);
+        areaTexts.push({ text: label.text, point, size: label.size, colour: label.colour });
+        break;
+      }
+    }
+    const drawAreaTexts = () => areaTexts.forEach((item) => haloText(painter, item.text, item.point, item.size, item.colour));
 
     const legend: LegendItem[] = [];
     if (options.colourBy === "operator") {
@@ -536,40 +336,45 @@ export async function createMapRenderer(options: ReportOptions, plan: ReportPlan
     if (showNeighbours) legend.push({ kind: "pale", label: "übrige Kitas" });
     if (schoolsOn.primary || school) legend.push({ kind: "primary", label: "Grundschule" });
     if (schoolsOn.secondary) legend.push({ kind: "secondary", label: "weiterführende Schule" });
-    if (showRooms) legend.push({ kind: "line", colour: VIOLET, label: "Sozialraum" });
-    while (legend.length > 2 && (drawLegend(painter, legend, true)?.right ?? 0) > width - 150) legend.pop();
-    const legendBox = drawLegend(painter, legend, true);
+    // auch die hervorgehobene Grenze des Abschnitts steht in der Legende
+    const marked = (layer: string) => highlighted.some((boundary) => boundary.layer === layer);
+    if (showRooms || marked("room")) legend.push({ kind: "line", colour: VIOLET, label: "Sozialraum" });
+    if (showCatchments || marked("catchment")) legend.push({ kind: "line", colour: catchmentLine, label: "Grundschulbezirk" });
+    if (showDistricts || marked("district")) legend.push({ kind: "line", colour: dark ? "#ffffff" : INK, label: "Stadtteil" });
+    const legendWidth = Math.max(260, width - 190);
+    let legendLift = 0;
+    let legendBox = drawLegend(painter, legend, true, legendWidth);
+    if (legendBox && legendBox.right + 8 > credit.left) { legendLift = credit.bottom - credit.top + 2; legendBox = drawLegend(painter, legend, true, legendWidth, legendLift); }
 
-    if (withNames) {
-      const attribution: Box = { left: width - 250, top: height - 22, right: width, bottom: height };
-      drawAreaTexts();
-      drawNameLabels(painter, markers, radius, [...(legendBox ? [legendBox] : []), attribution, ...areaBoxes]);
-    }
+    drawAreaTexts();
     // dicht liegende Punkte von Nord nach Süd zeichnen, damit die Nummern lesbar bleiben
     for (const marker of markers.slice().sort((first, second) => first.point.y - second.point.y)) {
-      dot(painter, marker.point, radius, marker.colour, { stroke: numbered ? 2.2 : 1.8, shadow: true });
-      if (numbered) {
-        font(painter, marker.number > 99 ? radius * 0.78 : radius * 0.98, 700);
-        context.textAlign = "center";
-        context.textBaseline = "middle";
-        context.fillStyle = "#ffffff";
-        context.fillText(String(marker.number), marker.point.x * painter.k, marker.point.y * painter.k + 0.6 * painter.k);
-      }
+      numberedDot(painter, marker.point, radius, marker.colour, numbered ? marker.number : null);
     }
-    if (!withNames) drawAreaTexts();
-    drawLegend(painter, legend);
+    let labels: ExportImage["labels"];
+    let remark: string | undefined;
+    if (withNames) {
+      const names: NameMarker[] = markers.filter((marker) => visible(marker.point));
+      const layout = layoutNameLabels(painter, names, radius, [...(legendBox ? [legendBox] : []), credit, ...areaBoxes, ...schoolBoxes]);
+      if (layout.crowded) remark = "Für Namensschilder liegen die Punkte auf dieser Karte zu dicht – die Nummern führen zur Tabelle.";
+      else if (editable) labels = toImageLabels(painter, layout.labels);
+      else paintNameLabels(painter, layout.labels);
+      if (!layout.crowded && layout.dropped) remark = `${layout.dropped} ${layout.dropped === 1 ? "Name fand" : "Namen fanden"} auf der Karte keinen freien Platz – die Nummern führen zur Tabelle.`;
+    }
+    if (moved) remark = [remark, "Dicht beieinanderliegende Punkte sind leicht auseinandergerückt."].filter(Boolean).join(" ");
+    drawLegend(painter, legend, false, legendWidth, legendLift);
 
     const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob((result) => (result ? resolve(result) : reject(new Error("Das Kartenbild konnte nicht erzeugt werden."))), "image/jpeg", JPEG_QUALITY);
     });
-    return { blob, width: canvas.width, height: canvas.height, format: "jpg" };
+    return { blob, width: canvas.width, height: canvas.height, format: "jpg", labels, remark };
   }
 
   return {
     render,
     source: basemap.source,
     dispose: () => {
-      tiles.remove();
+      tiles.forEach((layer) => layer.remove());
       map.remove();
       stage.remove();
     },

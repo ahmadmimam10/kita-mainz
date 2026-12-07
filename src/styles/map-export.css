@@ -1,0 +1,61 @@
+/* Exportdialog der Karten und der Zustand der Karte, während sie für den Export aufbereitet wird */
+
+.mapexport-backdrop { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; padding: 16px; background: rgb(21 24 27 / 0.42); animation: fade 0.18s both; }
+.mapexport { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: min(860px, 100%); max-height: min(720px, calc(100vh - 32px)); background: #fff; border: 1px solid var(--ink); border-radius: var(--radius); box-shadow: var(--shadow-pop); outline: none; }
+.mapexport-head { display: flex; align-items: start; justify-content: space-between; gap: 20px; padding: 20px 24px 16px; border-bottom: 1px solid var(--rule); }
+.mapexport-head h2 { font-family: var(--font-serif); font-size: 1.35rem; letter-spacing: -0.01em; }
+.mapexport-head p { margin-top: 4px; max-width: 62ch; font-size: 0.84rem; color: var(--muted); }
+.mapexport-close { flex: none; display: grid; place-items: center; width: 32px; height: 32px; color: var(--muted); border-radius: 2px; }
+.mapexport-close:hover:not(:disabled) { background: var(--ink); color: #fff; }
+
+.mapexport-body { display: grid; grid-template-columns: minmax(0, 1fr) 250px; min-height: 0; overflow: auto; }
+.mapexport-settings { display: grid; align-content: start; gap: 16px; min-width: 0; margin: 0; padding: 20px 24px; border: 0; }
+.mapexport-settings:disabled { opacity: 0.55; }
+.mapexport-row { display: flex; flex-wrap: wrap; gap: 14px 28px; }
+.mapexport-formats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.mapexport-formats button { display: grid; align-content: start; gap: 3px; padding: 9px 11px 10px; text-align: left; color: var(--ink); background: #fff; border: 1px solid var(--rule); border-radius: 2px; transition: background 0.18s, color 0.18s, border-color 0.18s; }
+.mapexport-formats button:hover { border-color: var(--ink); }
+.mapexport-formats b { font-size: 0.92rem; font-weight: 600; }
+.mapexport-formats small { font-size: 0.72rem; line-height: 1.35; color: var(--muted); }
+.mapexport-formats button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.mapexport-formats button[aria-pressed="true"] small { color: rgb(255 255 255 / 0.72); }
+.mapexport-hint { font-size: 0.84rem; color: var(--ink-2); }
+
+.mapexport-preview { display: grid; align-content: start; justify-items: center; gap: 14px; padding: 22px 20px; background: var(--surface-2); border-left: 1px solid var(--rule); font-size: 0.8rem; color: var(--ink-2); }
+.mapexport-preview .report-sheet { width: 100%; }
+.mapexport-preview .report-sheet[data-layout="map"] .report-sheet-body { grid-template-rows: 1fr; }
+.mapexport-preview ul { display: grid; gap: 4px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.mapexport-preview li b { font-family: var(--font-serif); font-size: 1rem; }
+.mapexport-picture { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 2; background: repeating-linear-gradient(135deg, #eceee9 0 6px, #e4e7e1 6px 12px); border: 1px solid var(--ink); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.mapexport-picture[data-shape="portrait"] { width: 70%; aspect-ratio: 5 / 7; }
+.mapexport-picture[data-shape="square"] { width: 82%; aspect-ratio: 1; }
+
+.mapexport-foot { display: flex; align-items: center; gap: 10px; padding: 14px 24px; border-top: 1px solid var(--rule); }
+.mapexport-status { flex: 1; min-width: 0; font-size: 0.84rem; color: var(--ink-2); }
+.mapexport-status span { display: inline-flex; align-items: center; gap: 8px; }
+.mapexport-busy::before { content: ""; width: 13px; height: 13px; border: 2px solid var(--ink); border-right-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; }
+.mapexport-done svg { color: var(--rhein); flex: none; }
+.mapexport-error { color: var(--red); }
+
+@media (max-width: 760px) {
+  .mapexport-body { grid-template-columns: 1fr; }
+  .mapexport-preview { border-left: 0; border-top: 1px solid var(--rule); }
+  .mapexport-preview .report-sheet, .mapexport-picture { max-width: 240px; }
+  .mapexport-formats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mapexport-head, .mapexport-settings { padding-inline: 16px; }
+  .mapexport-foot { flex-wrap: wrap; padding-inline: 16px; }
+  .mapexport-status { flex-basis: 100%; }
+}
+
+/* Karte während der Aufbereitung: ohne Rahmen, Punkte und Namen der Live-Karte ausgeblendet (sie werden einheitlich neu gezeichnet) */
+.mapframe[data-exporting] { border: 0; border-radius: 0; }
+.mapframe[data-exporting="points"] .map-kita, .mapframe[data-exporting="points"] .map-kita-label { display: none !important; }
+.mapframe[data-exporting] .leaflet-tooltip:not(.leaflet-tooltip-permanent) { display: none !important; }
+.mapframe[data-exporting] .leaflet-control-attribution { display: none !important; }
+/* Startpunkte werden im Export neu gezeichnet (heller Ring mit Nummer) – die Marke der Live-Karte bleibt unsichtbar */
+.mapframe[data-exporting] .map-origin span,
+.mapframe[data-exporting] .map-origin.reach-zone-marker span,
+.mapframe[data-exporting] .map-origin.reach-zone-marker.is-active span { visibility: hidden; transform: none; transition: none; }
+.mapframe[data-exporting] .map-school span { visibility: hidden; transform: none; transition: none; }
+.mapframe[data-export-legend="own"] .mapframe-bottomleft { display: none !important; }
+.mapframe-placeholder { display: grid; place-items: center; font-size: 0.9rem; color: var(--muted); }

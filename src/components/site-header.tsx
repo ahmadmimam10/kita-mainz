@@ -20,24 +20,7 @@ const links = [
 
 export function SiteHeader() {
   const pathname = usePathname() ?? "/";
-  const listRef = useRef<HTMLDivElement>(null);
-  const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
   const activeIndex = links.findIndex((link) => link.match(pathname));
-
-  const moveTo = useCallback((index: number) => {
-    const element = listRef.current?.querySelectorAll<HTMLAnchorElement>("a")[index];
-    if (!element) { setIndicator(null); return; }
-    setIndicator({ left: element.offsetLeft + 12, width: element.offsetWidth - 24 });
-  }, []);
-
-  useEffect(() => {
-    moveTo(activeIndex);
-    const onResize = () => moveTo(activeIndex);
-    window.addEventListener("resize", onResize);
-    // Schriften verändern die Breiten nach dem Laden noch einmal.
-    void document.fonts?.ready.then(() => moveTo(activeIndex));
-    return () => window.removeEventListener("resize", onResize);
-  }, [activeIndex, moveTo]);
 
   return (
     <>
@@ -62,25 +45,16 @@ export function SiteHeader() {
       </header>
       <div className="mainnav-wrap">
         <nav aria-label="Hauptnavigation" className="shell mainnav">
-          <div className="mainnav-links" onMouseLeave={() => moveTo(activeIndex)} ref={listRef}>
+          <div className="mainnav-links">
             {links.map((link, index) => (
               <Link
                 aria-current={index === activeIndex ? "page" : undefined}
                 href={link.href}
                 key={link.href}
-                onFocus={() => moveTo(index)}
-                onMouseEnter={() => moveTo(index)}
               >
                 {link.label}
               </Link>
             ))}
-            <span
-              aria-hidden="true"
-              className="mainnav-indicator"
-              style={indicator
-                ? { transform: `translateX(${indicator.left}px)`, width: indicator.width, opacity: 1 }
-                : { opacity: 0, width: 0 }}
-            />
           </div>
           <div className="mainnav-actions">
             <a download href={asset("/downloads/kita-bedarfsplan-mainz-2026.pdf")} title="Bedarfsplan als PDF herunterladen">

@@ -47,7 +47,7 @@
 .map-catchment-school span { display: block; width: 16px; height: 16px; border: 2px solid #fff; border-radius: 2px; box-shadow: 0 1px 3px rgb(21 24 27 / 0.35); transform: rotate(45deg); }
 .leaflet-tooltip.map-catchment-label { font-size: 0.7rem; font-weight: 600; padding: 1px 5px; background: rgb(255 255 255 / 0.92); }
 .leaflet-tooltip.map-catchment-label::before { display: none; }
-.leaflet-tooltip.map-catchment-area { border: 0; box-shadow: none; background: rgb(255 255 255 / 0.86); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.01em; padding: 1px 6px; }
+.leaflet-tooltip.map-catchment-area { border: 0; box-shadow: none; background: rgb(255 255 255 / 0.86); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.01em; padding: 1px 6px; color: #1f7a4d; }
 
 /* Kita-Punkte */
 .map-kita { display: grid; place-items: center; }
@@ -66,6 +66,7 @@
 .map-options .seg button { min-height: 28px; padding: 0 10px; font-size: 0.78rem; }
 .map-options label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 500; cursor: pointer; }
 .map-options input { width: 15px; height: 15px; margin: 0; accent-color: var(--ink); }
+.map-options:has(> label:only-child) { padding: 6px 10px; }
 
 /* Start- und Zielpunkte (Erreichbarkeit) */
 .map-origin span { display: block; width: 22px; height: 22px; background: var(--red); border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px var(--red), 0 2px 8px rgb(21 24 27 / 0.4); }
@@ -90,16 +91,17 @@
 .mapframe-panel label em { font-style: normal; font-size: 0.72rem; color: var(--muted); margin-left: auto; }
 .mapframe-swatch { width: 16px; height: 12px; flex: none; display: block; }
 .mapframe-swatch-districts { border: 2px solid var(--ink); }
-.mapframe-swatch-socialRooms { border: 3px solid var(--violet); background: rgb(91 74 156 / 0.1); }
-.mapframe-swatch-catchments { background: linear-gradient(90deg, hsl(208 62% 42%) 0 33%, hsl(12 62% 42%) 33% 66%, hsl(152 62% 34%) 66%); }
+.mapframe-swatch-socialRooms { border: 3px solid var(--violet); }
+.mapframe-swatch-catchments { border: 2.5px solid #1f7a4d; }
 .mapframe-swatch-primarySchools { width: 12px; height: 12px; margin-inline: 2px; background: var(--ink); border-radius: 2px; }
 .mapframe-swatch-secondarySchools { width: 12px; height: 12px; margin-inline: 2px; background: #fff; border: 1.5px solid var(--ink); border-radius: 2px; }
-.mapframe-panel-note { margin: 4px 0 2px; padding: 8px 10px; background: var(--surface-2); border-left: 2px solid var(--amber); font-size: 0.76rem; line-height: 1.45; color: var(--ink-2); }
+.mapframe-panel-note { margin: 4px 0 2px; padding: 8px 10px; background: var(--surface-2); border-radius: var(--radius); font-size: 0.76rem; line-height: 1.45; color: var(--ink-2); }
 .mapframe-panel-base { display: grid; gap: 7px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--rule-soft); font-size: 0.8rem; color: var(--muted); }
 .mapframe-basemaps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .mapframe-basemaps button { min-height: 28px; padding: 0 6px; font-size: 0.78rem; color: var(--ink); border: 1px solid var(--rule); border-radius: 2px; transition: background 0.18s, color 0.18s, border-color 0.18s; }
 .mapframe-basemaps button:hover { border-color: var(--ink); }
 .mapframe-basemaps button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.mapframe-swatch-names { height: 9px; border-radius: 1px; background: #fff; box-shadow: 0 0 0 1px rgb(21 24 27 / 0.45); }
 .mapframe-swatch-kitas { width: 12px; height: 12px; margin-inline: 2px; background: var(--rhein); border-radius: 50%; }
 .mapframe-panel-extra { display: grid; gap: 0; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--rule-soft); font-size: 0.84rem; }
 .mapframe-panel-extra .seg { width: 100%; }

@@ -16,15 +16,46 @@ export type ExportTable = {
   rows: ExportCell[][];
   /** relative Spaltenbreiten, z. B. [3, 1, 1]; Standard: gleich breit */
   widths?: number[];
+  /** Hinweis, der statt einer leeren Tabelle unter der Karte steht */
+  emptyNote?: string;
   /** Spalten (Index), die rechtsbündig gesetzt werden; Standard: alle Zahlenspalten */
   alignRight?: number[];
   /** letzte Zeile als Summenzeile hervorheben */
   totalRow?: boolean;
   /** kleinere Schrift und engere Zellen (Word), für Tabellen neben einer Karte */
   compact?: boolean;
+  /** Schlüssel der Kartenpunkte je Zeile (ohne Summenzeile) – daraus entsteht die Spalte „Nr.“ passend zur Karte */
+  rowKeys?: string[];
 };
 
-export type ExportImage = { blob: Blob; width: number; height: number; caption?: string; /** Bildformat des Blobs; Standard: png */ format?: "png" | "jpg" };
+/**
+ * Namensschild auf einem Kartenbild; Lage und Größe als Anteile (0 bis 1) der Bildbreite und -höhe.
+ * Im Word-Dokument wird daraus ein eigenes Textfeld, das sich verschieben, ändern und löschen lässt.
+ */
+export type ImageLabel = {
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** zweizeiliges Schild: feste Breite mit Umbruch; sonst passt sich das Feld dem Text an */
+  wrap?: boolean;
+  /** Führungslinie vom Punkt zum Schild */
+  line?: { x1: number; y1: number; x2: number; y2: number };
+};
+
+export type ExportImage = {
+  blob: Blob;
+  width: number;
+  height: number;
+  caption?: string;
+  /** Bildformat des Blobs; Standard: png */
+  format?: "png" | "jpg";
+  /** Namensschilder, die nicht ins Bild gemalt sind, sondern in Word als Textfelder darüberliegen */
+  labels?: ImageLabel[];
+  /** Hinweis zum Bild, z. B. „3 Namen fanden keinen Platz“ */
+  remark?: string;
+};
 
 export type WordSection = {
   /** Abschnittsüberschrift (Formatvorlage „Überschrift 1“) */
@@ -43,6 +74,8 @@ export type WordSection = {
   sideRatio?: number;
   /** größte Bildhöhe in mm (Standard: was auf die Seite passt) */
   imageMaxHeightMm?: number;
+  /** Breite der Tabellen in mm bei „stack“ (Standard: Satzspiegel) */
+  tableWidthMm?: number;
   /** größte Bildbreite in mm bei „stack“ (Standard: Satzspiegel) */
   imageMaxWidthMm?: number;
   pageBreakBefore?: boolean;
@@ -58,6 +91,10 @@ export type WordSpec = {
   sections: WordSection[];
   /** Text der Fußzeile links; rechts steht die Seitenzahl */
   footer?: string;
+  /** Seitenrand in mm (Standard: 15, bei A3 18) */
+  marginMm?: number;
+  /** ohne Titelblock beginnen – wenn die Abschnitte ihre Überschriften selbst mitbringen */
+  plainStart?: boolean;
 };
 
 const INK = "15181B";
@@ -131,20 +168,48 @@ export async function toJpeg(image: ExportImage, quality = 0.85): Promise<Export
   return { ...image, blob, format: "jpg" };
 }
 
-/** Wartet, bis die Kartenkacheln geladen sind (höchstens `timeout` ms). */
-export function waitForTiles(map: Leaflet.Map, timeout = 3500) {
-  return new Promise<void>((resolve) => {
+/**
+ * Wartet, bis die Kartenkacheln geladen sind (höchstens `timeout` ms). Schlägt eine Kachel fehl
+ * (langsamer Luftbild-Dienst), wird die betroffene Ebene einmal neu angefordert, solange Zeit bleibt –
+ * sonst bliebe im Bild ein weißes Feld.
+ */
+export async function waitForTiles(map: Leaflet.Map, timeout = 3500) {
+  const started = Date.now();
+  type Tiles = Leaflet.TileLayer & { isLoading?: () => boolean };
+  const round = (limit: number) => new Promise<Tiles[]>((resolve) => {
     let pending = 0;
+    let done = false;
+    const failed = new Set<Tiles>();
+    const cleanup: (() => void)[] = [];
+    const finish = () => {
+      if (done) return;
+      done = true;
+      cleanup.forEach((off) => off());
+      resolve([...failed]);
+    };
     map.eachLayer((layer) => {
-      const tile = layer as Leaflet.TileLayer & { isLoading?: () => boolean };
-      if (typeof tile.isLoading === "function" && tile.isLoading()) {
+      const tiles = layer as Tiles;
+      if (typeof tiles.isLoading !== "function") return;
+      const onError = () => { failed.add(tiles); };
+      tiles.on("tileerror", onError);
+      cleanup.push(() => tiles.off("tileerror", onError));
+      if (tiles.isLoading()) {
         pending += 1;
-        tile.once("load", () => { pending -= 1; if (pending <= 0) resolve(); });
+        const onLoad = () => { pending -= 1; if (pending <= 0) finish(); };
+        tiles.once("load", onLoad);
+        cleanup.push(() => tiles.off("load", onLoad));
       }
     });
-    if (!pending) resolve();
-    window.setTimeout(resolve, timeout);
-  }).then(() => new Promise<void>((resolve) => window.setTimeout(resolve, 180)));
+    if (!pending) finish();
+    window.setTimeout(finish, Math.max(0, limit));
+  });
+  const failed = await round(timeout);
+  const left = timeout - (Date.now() - started);
+  if (failed.length && left > 1500) {
+    failed.forEach((tiles) => tiles.redraw());
+    await round(left);
+  }
+  await new Promise<void>((resolve) => window.setTimeout(resolve, 180));
 }
 
 
@@ -240,6 +305,46 @@ export async function captureMap(map: Leaflet.Map, frame: HTMLElement, scale = 2
 
 type Docx = typeof import("docx");
 
+const escapeXml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const VML_NAMESPACES = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"';
+let shapeCounter = 0;
+
+/**
+ * Namensschilder als Word-Textfelder (VML), verankert im Absatz des Kartenbilds: Maße in Punkt ab der
+ * linken oberen Bildecke. Die Felder liegen vor dem Bild und lassen sich in Word frei verschieben und bearbeiten.
+ */
+function labelRuns(docx: Docx, labels: ImageLabel[], widthPt: number, heightPt: number) {
+  const pt = (value: number) => (Math.round(value * 100) / 100).toString();
+  const runs: InstanceType<Docx["ImportedXmlComponent"]>[] = [];
+  const position = "mso-position-horizontal-relative:text;mso-position-vertical-relative:text";
+  for (const label of labels) {
+    if (!label.line) continue;
+    shapeCounter += 1;
+    runs.push(docx.ImportedXmlComponent.fromXmlString(
+      `<w:r ${VML_NAMESPACES}><w:pict><v:line id="kitalinie${shapeCounter}" style="position:absolute;z-index:${251650000 + shapeCounter};${position}" from="${pt(label.line.x1 * widthPt)}pt,${pt(label.line.y1 * heightPt)}pt" to="${pt(label.line.x2 * widthPt)}pt,${pt(label.line.y2 * heightPt)}pt" strokecolor="#3a3f45" strokeweight=".6pt"/></w:pict></w:r>`,
+    ) as InstanceType<Docx["ImportedXmlComponent"]>);
+  }
+  for (const label of labels) {
+    shapeCounter += 1;
+    const boxWidth = Math.max(18, label.width * widthPt);
+    const boxHeight = Math.max(9, label.height * heightPt);
+    const style = [
+      "position:absolute",
+      `margin-left:${pt(label.x * widthPt)}pt`,
+      `margin-top:${pt(label.y * heightPt)}pt`,
+      `width:${pt(boxWidth)}pt`,
+      `height:${pt(boxHeight)}pt`,
+      `z-index:${251700000 + shapeCounter}`,
+      label.wrap ? "mso-wrap-style:square" : "mso-wrap-style:none",
+      position,
+    ].join(";");
+    runs.push(docx.ImportedXmlComponent.fromXmlString(
+      `<w:r ${VML_NAMESPACES}><w:pict><v:rect id="kitaname${shapeCounter}" o:allowincell="t" style="${style}" fillcolor="white" strokecolor="#8a8f94" strokeweight=".5pt"><v:textbox style="mso-fit-shape-to-text:t" inset="2.4pt,.9pt,2.4pt,.9pt"><w:txbxContent><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="180" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="${FONT}" w:hAnsi="${FONT}" w:cs="${FONT}"/><w:color w:val="${INK}"/><w:sz w:val="14"/><w:szCs w:val="14"/></w:rPr><w:t xml:space="preserve">${escapeXml(label.text)}</w:t></w:r></w:p></w:txbxContent></v:textbox></v:rect></w:pict></w:r>`,
+    ) as InstanceType<Docx["ImportedXmlComponent"]>);
+  }
+  return runs;
+}
+
 function isNumeric(value: ExportCell) {
   return typeof value === "number" || /^[-−+]?\d[\d.,]*\s*(%|m|km|Min\.?)?$/.test(String(value).trim());
 }
@@ -270,7 +375,8 @@ function buildTable(docx: Docx, table: ExportTable, totalWidth: number) {
       alignment: right.has(index) ? AlignmentType.RIGHT : AlignmentType.LEFT,
       spacing: { before: 0, after: 0 },
       children: [new TextRun({
-        text: typeof text === "number" ? text.toLocaleString("de-DE") : String(text),
+        // nach einem Schrägstrich darf Word umbrechen (unsichtbares Trennzeichen)
+        text: typeof text === "number" ? text.toLocaleString("de-DE") : String(text).replace(/(\p{L})\/(\p{L})/gu, "$1/\u200b$2"),
         font: FONT,
         size: table.compact ? (kind === "head" ? 14 : 16) : (kind === "head" ? 16 : 18),
         bold: kind !== "body",
@@ -297,7 +403,7 @@ function buildTable(docx: Docx, table: ExportTable, totalWidth: number) {
 export async function buildWordDocument(spec: WordSpec): Promise<Blob> {
   const docx = await import("docx");
   const {
-    AlignmentType, BorderStyle, Document, Footer, ImageRun, Packer, PageBreak, PageNumber, PageOrientation, Paragraph,
+AlignmentType, BorderStyle, Document, Footer, ImageRun, LineRuleType, Packer, PageBreak, PageNumber, PageOrientation, Paragraph,
     TabStopType, Table, TableCell, TableLayoutType, TableRow, TextRun, VerticalAlign, WidthType, convertMillimetersToTwip,
   } = docx;
 
@@ -305,7 +411,7 @@ export async function buildWordDocument(spec: WordSpec): Promise<Blob> {
   const [shortSide, longSide] = spec.paper === "a3" ? [297, 420] : [210, 297];
   const pageWidthMm = landscape ? longSide : shortSide;
   const pageHeightMm = landscape ? shortSide : longSide;
-  const marginMm = spec.paper === "a3" ? 18 : 15;
+  const marginMm = spec.marginMm ?? (spec.paper === "a3" ? 18 : 15);
   const contentWidth = convertMillimetersToTwip(pageWidthMm - marginMm * 2);
   const contentHeightMm = pageHeightMm - marginMm * 2 - 12;
   const pxPerMm = 96 / 25.4;
@@ -321,9 +427,15 @@ export async function buildWordDocument(spec: WordSpec): Promise<Blob> {
     let heightMm = widthMm / ratio;
     if (heightMm > maxHeightMm) { heightMm = maxHeightMm; widthMm = heightMm * ratio; }
     const data = new Uint8Array(await image.blob.arrayBuffer());
+    const ptPerMm = 72 / 25.4;
+    const overlays = image.labels?.length ? labelRuns(docx, image.labels, widthMm * ptPerMm, heightMm * ptPerMm) : [];
     const paragraphs = [new Paragraph({
       spacing: { before: 0, after: image.caption ? 60 : 140 },
-      children: [new ImageRun({ type: image.format ?? "png", data, transformation: { width: Math.round(widthMm * pxPerMm), height: Math.round(heightMm * pxPerMm) } })],
+      children: [
+        // erst die Textfelder (im selben Absatz verankert), dann das Bild
+        ...(overlays as unknown as InstanceType<Docx["ImageRun"]>[]),
+        new ImageRun({ type: image.format ?? "png", data, transformation: { width: Math.round(widthMm * pxPerMm), height: Math.round(heightMm * pxPerMm) }, outline: { type: "solidFill", solidFillType: "rgb", value: INK, width: 6350 } }),
+      ],
     })];
     if (image.caption) paragraphs.push(new Paragraph({ spacing: { before: 0, after: 140 }, children: [text(image.caption, { size: 16, color: MUTED })] }));
     return paragraphs;
@@ -333,7 +445,7 @@ export async function buildWordDocument(spec: WordSpec): Promise<Blob> {
     return tables.flatMap((table) => [
       ...(table.title ? [new Paragraph({ spacing: { before: 120, after: 70 }, keepNext: true, children: [text(table.title, { size: 20, bold: true })] })] : []),
       buildTable(docx, table, width),
-      new Paragraph({ spacing: { before: 0, after: 100 }, children: [] }),
+      new Paragraph({ spacing: { before: 0, after: 0, line: 160, lineRule: LineRuleType.EXACT }, children: [] }),
     ]);
   }
 
@@ -347,7 +459,7 @@ export async function buildWordDocument(spec: WordSpec): Promise<Blob> {
       new Paragraph({ border: { top: { style: BorderStyle.SINGLE, size: 12, color: INK, space: 8 } }, spacing: { before: 0, after: 80 }, children: [] }),
       ...(spec.cover.lines ?? []).map((line) => new Paragraph({ spacing: { before: 0, after: 60 }, children: [text(line, { size: 20, color: MUTED })] })),
     );
-  } else {
+  } else if (!spec.plainStart) {
     children.push(
       new Paragraph({ spacing: { before: 0, after: spec.subtitle ? 40 : 160 }, children: [text(spec.title, { size: 40, bold: true, font: FONT_HEAD })] }),
       ...(spec.subtitle ? [new Paragraph({ spacing: { before: 0, after: 160 }, children: [text(spec.subtitle, { size: 20, color: MUTED })] })] : []),
@@ -392,11 +504,13 @@ export async function buildWordDocument(spec: WordSpec): Promise<Blob> {
             ],
           })),
         })],
-      }), new Paragraph({ spacing: { before: 0, after: 140 }, children: [] }));
+      }), new Paragraph({ spacing: { before: 0, after: 0, line: 150, lineRule: LineRuleType.EXACT }, children: [] }));
     }
 
     // Platz, den Titel, Überschrift, Kennzahlen, Bildunterschrift und Anmerkungen auf der Seite brauchen
-    const titleRoomMm = !spec.cover && index === 0 && !breakBefore ? (spec.subtitle ? 24 : 18) : 0;
+    const titleRoomMm = !spec.cover && !spec.plainStart && index === 0 && !breakBefore ? (spec.subtitle ? 24 : 18) : 0;
+    // Sind Breite und Höhe des Bilds vorgegeben (geplantes Seitenlayout), gelten sie unverändert.
+    const planned = section.imageMaxWidthMm != null && section.imageMaxHeightMm != null;
     const noteRoomMm = (section.notes?.length ?? 0) * 7 + (section.image?.caption ? 7 : 0);
     const headRoomMm = titleRoomMm + noteRoomMm + (section.heading ? 16 : 0) + (section.lead ? 10 : 0) + (section.facts?.length ? 20 : 0) + (section.kicker ? 5 : 0);
     if (section.layout === "side" && section.image && section.tables?.length) {
@@ -415,7 +529,7 @@ export async function buildWordDocument(spec: WordSpec): Promise<Blob> {
               width: { size: leftWidth, type: WidthType.DXA }, verticalAlign: VerticalAlign.TOP,
               margins: { top: 0, bottom: 0, left: 0, right: gap },
               borders: { top: none, bottom: none, left: none, right: none },
-              children: await imageParagraphs(section.image, leftMm, Math.min(section.imageMaxHeightMm ?? Infinity, contentHeightMm - headRoomMm - 6)),
+              children: await imageParagraphs(section.image, Math.min(leftMm, section.imageMaxWidthMm ?? Infinity), planned ? (section.imageMaxHeightMm as number) : Math.min(section.imageMaxHeightMm ?? Infinity, contentHeightMm - headRoomMm - 6)),
             }),
             new TableCell({
               width: { size: rightWidth, type: WidthType.DXA }, verticalAlign: VerticalAlign.TOP,
@@ -431,10 +545,10 @@ export async function buildWordDocument(spec: WordSpec): Promise<Blob> {
         children.push(...await imageParagraphs(
           section.image,
           Math.min(section.imageMaxWidthMm ?? Infinity, pageWidthMm - marginMm * 2),
-          Math.min(section.imageMaxHeightMm ?? Infinity, Math.max(60, contentHeightMm - headRoomMm - (section.tables?.length && !section.imageMaxHeightMm ? 70 : 8))),
+          planned ? (section.imageMaxHeightMm as number) : Math.min(section.imageMaxHeightMm ?? Infinity, Math.max(60, contentHeightMm - headRoomMm - (section.tables?.length && !section.imageMaxHeightMm ? 70 : 8))),
         ));
       }
-      if (section.tables?.length) children.push(...tableBlocks(section.tables, contentWidth));
+      if (section.tables?.length) children.push(...tableBlocks(section.tables, section.tableWidthMm ? Math.min(contentWidth, convertMillimetersToTwip(section.tableWidthMm)) : contentWidth));
     }
     for (const note of section.notes ?? []) {
       children.push(new Paragraph({ spacing: { before: 60, after: 40 }, children: [text(note, { size: 16, color: MUTED })] }));

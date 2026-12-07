@@ -57,6 +57,11 @@ export function loadSocialRoomBoundaries() {
   return socialPromise;
 }
 
+/** Linienfarbe der Grundschulbezirke – eine Farbe für alle, unterscheidbar von Stadtteilen (Tinte) und Sozialräumen (Violett). */
+export const CATCHMENT_LINE = "#1f7a4d";
+/** dieselbe Linie auf dunklem Grund (Luftbild) */
+export const CATCHMENT_LINE_ON_DARK = "#8ff0b5";
+
 let catchmentPromise: Promise<CatchmentCollection> | null = null;
 
 /** Hinweis zur Herkunft der Bezirksgrenzen – steht auch in der Datei selbst (Feld „note“). */

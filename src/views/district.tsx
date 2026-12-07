@@ -10,7 +10,8 @@ import { PageHead } from "@/components/page-head";
 import { useApp } from "@/components/providers";
 import { compareValues, SortHeader, useSort } from "@/components/sort";
 import { YearScrubber } from "@/components/year-scrubber";
-import { addressFor, dashboard, districtPath, googleMapsUrl, operatorLabel, supplyAt, years } from "@/lib/data";
+import { addressFor, dashboard, districtPath, districtSlug, googleMapsUrl, operatorLabel, supplyAt, years } from "@/lib/data";
+import { asset } from "@/lib/paths";
 import { num, pct, signed } from "@/lib/format";
 import { catchmentFor, shortSchoolName } from "@/lib/schools";
 import { socialRoomForDistrict } from "@/lib/social-rooms";
@@ -62,6 +63,7 @@ export function DistrictView({ name }: { name: string }) {
   return (
     <div className="shell page" key={name}>
       <PageHead
+        art={asset(`/images/stadtteile/${districtSlug(name)}.svg`)}
         aside={<DistrictLocator name={name} />}
         crumbs={[{ label: "Stadtteile", href: "/stadtteile/" }, { label: room?.short ?? "Stadtteil" }]}
         facts={[
@@ -76,7 +78,7 @@ export function DistrictView({ name }: { name: string }) {
             {" "}{supply.balance < 0 ? `Es fehlen ${num(-supply.balance)} Plätze.` : `Das sind ${num(supply.balance)} Plätze über dem Bedarf.`}
           </>
         )}
-        title={name}
+        title={name.replace("/", "/​")}
       />
 
       <YearScrubber />

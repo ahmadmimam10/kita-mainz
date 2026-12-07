@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { ExcelExportButton } from "@/components/excel-export";
 import { PageHead } from "@/components/page-head";
 import { dashboard, districtPath, MEASURE_YEARS, type Measure } from "@/lib/data";
+import { asset } from "@/lib/paths";
 import { signed } from "@/lib/format";
 import "@/styles/pages.css";
 
@@ -45,6 +46,7 @@ export function MeasuresView() {
   return (
     <div className="shell page">
       <PageHead
+        art={asset("/images/massnahmen.svg")}
         aside={(
           <ExcelExportButton
             fileName="Massnahmenplanung"

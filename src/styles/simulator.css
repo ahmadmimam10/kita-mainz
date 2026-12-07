@@ -17,7 +17,8 @@
 .sim-step .panel-head > div { min-width: 0; }
 .sim-step .panel-head > .btn { flex: none; }
 @media (max-width: 560px) { .sim-step .panel-head { flex-wrap: wrap; } }
-.sim-num { display: inline-grid; place-items: center; width: 26px; height: 26px; flex: none; border: 1px solid var(--ink); border-radius: 50%; font-family: var(--font-sans); font-size: 0.82rem; font-weight: 600; letter-spacing: 0; }
+.sim-num { flex: none; min-width: 0.9em; color: var(--faint); font-variant-numeric: lining-nums; }
+.sim-num::after { content: "."; }
 .sim-foot { font-size: 0.78rem; color: var(--muted); line-height: 1.45; padding-top: 12px; border-top: 1px solid var(--rule-soft); }
 
 /* Ausbauziele */
@@ -115,6 +116,7 @@
   .sim-mini i { font-style: normal; color: rgb(255 255 255 / 0.75); }
 }
 
-.data tr[data-current="true"] { background: var(--paper); box-shadow: inset 3px 0 0 var(--red); }
+.data tr[data-current="true"] { background: var(--paper); }
+.data tr[data-current="true"] th { color: var(--red); }
 .data th button.linkish { font-weight: 600; text-align: left; }
 .sim-empty { background: var(--surface); border: 1px dashed var(--rule); border-radius: var(--radius); }

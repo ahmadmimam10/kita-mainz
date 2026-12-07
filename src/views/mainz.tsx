@@ -8,7 +8,8 @@ import { LineChart } from "@/components/line-chart";
 import { PageHead } from "@/components/page-head";
 import { useApp } from "@/components/providers";
 import { YearScrubber } from "@/components/year-scrubber";
-import { dashboard, districtPath, MEASURE_YEARS, supplyAt, years } from "@/lib/data";
+import { dashboard, districtPath, districtSlug, MEASURE_YEARS, supplyAt, years } from "@/lib/data";
+import { asset } from "@/lib/paths";
 import { num, pct, signed } from "@/lib/format";
 import "@/styles/pages.css";
 
@@ -28,6 +29,7 @@ export function MainzView() {
   return (
     <div className="shell page">
       <PageHead
+        art={asset("/images/mainz.svg")}
         facts={[
           { label: "Kinder mit Rechtsanspruch (30.09.2025)", value: num(city.entitledChildren) },
           { label: `Plätze ${years[0]}`, value: num(city.places[0]) },
@@ -112,7 +114,8 @@ export function MainzView() {
             const supply = supplyAt(district, yearIndex);
             return (
               <Link href={districtPath(district.name)} key={district.name}>
-                <span><strong>{district.name}</strong><small>{district.facilityCount} Einrichtungen</small></span>
+                <img alt="" height={40} loading="lazy" src={asset(`/images/stadtteile/${districtSlug(district.name)}.svg`)} width={40} />
+                <span><strong>{district.name.replace("/", "/​")}</strong><small>{district.facilityCount} Einrichtungen</small></span>
                 <b className={supply.total < 100 ? "negative" : "positive"}>{pct(supply.total)}</b>
               </Link>
             );

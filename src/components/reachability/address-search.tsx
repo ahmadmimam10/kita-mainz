@@ -9,12 +9,12 @@ import { num } from "@/lib/format";
 import { BASE_PATH } from "@/lib/paths";
 import { ExcelExportButton } from "../excel-export";
 import { Icon } from "../icons";
-import { MapFrame, type MapExportConfig, type MapHandle } from "../maps/map-frame";
+import { MapFrame, type MapExportConfig, type MapHandle, type SchoolFilter } from "../maps/map-frame";
 import {
-  AREA_STYLE, BusyCard, ISOLINE_NOTE, KitaViewSwitch, MODE_LABEL, MODE_PHRASE, MinutesPicker, ModeSwitch, NOT_CONFIGURED,
-  NotConfiguredNote, OUTSIDE_MAINZ, TRANSIT_NOTE, airDistance, areaFeature, areaKm2, createKitaMarkers, distanceLabel,
-  kitaFeature, kitaPopup, kitaTable, kitas, pointFeature, pointLabel, polygonsOf, problemFrom, routing, sumPlaces,
-  validMinutes, type Kita, type KitaMarkers, type KitaView,
+  AREA_STYLE, BusyCard, ISOLINE_NOTE, KITA_POINT, KitaNamesToggle, KitaViewSwitch, MODE_LABEL, MODE_PHRASE, MinutesPicker, ModeSwitch,
+  NOT_CONFIGURED, NotConfiguredNote, OUTSIDE_MAINZ, SchoolViewSwitch, TRANSIT_NOTE, airDistance, areaFeature, areaKm2, createKitaMarkers,
+  distanceLabel, kitaFeature, kitaPoint, kitaPopup, kitaTable, kitas, pointFeature, pointLabel, polygonsOf, problemFrom, routing,
+  schoolTable, schoolsShown, sumPlaces, useKitaNames, useSchoolView, validMinutes, type Kita, type KitaMarkers, type KitaView,
 } from "./shared";
 import { AddressField, type AddressPick } from "./suggest-field";
 
@@ -386,6 +386,22 @@ export function AddressSearch() {
     });
   }, [mapReady, computed.length, reachedKeys, kitaView]);
 
+  // ---- Namen der Kitas (an, sobald eine Fläche berechnet ist – oder wie zuletzt gewählt)
+  const [names, setNames] = useKitaNames(computed.length > 0);
+  useEffect(() => {
+    if (mapReady) markersRef.current?.setNames(names && kitaView !== "off");
+  }, [mapReady, names, kitaView]);
+
+  // ---- Schulen: alle, nur in der Fläche oder aus
+  const getHandle = useCallback(() => handleRef.current, []);
+  const school = useSchoolView(getHandle);
+  const inAnyArea = useCallback((point: { lat: number; lng: number }) => computed.some((zone) => pointInCollection([point.lng, point.lat], zone.area)), [computed]);
+  const schoolFilter = useMemo<SchoolFilter | null>(
+    () => (school.view === "inside" && computed.length ? { key: `in:${areaSignature}`, test: inAnyArea } : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- die Flächen zählen über ihre Signatur
+    [school.view, areaSignature],
+  );
+
   const onReady = useCallback((handle: MapHandle) => {
     handleRef.current = handle;
     areaLayer.current = handle.L.layerGroup().addTo(handle.map);
@@ -464,7 +480,7 @@ export function AddressSearch() {
     "Ü6-Plätze": combinedSum.ue6,
     "Plätze gesamt": combinedSum.total,
   });
-  const fileBase = computed.length === 1 ? `Erreichbarkeit-${zoneLabel(computed[0])}-${computed[0].minutes}-Minuten` : `Erreichbarkeit-${computed.length}-Flaechen`;
+  const fileBase = computed.length === 1 ? `Erreichbarkeit-${zoneLabel(computed[0])}-${computed[0].minutes}-Minuten` : computed.length ? `Erreichbarkeit-${computed.length}-Flaechen` : "Kitas-Mainz-Karte";
 
   const exportsConfig: MapExportConfig = {
     fileName: fileBase,
@@ -504,13 +520,41 @@ export function AddressSearch() {
         columns: ["Nr.", "Startpunkt", "Min.", "Verkehrsmittel", "km²", "Kitas", "Plätze"],
         widths: [0.7, 3.6, 0.8, 1.9, 0.9, 0.9, 1.1],
         alignRight: [2, 4, 5, 6],
-        rows: overview.map((row) => [row.Fläche, row.Startpunkt, row.Minuten, row.Verkehrsmittel, typeof row["Fläche (km²)"] === "number" ? row["Fläche (km²)"].toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : row["Fläche (km²)"], row.Kitas, row["Plätze gesamt"]]),
+        rows: overview.map((row) => [row.Fläche === "Gesamt" ? "" : row.Fläche, row.Fläche === "Gesamt" ? "Gesamt (jede Kita einmal)" : row.Startpunkt, row.Minuten, row.Verkehrsmittel, typeof row["Fläche (km²)"] === "number" ? row["Fläche (km²)"].toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : row["Fläche (km²)"], row.Kitas, row["Plätze gesamt"]]),
         totalRow: computed.length > 1,
       }];
       tables.push(computed.length > 1
         ? kitaTable("Kitas in den Flächen", combined.map((entry) => entry.kita), { column: "Fläche", value: (kita) => combined.find((entry) => entry.kita === kita)?.zones.join(", ") ?? "" })
         : kitaTable("Kitas in der Fläche", combined.map((entry) => entry.kita)));
+      if (school.view !== "off") {
+        const zonesOf = (point: { lat: number; lng: number }) => zones.flatMap((zone, index) => (zone.area && pointInCollection([point.lng, point.lat], zone.area) ? [index + 1] : []));
+        const inside = schoolsShown(school.layers, (item) => zonesOf(item).length > 0);
+        tables.push(schoolTable(computed.length > 1 ? "Schulen in den Flächen" : "Schulen in der Fläche", inside, computed.length > 1 ? (item) => zonesOf(item).join(", ") : undefined));
+      }
       return tables;
+    },
+    // Punkte wie auf der Karte: Kitas in der Fläche zuerst (Reihenfolge der Tabelle), bei „Alle“ die übrigen blass
+    points: () => {
+      if (kitaView === "off") return [];
+      if (!computed.length) return kitas.map((kita) => kitaPoint(kita, KITA_POINT.normal));
+      return [
+        ...combined.map((entry) => kitaPoint(entry.kita, KITA_POINT.reached)),
+        ...(kitaView === "all" ? kitas.filter((kita) => !reachedKeys.has(kita.key)).map((kita) => kitaPoint(kita, KITA_POINT.muted, true)) : []),
+      ];
+    },
+    legend: () => {
+      const items: { colour: string; label: string; kind?: "dot" | "area" | "line" }[] = [];
+      if (kitaView !== "off") {
+        if (!computed.length) items.push({ colour: KITA_POINT.normal, label: "Kita" });
+        else {
+          items.push({ colour: KITA_POINT.reached, label: computed.length > 1 ? "Kita in einer Fläche" : "Kita in der Fläche" });
+          if (kitaView === "all") items.push({ colour: KITA_POINT.muted, label: "übrige Kitas" });
+        }
+      }
+      if (showUnion) items.push({ colour: AREA_STYLE.color, label: `Gesamtfläche aus ${computed.length} Flächen`, kind: "area" });
+      else if (computed.length <= 8) computed.forEach((zone) => items.push({ colour: zoneColour(zone.slot), label: `${computed.length > 1 ? `${zones.indexOf(zone) + 1} · ` : ""}${zoneSummary(zone)}`, kind: "area" }));
+      else items.push({ colour: AREA_STYLE.color, label: `${computed.length} Flächen, je eigene Farbe`, kind: "area" });
+      return items;
     },
     notes: () => [
       ISOLINE_NOTE,
@@ -620,11 +664,15 @@ export function AddressSearch() {
           )}
           crosshair
           exports={exportsConfig}
+          onLayerState={school.onLayerState}
           onMapClick={onMapClick}
           onReady={onReady}
+          schoolFilter={schoolFilter}
           panelExtra={(
             <>
               <KitaViewSwitch onChange={setKitaView} value={kitaView} />
+              <KitaNamesToggle className="reach-panel-check" disabled={kitaView === "off"} onChange={setNames} value={names} />
+              <SchoolViewSwitch onChange={school.setView} value={school.view} />
               {computed.length > 1 && (
                 <div className="reach-kitaview">
                   <span>Flächen</span>
@@ -636,15 +684,20 @@ export function AddressSearch() {
               )}
             </>
           )}
-          topLeft={busy
-            ? <BusyCard>{busy}</BusyCard>
-            : (
-              <div className="map-card reach-tip">
-                {several
-                  ? `Klick in die Karte setzt den Startpunkt von Fläche ${activeIndex + 1}. Markierungen lassen sich ziehen.`
-                  : active.origin ? "Markierung ziehen oder neu klicken, um den Startpunkt zu ändern." : "In die Karte klicken, um den Startpunkt zu setzen."}
-              </div>
-            )}
+          topLeft={(
+            <>
+              {busy
+                ? <BusyCard>{busy}</BusyCard>
+                : (
+                  <div className="map-card reach-tip">
+                    {several
+                      ? `Klick in die Karte setzt den Startpunkt von Fläche ${activeIndex + 1}. Markierungen lassen sich ziehen.`
+                      : active.origin ? "Markierung ziehen oder neu klicken, um den Startpunkt zu ändern." : "In die Karte klicken, um den Startpunkt zu setzen."}
+                  </div>
+                )}
+              {kitaView !== "off" && <div className="map-card map-options"><KitaNamesToggle className="" label="Kita-Namen" onChange={setNames} value={names} /></div>}
+            </>
+          )}
         />
       </div>
 
@@ -697,7 +750,11 @@ export function AddressSearch() {
             ) : <p className="empty">In der gewählten Zeit liegt keine Kita aus dem Bestand. Mehr Minuten oder ein anderes Verkehrsmittel wählen.</p>}
 
             <footer className="reach-hits-foot">
-              <KitaViewSwitch onChange={setKitaView} title="Kitas in der Karte" value={kitaView} />
+              <div className="reach-viewset">
+                <KitaViewSwitch onChange={setKitaView} title="Kitas in der Karte" value={kitaView} />
+                <SchoolViewSwitch onChange={school.setView} title="Schulen in der Karte" value={school.view} />
+                <KitaNamesToggle disabled={kitaView === "off"} onChange={setNames} value={names} />
+              </div>
               <ExcelExportButton
                 fileName={fileBase}
                 label="Liste als Excel"

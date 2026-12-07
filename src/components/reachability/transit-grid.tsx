@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { dec, num } from "@/lib/format";
 import { asset } from "@/lib/paths";
 import { MapFrame, type MapExportConfig, type MapHandle } from "../maps/map-frame";
-import { createKitaMarkers, kitaFeature, kitaPopup, kitas, type KitaMarkers } from "./shared";
+import { KITA_POINT, KitaNamesToggle, createKitaMarkers, kitaFeature, kitaPoint, kitaPopup, kitas, useKitaNames, type KitaMarkers } from "./shared";
 
 /** [Breite, Länge, U2-Plätze, Ü2-Plätze, erreichbare Kitas, Quote U2, Quote Ü2, Quote gesamt] */
 type Cell = [number, number, number, number, number, number, number, number];
@@ -207,8 +207,15 @@ export function TransitGrid() {
     const handle = handleRef.current;
     if (!mapReady || !handle || !showKitas) return;
     markersRef.current = createKitaMarkers(handle, { popup: (kita) => kitaPopup(kita) });
+    markersRef.current.setNames(namesRef.current);
     return () => { markersRef.current?.remove(); markersRef.current = null; };
   }, [mapReady, showKitas]);
+
+  // ---- Namen der Kitas (hier nur auf ausdrücklichen Wunsch – das Raster soll lesbar bleiben)
+  const [names, setNames] = useKitaNames(false);
+  const namesRef = useRef(names);
+  namesRef.current = names;
+  useEffect(() => { markersRef.current?.setNames(names); }, [names]);
 
   const onReady = useCallback((handle: MapHandle) => {
     handleRef.current = handle;
@@ -256,6 +263,8 @@ export function TransitGrid() {
       ...(scale === "quote" ? ["Je 1.000 Einwohner: Zwei-Schritt-Einzugsbereichsverfahren (2SFCA) mit Bevölkerung aus dem Zensus-Gitter, hochgerechnet auf das Mainzer Melderegister."] : []),
       "Die Karte ist eine Planungshilfe und sagt nichts über freie Plätze.",
     ] : []),
+    points: () => (showKitas ? kitas.map((kita) => kitaPoint(kita, KITA_POINT.normal)) : []),
+    legend: () => (showKitas ? [{ colour: KITA_POINT.normal, label: "Kita" }] : []),
   };
 
   const cell = grid && focus ? grid.cells[focus.index] : null;
@@ -294,6 +303,7 @@ export function TransitGrid() {
           <input checked={showKitas} onChange={(event) => setShowKitas(event.target.checked)} type="checkbox" />
           Kita-Standorte einblenden
         </label>
+        {showKitas && <KitaNamesToggle className="reach-check" onChange={setNames} value={names} />}
       </div>
 
       <div className="reach-map">
@@ -323,11 +333,14 @@ export function TransitGrid() {
           exports={exportsConfig}
           onReady={onReady}
           panelExtra={(
-            <label className="reach-panel-check">
-              <input checked={showKitas} onChange={(event) => setShowKitas(event.target.checked)} type="checkbox" />
-              <i />
-              <span>Kita-Standorte</span>
-            </label>
+            <>
+              <label className="reach-panel-check">
+                <input checked={showKitas} onChange={(event) => setShowKitas(event.target.checked)} type="checkbox" />
+                <i />
+                <span>Kita-Standorte</span>
+              </label>
+              <KitaNamesToggle className="reach-panel-check" disabled={!showKitas} onChange={setNames} value={names} />
+            </>
           )}
           topLeft={!grid && !failed ? <div className="map-card reach-busy" role="status">Raster wird geladen …</div> : undefined}
         />

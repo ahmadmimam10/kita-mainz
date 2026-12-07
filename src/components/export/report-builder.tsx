@@ -6,8 +6,8 @@ import type { Facility } from "@/lib/data";
 import { datedName, downloadBlob } from "@/lib/export-tools";
 import { Icon } from "../icons";
 import {
-  COLUMNS, type ColumnKey, defaultColumns, defaultOptions, defaultSubtitle, defaultTitle, GROUPINGS, type Grouping,
-  planReport, type ReportFilters, type ReportLayer, type ReportOptions,
+  chooseGroups, COLUMNS, type ColumnKey, defaultColumns, defaultOptions, defaultSubtitle, defaultTitle, GROUPINGS, type Grouping,
+  type LabelMode, planReport, type ReportFilters, type ReportLayer, type ReportOptions,
 } from "./report-model";
 import { createReport, type Progress, ReportCancelled, type ReportFormat } from "./report-run";
 import "@/styles/report-export.css";
@@ -54,9 +54,12 @@ export function ReportBuilder({ facilities, filters: currentFilters }: { facilit
   // Einstellungen des letzten Berichts wieder aufgreifen (Titel und Untertitel bewusst nicht).
   useEffect(() => {
     try {
-      const stored = JSON.parse(window.localStorage.getItem(STORE) ?? "null") as Partial<ReportOptions> | null;
+      const stored = JSON.parse(window.localStorage.getItem(STORE) ?? "null") as (Partial<ReportOptions> & { names?: boolean }) | null;
       if (stored && typeof stored === "object") {
-        setOptions((current) => ({ ...current, ...stored, title: "", subtitle: "" }));
+        const { names, ...rest } = stored;
+        // frühere Fassung: „Namen an/aus“ statt der dreistufigen Beschriftung
+        const labels: LabelMode = rest.labels ?? (names === false ? "numbers" : "names");
+        setOptions((current) => ({ ...current, ...rest, labels, selected: Array.isArray(rest.selected) ? rest.selected : [], title: "", subtitle: "" }));
         setColumnsTouched(true);
       }
     } catch { /* ohne Speicher gelten die Vorgaben */ }
@@ -72,7 +75,7 @@ export function ReportBuilder({ facilities, filters: currentFilters }: { facilit
     setError("");
   };
 
-  const setGrouping = (grouping: Grouping) => update({ grouping, ...(columnsTouched ? {} : { columns: defaultColumns(grouping) }) });
+const setGrouping = (grouping: Grouping) => update({ grouping, selected: [], ...(grouping === "none" ? { combine: false } : {}), ...(columnsTouched ? {} : { columns: defaultColumns(grouping) }) });
   const toggleColumn = (key: ColumnKey) => {
     setColumnsTouched(true);
     update({ columns: options.columns.includes(key) ? options.columns.filter((item) => item !== key) : COLUMNS.map((column) => column.key as ColumnKey).filter((item) => item === key || options.columns.includes(item)) });
@@ -80,13 +83,22 @@ export function ReportBuilder({ facilities, filters: currentFilters }: { facilit
   const toggleLayer = (key: ReportLayer) => update({ layers: options.layers.includes(key) ? options.layers.filter((item) => item !== key) : [...options.layers, key] });
 
   const plan = useMemo(() => planReport(options, facilities, filters), [facilities, filters, options]);
+  const choice = useMemo(() => chooseGroups(facilities, options), [facilities, options]);
+  const chosenIds = new Set(choice.chosen.map((group) => group.id));
+  const toggleGroup = (id: string) => {
+    const current = options.selected.length ? options.selected.filter((item) => choice.all.some((group) => group.id === item)) : [];
+    const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
+    update({ selected: next.length === choice.all.length ? [] : next });
+  };
   const sample = plan.sections.find((section) => section.kind === "group") ?? plan.sections[0];
   const grouping = GROUPINGS.find((item) => item.key === options.grouping) ?? GROUPINGS[0];
   const groupCount = plan.sections.filter((section) => section.kind === "group").length;
   const nothing = !facilities.length || (!options.map && !options.table && !options.facts);
-  const paperLabel = options.paper === "a3" ? "A3 quer" : "A4 quer";
+const paperLabel = `${options.paper === "a3" ? "A3" : "A4"} ${options.orientation === "portrait" ? "hoch" : "quer"}`;
+  const counted = plan.facilities.length;
+  const combined = options.combine && options.grouping !== "none";
   const summary = facilities.length
-    ? `${facilities.length.toLocaleString("de-DE")} ${facilities.length === 1 ? "Einrichtung" : "Einrichtungen"} der aktuellen Auswahl${options.grouping === "none" ? "" : ` · ${grouping.phrase} (${groupCount})`} · ${paperLabel} · etwa ${plan.pages} ${plan.pages === 1 ? "Seite" : "Seiten"}`
+    ? `${counted.toLocaleString("de-DE")} ${counted === 1 ? "Einrichtung" : "Einrichtungen"}${choice.everything ? " der aktuellen Auswahl" : ` in ${choice.chosen.length} ${choice.chosen.length === 1 ? grouping.noun : grouping.plural === "Träger" ? "Trägern" : `${grouping.plural}n`}`}${options.grouping === "none" ? "" : combined ? " · zusammen auf einer Karte" : ` · ${grouping.phrase} (${groupCount})`} · ${paperLabel} · etwa ${plan.pages} ${plan.pages === 1 ? "Seite" : "Seiten"}`
     : "Die aktuelle Auswahl enthält keine Einrichtung.";
 
   async function run(format: ReportFormat) {
@@ -100,7 +112,7 @@ export function ReportBuilder({ facilities, filters: currentFilters }: { facilit
         onProgress: setProgress,
         cancelled: () => cancelRef.current,
       });
-      const name = `${datedName(`${finished.title} ${finished.subtitle}`.slice(0, 90))}-${options.paper}.${format === "pdf" ? "pdf" : "docx"}`;
+      const name = `${datedName(`${finished.title} ${finished.subtitle}`.slice(0, 90))}-${options.paper}-${options.orientation === "portrait" ? "hoch" : "quer"}.${format === "pdf" ? "pdf" : "docx"}`;
       downloadBlob(blob, name);
       setResult(`${format === "pdf" ? "PDF" : "Word-Dokument"} gespeichert: ${name} (${megabytes(blob.size)}${format === "pdf" ? `, ${finished.pages} ${finished.pages === 1 ? "Seite" : "Seiten"}` : ""}).`);
     } catch (caught) {
@@ -155,9 +167,21 @@ export function ReportBuilder({ facilities, filters: currentFilters }: { facilit
                   ))}
                 </div>
               </div>
+              {options.grouping !== "none" && (
+                <div className="report-field">
+                  <span>{grouping.plural} im Bericht <em>{choice.everything ? "alle" : `${choice.chosen.length} von ${choice.all.length}`}</em></span>
+                  <div aria-label={`${grouping.plural} im Bericht`} className="report-chips report-chips-small" role="group">
+                    <button aria-pressed={choice.everything} onClick={() => update({ selected: [] })} type="button">Alle</button>
+                    {choice.all.map((group) => (
+                      <button aria-pressed={!choice.everything && chosenIds.has(group.id)} key={group.id} onClick={() => toggleGroup(group.id)} title={`${group.facilities.length} ${group.facilities.length === 1 ? "Kita" : "Kitas"}`} type="button">{group.title}</button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="report-checks">
+                <Check checked={combined} disabled={options.grouping === "none"} label="Zusammen auf einer Karte statt je ein Abschnitt" onChange={(combine) => update({ combine })} />
                 <Check checked={options.cover} label="Deckblatt" onChange={(cover) => update({ cover })} />
-                <Check checked={options.overview && options.grouping !== "none"} disabled={options.grouping === "none"} label="Übersichtsseite mit Summen je Gruppe" onChange={(overview) => update({ overview })} />
+                <Check checked={options.overview && options.grouping !== "none" && !combined} disabled={options.grouping === "none" || combined} label="Übersichtsseite mit Summen je Gruppe" onChange={(overview) => update({ overview })} />
               </div>
             </fieldset>
 
@@ -213,8 +237,16 @@ export function ReportBuilder({ facilities, filters: currentFilters }: { facilit
                   <button aria-pressed={options.colourBy === "catchment"} onClick={() => update({ colourBy: "catchment" })} type="button">nach Grundschulbezirk</button>
                 </div>
               </div>
+              <div className="report-field">
+                <span>Beschriftung der Kita-Punkte</span>
+                <div aria-label="Beschriftung der Kita-Punkte" className="report-chips" role="group">
+                  <button aria-pressed={options.labels === "names"} onClick={() => update({ labels: "names" })} title="Namensschild an jedem Punkt; in Word verschiebbar und änderbar" type="button">Namen</button>
+                  <button aria-pressed={options.labels === "numbers"} onClick={() => update({ labels: "numbers" })} title="Nur die Nummer – der Name steht in der Tabelle" type="button">Nur Nummern</button>
+                  <button aria-pressed={options.labels === "none"} onClick={() => update({ labels: "none" })} title="Schlichte Punkte ohne Nummer und Namen" type="button">Keine</button>
+                </div>
+                <small>Bei mehr als 42 Kitas auf einer Karte entfallen die Namen, die Nummern bleiben.</small>
+              </div>
               <div className="report-checks">
-                <Check checked={options.names} disabled={mapOff} label="Kita-Namen an den Punkten" onChange={(names) => update({ names })} />
                 <Check checked={options.neighbours && options.grouping !== "none"} disabled={mapOff || options.grouping === "none"} label="Übrige Kitas blass zeigen" onChange={(neighbours) => update({ neighbours })} />
               </div>
             </fieldset>
@@ -227,13 +259,20 @@ export function ReportBuilder({ facilities, filters: currentFilters }: { facilit
               </label>
               <label className="report-field">
                 <span>Untertitel</span>
-                <input className="input" maxLength={140} onChange={(event) => update({ subtitle: event.target.value })} placeholder={defaultSubtitle(filters, options.grouping)} type="text" value={options.subtitle} />
+<input className="input" maxLength={140} onChange={(event) => update({ subtitle: event.target.value })} placeholder={plan.subtitle || defaultSubtitle(filters, options.grouping)} type="text" value={options.subtitle} />
               </label>
               <div className="report-field">
                 <span>Papierformat</span>
                 <div aria-label="Papierformat" className="report-chips" role="group">
-                  <button aria-pressed={options.paper === "a3"} onClick={() => update({ paper: "a3" })} type="button">A3 quer</button>
-                  <button aria-pressed={options.paper === "a4"} onClick={() => update({ paper: "a4" })} type="button">A4 quer</button>
+                  <button aria-pressed={options.paper === "a4"} onClick={() => update({ paper: "a4" })} type="button">A4</button>
+                  <button aria-pressed={options.paper === "a3"} onClick={() => update({ paper: "a3" })} type="button">A3</button>
+                </div>
+              </div>
+              <div className="report-field">
+                <span>Ausrichtung</span>
+                <div aria-label="Ausrichtung" className="report-chips" role="group">
+                  <button aria-pressed={options.orientation === "landscape"} onClick={() => update({ orientation: "landscape" })} type="button">Querformat</button>
+                  <button aria-pressed={options.orientation === "portrait"} onClick={() => update({ orientation: "portrait" })} type="button">Hochformat</button>
                 </div>
               </div>
             </fieldset>
@@ -241,7 +280,7 @@ export function ReportBuilder({ facilities, filters: currentFilters }: { facilit
 
           <aside aria-label="Seitenaufbau" className="report-preview">
             <span className="report-preview-title">So ist eine Seite aufgebaut</span>
-            <div className="report-sheet" data-layout={!sample ? "none" : !sample.map ? "table" : !sample.table ? "map" : sample.layout} data-paper={options.paper}>
+            <div className="report-sheet" data-layout={!sample ? "none" : !sample.map ? "table" : !sample.table ? "map" : sample.layout} data-orientation={options.orientation} data-paper={options.paper}>
               <i className="report-sheet-kicker" />
               <b>{sample?.heading ?? "–"}</b>
               <i className="report-sheet-rule" />
@@ -263,7 +302,7 @@ export function ReportBuilder({ facilities, filters: currentFilters }: { facilit
               <li>{groupCount} {groupCount === 1 ? "Abschnitt" : "Abschnitte"}{options.grouping === "none" ? "" : ` ${grouping.phrase}`}</li>
               {sample?.table && <li>Tabelle mit {sample.table.columns.length} Spalten{sample.numbered ? ", Nummern wie auf der Karte" : ""}</li>}
             </ul>
-            <p>Word: Überschriften, Texte und Tabellen bleiben echte Word-Elemente – Deckblatt, Notizen oder eigene Spalten lassen sich direkt ergänzen.</p>
+<p>Word: Überschriften, Texte und Tabellen bleiben echte Word-Elemente. Die Namensschilder auf den Karten sind eigene Textfelder – verschieben, umbenennen oder löschen geht direkt in Word.</p>
           </aside>
         </div>
       )}

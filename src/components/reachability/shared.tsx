@@ -1,12 +1,14 @@
 "use client";
 
 import type * as Leaflet from "leaflet";
+import { useCallback, useEffect, useState } from "react";
 import { ApiError, geo, type Isoline, type TravelMode } from "@/lib/api";
 import { addresses, dashboard, districtPath, facilityKey, googleMapsUrl, operatorLabel } from "@/lib/data";
 import { num } from "@/lib/format";
 import { BASE_PATH } from "@/lib/paths";
-import { escapeHtml } from "@/lib/schools";
-import type { MapHandle } from "../maps/map-frame";
+import type { ExportTable } from "@/lib/export-tools";
+import { escapeHtml, primarySchools, type School, secondarySchools } from "@/lib/schools";
+import { declutterLabels, type MapExportPoint, type MapHandle, type MapLayerState } from "../maps/map-frame";
 import { Icon } from "../icons";
 
 // ---------------------------------------------------------------- Daten
@@ -209,6 +211,8 @@ export type KitaState = "normal" | "reached" | "dimmed" | "selected" | "hidden";
 
 export type KitaMarkers = {
   setStates: (pick: (kita: Kita) => KitaState) => void;
+  /** Namen als feste Schildchen an den Punkten (nicht an blassen oder ausgeblendeten). */
+  setNames: (show: boolean) => void;
   /** Fliegt zur Kita und öffnet ihr Popup (falls vorhanden). */
   focus: (key: string) => void;
   remove: () => void;
@@ -248,6 +252,38 @@ export function createKitaMarkers(
   const { L, map } = handle;
   const group = L.layerGroup().addTo(map);
   const markers = new Map<string, Leaflet.Marker>();
+  const states = new Map<string, KitaState>();
+  const labelled = new Set<string>();
+  let namesOn = false;
+  let tidyTimer = 0;
+
+  const hoverTip = (kita: Kita, marker: Leaflet.Marker) => {
+    marker.bindTooltip(`${escapeHtml(kita.name)} · ${escapeHtml(kita.district)}`, { direction: "top", offset: [0, -8] });
+  };
+  /** Feste Namensschildchen setzen oder zurücknehmen – nur dort, wo sich etwas ändert. */
+  const applyNames = () => {
+    let changed = false;
+    for (const kita of kitas) {
+      const marker = markers.get(kita.key);
+      if (!marker) continue;
+      const state = states.get(kita.key) ?? "normal";
+      const want = namesOn && state !== "dimmed" && state !== "hidden";
+      if (want === labelled.has(kita.key)) continue;
+      changed = true;
+      marker.unbindTooltip();
+      if (want) {
+        labelled.add(kita.key);
+        marker.bindTooltip(escapeHtml(kita.name), { className: "map-kita-label", direction: "right", offset: [state === "selected" ? 12 : 9, 0], opacity: 1, permanent: true });
+      } else {
+        labelled.delete(kita.key);
+        hoverTip(kita, marker);
+      }
+    }
+    if (changed || namesOn) {
+      window.clearTimeout(tidyTimer);
+      tidyTimer = window.setTimeout(() => declutterLabels(handle.container), 90);
+    }
+  };
 
   for (const kita of kitas) {
     const marker = L.marker([kita.lat, kita.lng], {
@@ -256,7 +292,7 @@ export function createKitaMarkers(
       keyboard: true,
       riseOnHover: true,
     });
-    marker.bindTooltip(`${escapeHtml(kita.name)} · ${escapeHtml(kita.district)}`, { direction: "top", offset: [0, -8] });
+    hoverTip(kita, marker);
     if (options.popup) marker.bindPopup(options.popup(kita));
     if (options.onClick) marker.on("click", () => options.onClick?.(kita));
     marker.addTo(group);
@@ -270,6 +306,7 @@ export function createKitaMarkers(
         const element = marker?.getElement();
         if (!marker || !element) continue;
         const state = pick(kita);
+        states.set(kita.key, state);
         const style = STATE_STYLE[state];
         element.style.setProperty("--colour", style.colour);
         element.style.setProperty("--size", style.size);
@@ -278,6 +315,11 @@ export function createKitaMarkers(
         element.style.display = state === "hidden" ? "none" : "";
         marker.setZIndexOffset(style.z);
       }
+      applyNames();
+    },
+    setNames(show) {
+      namesOn = show;
+      applyNames();
     },
     focus(key) {
       const kita = kitaByKey.get(key);
@@ -287,6 +329,7 @@ export function createKitaMarkers(
       if (marker.getPopup()) window.setTimeout(() => marker.openPopup(), 650);
     },
     remove() {
+      window.clearTimeout(tidyTimer);
       group.remove();
       markers.clear();
     },
@@ -352,6 +395,113 @@ export function KitaViewSwitch({ value, onChange, title = "Kitas" }: { value: Ki
   );
 }
 
+// ---------------------------------------------------------------- Namen der Kitas
+
+const NAMES_STORE = "kita-mainz:kita-namen";
+
+/**
+ * Schalter „Namen der Kitas“: ohne eigene Wahl sind die Namen an, sobald es ein Ergebnis gibt (`auto`);
+ * eine ausdrückliche Wahl gilt für alle Erreichbarkeitskarten und bleibt beim nächsten Besuch erhalten.
+ */
+export function useKitaNames(auto: boolean): [boolean, (show: boolean) => void] {
+  const [choice, setChoice] = useState<boolean | null>(null);
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(NAMES_STORE);
+      if (stored === "an" || stored === "aus") setChoice(stored === "an");
+    } catch { /* ohne Speicher gilt die Vorgabe */ }
+  }, []);
+  const set = useCallback((show: boolean) => {
+    setChoice(show);
+    try { window.localStorage.setItem(NAMES_STORE, show ? "an" : "aus"); } catch { /* nicht schlimm */ }
+  }, []);
+  return [choice ?? auto, set];
+}
+
+/** Ankreuzfeld „Namen der Kitas“ – für das Ebenen-Fenster, die Karte und die Seitenleiste. */
+export function KitaNamesToggle({ value, onChange, disabled, label = "Namen der Kitas", className = "reach-names" }: {
+  value: boolean; onChange: (show: boolean) => void; disabled?: boolean; label?: string; className?: string;
+}) {
+  return (
+    <label className={className} data-disabled={disabled || undefined}>
+      <input checked={value && !disabled} disabled={disabled} onChange={(event) => onChange(event.target.checked)} type="checkbox" />
+      <span>{label}</span>
+    </label>
+  );
+}
+
+// ---------------------------------------------------------------- Schulen auf der Karte
+
+/** all: alle Schulen der eingeschalteten Schul-Ebenen · inside: nur Schulen in der Fläche · off: keine */
+export type SchoolView = "all" | "inside" | "off";
+
+const SCHOOL_VIEW_LABEL: Record<SchoolView, string> = { all: "Alle", inside: "In der Fläche", off: "Aus" };
+
+export function SchoolViewSwitch({ value, onChange, title = "Schulen" }: { value: SchoolView; onChange: (view: SchoolView) => void; title?: string }) {
+  return (
+    <div className="reach-kitaview">
+      <span>{title}</span>
+      <div aria-label="Schulen auf der Karte" className="seg" role="group">
+        {(["all", "inside", "off"] as const).map((key) => (
+          <button aria-pressed={value === key} key={key} onClick={() => onChange(key)} type="button">{SCHOOL_VIEW_LABEL[key]}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Verbindet den Schalter „Schulen: Alle / In der Fläche / Aus“ mit den Schul-Ebenen der Karte:
+ * „Alle“ und „In der Fläche“ schalten die Grundschulen ein, falls keine Schul-Ebene an ist; „Aus“ schaltet beide aus.
+ * Wird im Ebenen-Fenster eine Schul-Ebene von Hand geschaltet, zeigt der Schalter das an.
+ */
+export function useSchoolView(handle: () => MapHandle | null) {
+  const [mode, setMode] = useState<"all" | "inside">("all");
+  const [layers, setLayers] = useState({ primary: false, secondary: false });
+  const onLayerState = useCallback((state: MapLayerState) => {
+    const primary = state.active.has("primarySchools");
+    const secondary = state.active.has("secondarySchools");
+    setLayers((current) => (current.primary === primary && current.secondary === secondary ? current : { primary, secondary }));
+  }, []);
+  const anyLayer = layers.primary || layers.secondary;
+  const view: SchoolView = anyLayer ? mode : "off";
+  const setView = useCallback((next: SchoolView) => {
+    const map = handle();
+    if (next === "off") {
+      map?.setLayer("primarySchools", false);
+      map?.setLayer("secondarySchools", false);
+      return;
+    }
+    setMode(next);
+    if (!anyLayer) map?.setLayer("primarySchools", true);
+  }, [anyLayer, handle]);
+  return { view, setView, layers, onLayerState };
+}
+
+/** Schulen der eingeschalteten Schul-Ebenen, die den Test bestehen (z. B. „liegt in der Fläche“). */
+export function schoolsShown(layers: { primary: boolean; secondary: boolean }, test: (school: School) => boolean) {
+  return [...(layers.primary ? primarySchools : []), ...(layers.secondary ? secondarySchools : [])].filter(test);
+}
+
+/** Tabelle „Schulen in der Fläche“ für PDF und Word. `zone` ergänzt bei mehreren Flächen die Spalte „Fläche“. */
+export function schoolTable(title: string, items: School[], zone?: (school: School) => string): ExportTable {
+  return {
+    title,
+    columns: ["Schule", "Schulart", "Adresse", ...(zone ? ["Fläche"] : [])],
+    widths: [3.4, 2.2, 3.2, ...(zone ? [1] : [])],
+    alignRight: [],
+    rows: items.map((school) => [school.officialName, school.category === "primary" ? "Grundschule" : `Weiterführende Schule (${school.type})`, school.address, ...(zone ? [zone(school)] : [])]),
+    emptyNote: `Schulen: Keine Schule der eingeschalteten Ebenen liegt in ${zone ? "den Flächen" : "der Fläche"}.`,
+  };
+}
+
+/** Kita als Punkt für die Exporte der Karte. */
+export function kitaPoint(kita: Kita, colour: string, muted = false): MapExportPoint {
+  return { key: kita.key, lat: kita.lat, lng: kita.lng, name: kita.name, colour, ...(muted ? { muted: true } : {}) };
+}
+
+export const KITA_POINT = { reached: "#0f5b68", normal: "#15181b", selected: "#b3121c", muted: "#8a8f94" } as const;
+
 type Polygons = number[][][][];
 
 /** Alle Teilflächen einer Erreichbarkeitsfläche als Liste von Polygonen. */
@@ -402,12 +552,13 @@ export function sumPlaces(items: Kita[]) {
 }
 
 /** Tabelle „Kitas in der Fläche“ fürs Word-Dokument, mit Summenzeile. */
-export function kitaTable(title: string, items: Kita[], extra?: { column: string; value: (kita: Kita) => string | number }) {
+export function kitaTable(title: string, items: Kita[], extra?: { column: string; value: (kita: Kita) => string | number }): ExportTable {
   const sum = sumPlaces(items);
   return {
     title,
+    rowKeys: items.map((kita) => kita.key),
     columns: ["Kita", "Stadtteil", ...(extra ? [extra.column] : []), "U2", "Ü2", "Ü6", "Plätze"],
-    widths: [3.4, 2.1, ...(extra ? [1.3] : []), 0.9, 0.9, 0.9, 1.1],
+    widths: [3.4, 2.1, ...(extra ? [1.3] : []), 0.8, 1, 0.8, 1.1],
     alignRight: extra ? [3, 4, 5, 6] : [2, 3, 4, 5],
     rows: [
       ...items.map((kita) => [kita.name, kita.district, ...(extra ? [extra.value(kita)] : []), kita.u2, kita.ue2, kita.ue6, kita.total]),

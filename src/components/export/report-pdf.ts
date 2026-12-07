@@ -6,7 +6,7 @@ import type { jsPDF as JsPdf } from "jspdf";
 import { addressFor, type Facility } from "@/lib/data";
 import type { ExportCell, ExportImage } from "@/lib/export-tools";
 import { asset } from "@/lib/paths";
-import { bodyTop, factsTop, type Geometry, type PlannedTable, type ReportOptions, type ReportPlan, type SectionPlan } from "./report-model";
+import { bodyTop, factsTop, type Geometry, type PlannedTable, type ReportPlan, type SectionPlan, TABLE_GAP, TABLE_TITLE_ROOM } from "./report-model";
 
 type Rgb = [number, number, number];
 const INK: Rgb = [21, 24, 27];
@@ -74,13 +74,35 @@ function fitText(pen: Pen, text: string, width: number) {
   return `${cut.trimEnd()}…`;
 }
 
+/** Zeilenumbruch für Tabellenzellen: an Leerzeichen, bei langen Wörtern auch nach „/“ und „-“ – nie mitten im Wort, solange es anders geht. */
+function wrapCell(pen: Pen, text: string, width: number): string[] {
+  const { pdf } = pen;
+  const fits = (value: string) => pdf.getTextWidth(value) <= width;
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const joined = line ? `${line} ${word}` : word;
+    if (fits(joined)) { line = joined; continue; }
+    const parts = fits(word) ? [word] : word.split(/(?<=[/-])/);
+    parts.forEach((part, index) => {
+      const candidate = !line ? part : index === 0 ? `${line} ${part}` : `${line}${part}`;
+      if (!line || fits(candidate)) line = candidate;
+      else { lines.push(line); line = part; }
+    });
+  }
+  if (line) lines.push(line);
+  return lines.flatMap((entry) => (fits(entry) ? [entry] : (pdf.splitTextToSize(entry, width) as string[])));
+}
+
 function cellText(value: ExportCell) {
   return typeof value === "number" ? value.toLocaleString("de-DE") : String(value);
 }
 
 // ---------------------------------------------------------------- Seitenkopf
 
-function sectionHead(pen: Pen, section: { kicker: string; heading: string; lead?: string; facts: { label: string; value: string }[] }, continued: false | "Einrichtungen" | "Summen" | "Fortsetzung" = false) {
+type Continued = false | "Einrichtungen" | "Summen" | "Fortsetzung" | "Tabellen";
+
+function sectionHead(pen: Pen, section: { kicker: string; heading: string; lead?: string; facts: { label: string; value: string }[] }, continued: Continued = false) {
   const { pdf, geo, s } = pen;
   const x = geo.margin;
   setFont(pen, "bold", 6.8, RED);
@@ -148,7 +170,7 @@ function drawTable(pen: Pen, table: PlannedTable, run: TableRun) {
     const wrapped = row.map((value, index) => {
       const text = cellText(value);
       if (!table.textColumns.includes(index)) return [text];
-      const lines = pdf.splitTextToSize(text, table.mm[index] - padX * 2) as string[];
+      const lines = wrapCell(pen, text, table.mm[index] - padX * 2);
       if (lines.length <= 2) return lines;
       return [lines[0], fitText(pen, lines.slice(1).join(" "), table.mm[index] - padX * 2)];
     });
@@ -174,6 +196,26 @@ function drawTable(pen: Pen, table: PlannedTable, run: TableRun) {
     y += height;
     if (!total) rule(pen, run.x, y, right, RULE, 0.15);
     else rule(pen, run.x, y, right, INK, 0.2);
+  });
+  return y;
+}
+
+/** Mehrere Tabellen untereinander, jede mit ihrem Titel; bricht bei Bedarf auf neue Seiten um. */
+function drawTables(pen: Pen, tables: PlannedTable[], run: TableRun) {
+  const { pdf, geo, s } = pen;
+  let y = run.y;
+  let bottom = run.bottom;
+  tables.forEach((table, index) => {
+    if (index) y += TABLE_GAP * s;
+    // Titel, Kopfzeile und zwei Zeilen sollen zusammenbleiben
+    const needed = (table.title ? TABLE_TITLE_ROOM * s : 0) + geo.headRowHeight + geo.rowHeight * Math.min(2, table.rows.length);
+    if (y + needed > bottom) ({ y, bottom } = run.newPage());
+    if (table.title) {
+      setFont(pen, "bold", 8.6);
+      pdf.text(table.title, run.x, y + 3.4 * s);
+      y += TABLE_TITLE_ROOM * s;
+    }
+    y = drawTable(pen, table, { x: run.x, y, bottom, newPage: () => { const next = run.newPage(); bottom = next.bottom; return next; } });
   });
   return y;
 }
@@ -208,12 +250,16 @@ function drawNotes(pen: Pen, notes: string[], x: number, y: number, width: numbe
 
 function drawCover(pen: Pen, plan: ReportPlan, outline: GeoJSON.FeatureCollection | null, facilities: Facility[]) {
   const { pdf, geo, s } = pen;
-  const left = geo.margin + 6 * s;
-  const textWidth = geo.contentWidth * 0.52;
+  const portrait = geo.height > geo.width;
+  const left = geo.margin + 2 * s;
+  const textWidth = geo.contentWidth * (portrait ? 0.86 : 0.52);
 
   // Stadtumriss mit den Standorten der Auswahl – rechts, als ruhige Strichzeichnung
   if (outline) {
-    const box = { x: geo.margin + geo.contentWidth * 0.58, y: geo.margin + 10 * s, width: geo.contentWidth * 0.42, height: geo.height - geo.margin * 2 - 26 * s };
+    // Querformat: rechts neben dem Titel · Hochformat: unter dem Titelblock
+    const box = portrait
+      ? { x: geo.margin + geo.contentWidth * 0.14, y: geo.height * 0.5, width: geo.contentWidth * 0.72, height: geo.height * 0.5 - geo.margin - 14 * s }
+      : { x: geo.margin + geo.contentWidth * 0.58, y: geo.margin + 10 * s, width: geo.contentWidth * 0.42, height: geo.height - geo.margin * 2 - 26 * s };
     const rings: number[][][] = [];
     for (const feature of outline.features) {
       const geometry = feature.geometry;
@@ -255,9 +301,7 @@ function drawCover(pen: Pen, plan: ReportPlan, outline: GeoJSON.FeatureCollectio
     }
   }
 
-  const top = geo.height * 0.3;
-  pdf.setFillColor(RED[0], RED[1], RED[2]);
-  pdf.rect(geo.margin, top - 5.5 * s, 1.8 * s, 30 * s, "F");
+  const top = geo.height * (portrait ? 0.16 : 0.3);
   setFont(pen, "bold", 8, RED);
   pdf.text("KITA-BEDARFSPLAN MAINZ", left, top - 2 * s, { charSpace: 0.35 });
   setFont(pen, "serif", 33);
@@ -282,12 +326,12 @@ function drawCover(pen: Pen, plan: ReportPlan, outline: GeoJSON.FeatureCollectio
 export async function renderPdf(
   plan: ReportPlan,
   sections: PdfSection[],
-  options: ReportOptions,
-  extra: { outline?: GeoJSON.FeatureCollection | null; sources: string[] },
+  options: { cover: boolean },
+  extra: { outline?: GeoJSON.FeatureCollection | null; sources: string[]; onPages?: (count: number) => void },
 ): Promise<Blob> {
   const [{ jsPDF }, fontData] = await Promise.all([import("jspdf"), loadFonts()]);
   const geo = plan.geometry;
-  const pdf = new jsPDF({ compress: true, format: geo.paper, orientation: "landscape", unit: "mm" });
+  const pdf = new jsPDF({ compress: true, format: geo.paper, orientation: geo.orientation, unit: "mm" });
   let fonts: Fonts = { sans: ["helvetica", "normal"], bold: ["helvetica", "bold"], serif: ["times", "bold"] };
   if (fontData) {
     FONT_FILES.forEach((font, index) => {
@@ -299,7 +343,7 @@ export async function renderPdf(
   pdf.setProperties({ title: plan.title, subject: plan.subtitle, creator: "Kita-Bedarfsplan Mainz" });
   const pen: Pen = { pdf, geo, fonts, s: geo.scale };
   let first = true;
-  const page = () => { if (first) first = false; else pdf.addPage(geo.paper, "landscape"); };
+  const page = () => { if (first) first = false; else pdf.addPage(geo.paper, geo.orientation); };
   const unnumbered = new Set<number>();
 
   if (options.cover) {
@@ -313,17 +357,18 @@ export async function renderPdf(
     sectionHead(pen, section);
     const top = bodyTop(geo, { lead: Boolean(section.lead), facts: section.facts.length > 0 });
     const continuedTop = geo.ruleY + 4.5 * geo.scale;
-    const newPage = (label: "Einrichtungen" | "Summen" | "Fortsetzung" = "Fortsetzung") => {
-      pdf.addPage(geo.paper, "landscape");
+    const newPage = (label: Exclude<Continued, false> = "Fortsetzung") => {
+      pdf.addPage(geo.paper, geo.orientation);
       sectionHead(pen, section, label);
       return { y: continuedTop, bottom: geo.bodyBottom };
     };
     const x = geo.margin;
 
-    if (section.layout === "side" && section.image && section.table && section.map) {
+    const tables = section.tables ?? (section.table ? [section.table] : []);
+    if (section.layout === "side" && section.image && tables.length && section.map) {
       const drawn = await drawImage(pen, section.image, x, top, section.map.width, section.map.height, `karte-${index}`);
       if (section.notes.length) drawNotes(pen, section.notes, x, top + drawn.height + 3.6 * geo.scale, section.map.width);
-      drawTable(pen, section.table, { x: x + geo.contentWidth - section.table.widthMm, y: top, bottom: geo.bodyBottom, newPage });
+      drawTables(pen, tables, { x: x + geo.contentWidth - tables[0].widthMm, y: top, bottom: geo.bodyBottom, newPage });
       continue;
     }
 
@@ -334,10 +379,10 @@ export async function renderPdf(
       if (section.notes.length) y = drawNotes(pen, section.notes, x, y + 3.6 * geo.scale, geo.contentWidth) - 1.5 * geo.scale;
       y += geo.gap;
     }
-    if (section.table) {
+    if (tables.length) {
       let bottom = geo.bodyBottom;
       if (section.image && section.tableOnNewPage) ({ y, bottom } = newPage(section.kind === "overview" ? "Summen" : "Einrichtungen"));
-      const end = drawTable(pen, section.table, { x, y, bottom, newPage });
+      const end = drawTables(pen, tables, { x, y, bottom, newPage });
       if (!section.image && section.notes.length && end + 8 * geo.scale < geo.bodyBottom) drawNotes(pen, section.notes, x, end + 5 * geo.scale, geo.contentWidth);
     }
   }
@@ -354,5 +399,6 @@ export async function renderPdf(
     const room = geo.contentWidth - pdf.getTextWidth(pageText) - 8;
     pdf.text(fitText(pen, [plan.footer, ...extra.sources].join(" · "), room), geo.margin, geo.footerY);
   }
+  extra.onPages?.(count);
   return pdf.output("blob");
 }

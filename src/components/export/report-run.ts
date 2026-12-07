@@ -4,9 +4,9 @@
 import { BASEMAPS } from "@/components/maps/map-frame";
 import { catchmentNote } from "@/lib/boundaries";
 import { dashboard, type Facility } from "@/lib/data";
-import { buildWordDocument, type ExportImage, type WordSection } from "@/lib/export-tools";
+import { buildWordDocument, type WordSection } from "@/lib/export-tools";
 import { createMapRenderer, loadMapData } from "./report-maps";
-import { bodyTop, planReport, type ReportFilters, type ReportOptions, type ReportPlan } from "./report-model";
+import { planReport, type ReportFilters, type ReportOptions, type ReportPlan } from "./report-model";
 import { type PdfSection, renderPdf } from "./report-pdf";
 
 export type ReportFormat = "pdf" | "word";
@@ -16,42 +16,35 @@ export class ReportCancelled extends Error {
   constructor() { super("Abgebrochen."); }
 }
 
-function wordSections(plan: ReportPlan, sections: PdfSection[], options: ReportOptions): WordSection[] {
+/** Abschnitte des Seitenplans als Word-Abschnitte – Karten in genau der geplanten Größe. */
+export function wordSections(plan: ReportPlan, sections: PdfSection[]): WordSection[] {
   const geo = plan.geometry;
-  // Word setzt etwas großzügiger als das PDF – Bilder deshalb eine Spur kleiner halten.
-  const wordBody = geo.height - (options.paper === "a3" ? 18 : 15) * 2 - 12;
-  return sections.flatMap((section, index): WordSection[] => {
-    const headRoom = 21 + (section.lead ? 10 : 0) + (section.facts.length ? 20 : 0) + (!options.cover && index === 0 ? 22 : 0);
-    // Lange Hinweise brechen in Word auf A4 in zwei Zeilen um.
-    const noteRoom = section.notes.reduce((sum, note) => sum + (note.length > 140 ? 9 : 5), 0);
-    const room = wordBody - headRoom - noteRoom - 6;
-    const image: ExportImage | undefined = section.image;
-    const table = section.table ? { ...section.table, compact: true } : undefined;
+  return sections.flatMap((section): WordSection[] => {
+    const tables = (section.tables ?? (section.table ? [section.table] : [])).map((table) => ({ ...table, compact: true }));
     const base: WordSection = {
       kicker: section.kicker,
       heading: section.heading,
       lead: section.lead,
       facts: section.facts.length ? section.facts : undefined,
-      image,
-      tables: table ? [table] : undefined,
+      image: section.image,
+      tables: tables.length ? tables : undefined,
       notes: section.notes,
+      layout: "stack",
+      tableWidthMm: tables.length ? Math.max(...tables.map((table) => table.widthMm)) : undefined,
     };
-    if (section.layout === "side" && image && table && section.map) {
-      return [{ ...base, layout: "side" as const, sideRatio: (section.map.width + geo.gap) / geo.contentWidth, imageMaxHeightMm: Math.min(room, section.map.height) }];
+    if (!section.image || !section.map) return [base];
+    const size = { imageMaxWidthMm: section.map.width, imageMaxHeightMm: section.map.height };
+    if (section.layout === "side" && tables.length) {
+      return [{ ...base, ...size, layout: "side", sideRatio: (section.map.width + geo.gap) / geo.contentWidth }];
     }
-    if (image && section.map && table && section.tableOnNewPage) {
+    if (tables.length && section.tableOnNewPage) {
       // Wie im PDF: die Karte füllt die erste Seite, die Tabelle beginnt sauber auf der nächsten.
       return [
-        { ...base, tables: undefined, notes: [], layout: "stack" as const, imageMaxHeightMm: Math.max(50, room + noteRoom), imageMaxWidthMm: section.map.width },
-        { kicker: section.kicker, heading: `${section.heading} – ${section.kind === "overview" ? "Summen" : "Einrichtungen"}`, tables: [table], notes: section.notes, layout: "stack" as const },
+        { ...base, ...size, tables: undefined },
+        { kicker: section.kicker, heading: `${section.heading} – ${section.kind === "overview" ? "Summen" : "Einrichtungen"}`, tables, notes: [], layout: "stack", tableWidthMm: base.tableWidthMm },
       ];
     }
-    if (image && section.map) {
-      const top = bodyTop(geo, { lead: Boolean(section.lead), facts: section.facts.length > 0 });
-      const share = section.map.height / (geo.bodyBottom - top);
-      return [{ ...base, layout: "stack" as const, imageMaxHeightMm: Math.max(50, room * Math.min(1, share) - 4), imageMaxWidthMm: section.map.width }];
-    }
-    return [{ ...base, layout: "stack" as const }];
+    return [{ ...base, ...size }];
   });
 }
 
@@ -66,7 +59,7 @@ export async function createReport(
   hooks.onProgress({ done: 0, total: 1, label: "Grenzen und Daten werden geladen …" });
   const data = await loadMapData(options);
   check();
-  const plan = planReport(options, facilities, filters, { catchmentNote: catchmentNote(data.catchments) });
+  const plan = planReport(options, facilities, filters, { catchmentNote: catchmentNote(data.catchments), format });
   const withMap = plan.sections.filter((section) => section.map);
   const total = withMap.length + 1;
   const sections: PdfSection[] = plan.sections.map((section) => ({ ...section }));
@@ -80,7 +73,8 @@ export async function createReport(
         if (!section.map) continue;
         check();
         hooks.onProgress({ done, total, label: `Karte ${done + 1} von ${withMap.length}: ${section.heading}` });
-        section.image = await renderer.render(section);
+        section.image = await renderer.render(section, format === "word");
+        if (section.image.remark) section.notes = [...section.notes, section.image.remark];
         done += 1;
       }
     } finally {
@@ -103,10 +97,12 @@ export async function createReport(
     title: plan.title,
     subtitle: plan.subtitle,
     paper: options.paper,
-    orientation: "landscape",
+    orientation: options.orientation,
+    marginMm: plan.geometry.margin,
+    plainStart: true,
     cover: options.cover ? { kicker: "Kita-Bedarfsplan Mainz", lines: [...plan.coverLines, ...sources.slice(1)] } : undefined,
     footer: [plan.footer, ...sources].join(" · "),
-    sections: wordSections(plan, sections, options),
+    sections: wordSections(plan, sections),
   });
   hooks.onProgress({ done: total, total, label: "Fertig." });
   return { blob, pages: plan.pages, plan };

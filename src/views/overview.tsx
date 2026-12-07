@@ -10,6 +10,7 @@ import { useApp } from "@/components/providers";
 import { YearScrubber } from "@/components/year-scrubber";
 import { dashboard, supplyAt, years } from "@/lib/data";
 import { num, pct, signed } from "@/lib/format";
+import { asset } from "@/lib/paths";
 import { type Metric, METRIC_LABEL } from "@/lib/supply";
 
 const { city } = dashboard;
@@ -53,6 +54,7 @@ export function OverviewView() {
   return (
     <div className="shell page">
       <PageHead
+        aside={<img alt="" className="pagehead-figure" height={560} src={asset("/images/start.svg")} width={2048} />}
         facts={[
           { label: "Stadtteile", value: dashboard.districts.length },
           { label: "Einrichtungen", value: dashboard.facilities.length },
@@ -149,7 +151,9 @@ export function OverviewView() {
         </div>
       </section>
 
-      <nav aria-label="Weiter im Bedarfsplan" className="doorways reveal" style={{ "--i": 5 } as React.CSSProperties}>
+      <nav aria-labelledby="weiter-titel" className="doorways reveal" style={{ "--i": 5 } as React.CSSProperties}>
+        <h2 id="weiter-titel">Weiter im Bedarfsplan</h2>
+        <ul>
         {[
           { href: "/stadtteile/", title: "Stadtteile vergleichen", text: "Bedarf, Plätze und Versorgungsgrad aller 15 Stadtteile in einer Tabelle." },
           { href: "/einrichtungen/", title: "Einrichtungen finden", text: `${dashboard.facilities.length} Kitas mit Plätzen, Trägern, Öffnungszeiten und Karte.` },
@@ -157,12 +161,15 @@ export function OverviewView() {
           { href: "/erreichbarkeit/", title: "Wege prüfen", text: "Welche Kitas sind von einer Adresse aus zu Fuß oder mit Bus und Bahn erreichbar?" },
           { href: "/simulator/", title: "Szenarien rechnen", text: "Was passiert, wenn Plätze, Kinderzahlen oder Ausbauziele sich ändern?" },
         ].map((item) => (
-          <Link href={item.href} key={item.href}>
-            <strong>{item.title}</strong>
-            <span>{item.text}</span>
-            <i aria-hidden="true">→</i>
-          </Link>
+          <li key={item.href}>
+            <Link href={item.href}>
+              <strong>{item.title}</strong>
+              <span>{item.text}</span>
+              <i aria-hidden="true">→</i>
+            </Link>
+          </li>
         ))}
+        </ul>
       </nav>
     </div>
   );

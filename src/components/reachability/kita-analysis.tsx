@@ -1,17 +1,18 @@
 "use client";
 
 import type * as Leaflet from "leaflet";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Isoline, Route, TravelMode } from "@/lib/api";
+import type { ExportTable } from "@/lib/export-tools";
 import { insideMainzBox, pointInCollection } from "@/lib/geo";
 import { num } from "@/lib/format";
 import { Icon } from "../icons";
-import { MapFrame, type MapExportConfig, type MapHandle } from "../maps/map-frame";
+import { MapFrame, type MapExportConfig, type MapHandle, type SchoolFilter } from "../maps/map-frame";
 import {
-  AREA_STYLE, BusyCard, ISOLINE_NOTE, KitaViewSwitch, MODE_LABEL, MODE_PHRASE, MinutesPicker, ModeSwitch, NOT_CONFIGURED, OUTSIDE_MAINZ,
-  ProblemNote, TRANSIT_NOTE, airDistance, areaFeature, areaKm2, createKitaMarkers, createPointMarker, distanceLabel, durationLabel,
-  kitaByKey, kitaFeature, kitaTable, kitas, pointFeature, pointLabel, polygonsOf, problemFrom, routing, validMinutes,
-  type Kita, type KitaMarkers, type KitaView,
+  AREA_STYLE, BusyCard, ISOLINE_NOTE, KITA_POINT, KitaNamesToggle, KitaViewSwitch, MODE_LABEL, MODE_PHRASE, MinutesPicker, ModeSwitch,
+  NOT_CONFIGURED, OUTSIDE_MAINZ, ProblemNote, SchoolViewSwitch, TRANSIT_NOTE, airDistance, areaFeature, areaKm2, createKitaMarkers,
+  createPointMarker, distanceLabel, durationLabel, kitaByKey, kitaFeature, kitaPoint, kitaTable, kitas, pointFeature, pointLabel, polygonsOf,
+  problemFrom, routing, schoolTable, schoolsShown, useKitaNames, useSchoolView, validMinutes, type Kita, type KitaMarkers, type KitaView,
 } from "./shared";
 import { AddressField, KitaField, type AddressPick } from "./suggest-field";
 
@@ -132,6 +133,25 @@ export function KitaAnalysis({ initialKita }: { initialKita: string | null }) {
       return kitaView === "all" ? "dimmed" : "hidden";
     });
   }, [mapReady, kita, area, kitaView]);
+
+  // ---- Namen der Kitas (an, sobald eine Fläche berechnet ist – oder wie zuletzt gewählt)
+  const areaShown = Boolean(kita && area && area.kitaKey === kita.key);
+  const [names, setNames] = useKitaNames(areaShown);
+  useEffect(() => {
+    if (mapReady) markersRef.current?.setNames(names);
+  }, [mapReady, names]);
+
+  // ---- Schulen: alle, nur in der Fläche oder aus
+  const getHandle = useCallback(() => handleRef.current, []);
+  const school = useSchoolView(getHandle);
+  const areaCollection = areaShown ? area!.collection : null;
+  const schoolFilter = useMemo<SchoolFilter | null>(
+    () => (school.view === "inside" && areaCollection
+      ? { key: `in:${area!.kitaKey}:${area!.minutes}:${area!.mode}`, test: (item) => pointInCollection([item.lng, item.lat], areaCollection) }
+      : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- die Fläche zählt als Ganzes
+    [school.view, areaCollection],
+  );
 
   // ---- Wegevergleich Adresse → Kita
   useEffect(() => {
@@ -298,13 +318,17 @@ export function KitaAnalysis({ initialKita }: { initialKita: string | null }) {
     },
     tables: () => {
       if (!kita) return [];
-      const tables = [{
+      const tables: ExportTable[] = [{
         title: "Gewählte Kita",
         columns: ["Kita", "Stadtteil", "Träger", "Plätze"],
         widths: [3, 2, 2.4, 1],
         alignRight: [3],
         rows: [[kita.name, kita.district, kita.operator, kita.total]],
+        rowKeys: [kita.key],
       }, ...(shownArea ? [kitaTable(`Weitere Kitas in ${shownArea.minutes} Minuten ${MODE_PHRASE[shownArea.mode]}`, insideKitas)] : [])];
+      if (shownArea && school.view !== "off") {
+        tables.push(schoolTable("Schulen in der Fläche", schoolsShown(school.layers, (item) => pointInCollection([item.lng, item.lat], shownArea.collection))));
+      }
       if (shownRoutes) {
         tables.push({
           title: `Weg von ${shownRoutes.from}`,
@@ -321,6 +345,26 @@ export function KitaAnalysis({ initialKita }: { initialKita: string | null }) {
       return tables;
     },
     notes: () => [ISOLINE_NOTE, ...(shownArea?.approximated ? [TRANSIT_NOTE] : []), "Plätze: genehmigte Plätze laut Kita-Bedarfsplan Mainz."],
+    // Punkte wie auf der Karte: gewählte Kita, dann die Kitas in der Fläche (Reihenfolge der Tabellen), bei „Alle“ die übrigen blass
+    points: () => {
+      if (!kita) return kitas.map((item) => kitaPoint(item, KITA_POINT.normal));
+      const points = [kitaPoint(kita, KITA_POINT.selected)];
+      if (kitaView === "off") return points;
+      const inside = new Set(insideKitas.map((item) => item.key));
+      points.push(...insideKitas.map((item) => kitaPoint(item, KITA_POINT.normal)));
+      if (kitaView === "all") points.push(...kitas.filter((item) => item.key !== kita.key && !inside.has(item.key)).map((item) => kitaPoint(item, KITA_POINT.muted, true)));
+      return points;
+    },
+    legend: () => {
+      if (!kita) return [{ colour: KITA_POINT.normal, label: "Kita" }];
+      const items: { colour: string; label: string; kind?: "dot" | "area" | "line" }[] = [{ colour: KITA_POINT.selected, label: "gewählte Kita" }];
+      if (kitaView !== "off" && insideKitas.length) items.push({ colour: KITA_POINT.normal, label: "weitere Kita in der Fläche" });
+      if (kitaView === "all") items.push({ colour: KITA_POINT.muted, label: "übrige Kitas" });
+      if (shownArea) items.push({ colour: AREA_STYLE.color, label: `${shownArea.minutes} Min. ${MODE_PHRASE[shownArea.mode]}`, kind: "area" });
+      if (compare) items.push({ colour: ROUTE_COLOUR, label: "Vergleichsadresse" });
+      if (shownRoutes) items.push({ colour: ROUTE_COLOUR, label: "Weg zur Kita", kind: "line" });
+      return items;
+    },
   };
   const transitNote = routes?.transit?.modeUsed === "approximated_transit" ? "Näherung" : undefined;
 
@@ -357,12 +401,25 @@ export function KitaAnalysis({ initialKita }: { initialKita: string | null }) {
           )}
           crosshair={Boolean(kita)}
           exports={exportsConfig}
+          onLayerState={school.onLayerState}
           onMapClick={onMapClick}
-          panelExtra={<KitaViewSwitch onChange={setKitaView} title={kita ? "Übrige Kitas" : "Kitas (nach Auswahl einer Kita)"} value={kitaView} />}
+          panelExtra={(
+            <>
+              <KitaViewSwitch onChange={setKitaView} title={kita ? "Übrige Kitas" : "Kitas (nach Auswahl einer Kita)"} value={kitaView} />
+              <KitaNamesToggle className="reach-panel-check" onChange={setNames} value={names} />
+              <SchoolViewSwitch onChange={school.setView} value={school.view} />
+            </>
+          )}
           onReady={onReady}
-          topLeft={busy
-            ? <BusyCard>{busy}</BusyCard>
-            : <div className="map-card reach-tip">{kita ? "Kita-Punkt anklicken wählt eine andere Kita. Ein Klick daneben setzt die Vergleichsadresse." : "Einen Kita-Punkt anklicken, um ihn auszuwählen."}</div>}
+          schoolFilter={schoolFilter}
+          topLeft={(
+            <>
+              {busy
+                ? <BusyCard>{busy}</BusyCard>
+                : <div className="map-card reach-tip">{kita ? "Kita-Punkt anklicken wählt eine andere Kita. Ein Klick daneben setzt die Vergleichsadresse." : "Einen Kita-Punkt anklicken, um ihn auszuwählen."}</div>}
+              <div className="map-card map-options"><KitaNamesToggle className="" label="Kita-Namen" onChange={setNames} value={names} /></div>
+            </>
+          )}
         />
       </div>
 
@@ -383,6 +440,13 @@ export function KitaAnalysis({ initialKita }: { initialKita: string | null }) {
               </dl>
             </header>
             {area.approximated && <p className="reach-small">{TRANSIT_NOTE}</p>}
+            <footer className="reach-hits-foot">
+              <div className="reach-viewset">
+                <KitaViewSwitch onChange={setKitaView} title="Übrige Kitas" value={kitaView} />
+                <SchoolViewSwitch onChange={school.setView} title="Schulen in der Karte" value={school.view} />
+                <KitaNamesToggle onChange={setNames} value={names} />
+              </div>
+            </footer>
           </section>
         )}
 

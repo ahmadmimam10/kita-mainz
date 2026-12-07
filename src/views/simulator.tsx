@@ -22,6 +22,7 @@ import {
 } from "@/components/simulator/scenario";
 import { YearScrubber } from "@/components/year-scrubber";
 import { CITY_NAME, dashboard, years } from "@/lib/data";
+import { asset } from "@/lib/paths";
 import { dec, flex, pct, signed } from "@/lib/format";
 import { DEFAULT_DEMAND_TARGETS, type DemandTargets } from "@/lib/simulator-model";
 import "@/styles/pages.css";
@@ -209,6 +210,7 @@ export function SimulatorView() {
   return (
     <div className="shell page">
       <PageHead
+        art={asset("/images/simulator.svg")}
         aside={(
           <div className="sim-head-actions">
             <ExcelExportButton

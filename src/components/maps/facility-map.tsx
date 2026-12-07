@@ -18,6 +18,7 @@ export const OPERATOR_COLOURS: { operator: string; label: string; colour: string
   { operator: "Freier/sonstiger Träger", label: "Sonstiger freier Träger", colour: "#0f5b68" },
 ];
 const operatorColour = new Map(OPERATOR_COLOURS.map((item) => [item.operator, item.colour]));
+const NAMES_STORE = "kita-mainz:einrichtungen-namen";
 
 /** „07.00 h - 17.30 h“ → „7:00–17:30 Uhr“ */
 export function formatHours(hours: string) {
@@ -27,6 +28,12 @@ export function formatHours(hours: string) {
 
 function markerSize(total: number) {
   return Math.round(12 + Math.min(1, total / 150) * 10);
+}
+
+function colourOf(facility: Facility, colourBy: ColourBy) {
+  return colourBy === "catchment"
+    ? catchmentColor(catchmentFor(facility)?.schoolCatchment ?? "")
+    : operatorColour.get(facility.operator) ?? "#15181b";
 }
 
 function popupHtml({ facility, address }: MappedFacility) {
@@ -91,14 +98,19 @@ export function FacilityMap({
     };
   }, []);
 
-  const onLayerState = useCallback((state: MapLayerState) => {
-    const on = state.active.has("catchments");
-    setCatchmentsOn((previous) => {
-      // Mit eingeschalteten Grundschulbezirken färben sich die Kitas passend dazu ein.
-      if (on !== previous) setColourBy(on ? "catchment" : "operator");
-      return on;
-    });
+  const onLayerState = useCallback((state: MapLayerState) => setCatchmentsOn(state.active.has("catchments")), []);
+
+  // Einstellung „Namen der Kitas“ beim nächsten Besuch wieder aufgreifen
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(NAMES_STORE);
+      if (stored === "an" || stored === "aus") setNames(stored === "an");
+    } catch { /* ohne Speicher bleiben die Namen an */ }
   }, []);
+  const chooseNames = (show: boolean) => {
+    setNames(show);
+    try { window.localStorage.setItem(NAMES_STORE, show ? "an" : "aus"); } catch { /* nicht schlimm */ }
+  };
 
   // ---- Punkte zeichnen
   useEffect(() => {
@@ -112,9 +124,7 @@ export function FacilityMap({
     for (const item of showKitas ? items : []) {
       const key = facilityKey(item.facility);
       const size = markerSize(item.facility.total);
-      const colour = colourBy === "catchment"
-        ? catchmentColor(catchmentFor(item.facility)?.schoolCatchment ?? "")
-        : operatorColour.get(item.facility.operator) ?? "#15181b";
+      const colour = colourOf(item.facility, colourBy);
       const marker = L.marker([item.address.lat, item.address.lng], {
         icon: L.divIcon({
           className: "map-kita",
@@ -186,9 +196,10 @@ export function FacilityMap({
     tables: () => (items.length ? [{
       title: "Einrichtungen auf der Karte",
       columns: ["Kita", "Stadtteil", "Träger", "U2", "Ü2", "Ü6", "Plätze"],
-      widths: [3.2, 1.8, 1.8, 0.7, 0.7, 0.7, 0.9],
+      widths: [3.2, 1.9, 1.8, 0.75, 0.95, 0.75, 1],
       alignRight: [3, 4, 5, 6],
       totalRow: true,
+      rowKeys: items.map(({ facility }) => facilityKey(facility)),
       rows: [
         ...items.map(({ facility }) => [
           facility.name, facility.district, operatorLabel(facility.operator),
@@ -203,8 +214,17 @@ export function FacilityMap({
         ],
       ],
     }] : []),
-    notes: () => ["Quelle: Kita-Bedarfsplan Mainz, genehmigte Plätze der Einrichtungen. Punktgröße entspricht der Platzzahl."],
-  }), [items, showKitas]);
+    notes: () => ["Quelle: Kita-Bedarfsplan Mainz, genehmigte Plätze der Einrichtungen."],
+    points: () => (showKitas ? items : []).map(({ facility, address }) => ({
+      key: facilityKey(facility), lat: address.lat, lng: address.lng, name: facility.name, colour: colourOf(facility, colourBy),
+    })),
+    legend: () => {
+      if (!showKitas) return [];
+      if (colourBy === "catchment") return [{ colour: "#15181b", label: "Punktfarbe = Grundschulbezirk der Kita" }];
+      const present = new Set(items.map((item) => item.facility.operator));
+      return OPERATOR_COLOURS.filter((item) => present.has(item.operator)).map((item) => ({ colour: item.colour, label: item.label }));
+    },
+  }), [colourBy, items, showKitas]);
 
   return (
       <MapFrame
@@ -213,7 +233,7 @@ export function FacilityMap({
           <div className="map-card map-legend">
             {colourBy === "operator"
               ? OPERATOR_COLOURS.map((item) => <span key={item.operator}><i style={{ background: item.colour }} />{item.label}</span>)
-              : <span>Farbe = Grundschulbezirk der Kita{catchmentsOn ? "" : " (Ebene „Grundschulbezirke“ zeigt die Schulen)"}</span>}
+              : <span>Farbe = Grundschulbezirk der Kita{catchmentsOn ? "" : " (Ebene „Grundschulbezirke“ zeigt die Grenzen)"}</span>}
             <span><i style={{ width: 8, height: 8, background: "var(--faint)" }} /><i style={{ width: 14, height: 14, background: "var(--faint)", marginLeft: -2 }} />Größe = Plätze</span>
           </div>
         )}
@@ -223,7 +243,7 @@ export function FacilityMap({
         panelExtra={(
           <>
             <label><input checked={showKitas} onChange={(event) => setShowKitas(event.target.checked)} type="checkbox" /><i className="mapframe-swatch mapframe-swatch-kitas" /><span>Kitas der Auswahl</span></label>
-            <label><input checked={names} disabled={!showKitas} onChange={(event) => setNames(event.target.checked)} type="checkbox" /><i className="mapframe-swatch" /><span>Namen der Kitas</span></label>
+            <label><input checked={names} disabled={!showKitas} onChange={(event) => chooseNames(event.target.checked)} type="checkbox" /><i className="mapframe-swatch mapframe-swatch-names" /><span>Namen der Kitas</span></label>
           </>
         )}
         onReady={onReady}
@@ -233,7 +253,7 @@ export function FacilityMap({
               <button aria-pressed={colourBy === "operator"} onClick={() => setColourBy("operator")} type="button">Träger</button>
               <button aria-pressed={colourBy === "catchment"} onClick={() => setColourBy("catchment")} type="button">Grundschulbezirk</button>
             </div>
-            <label><input checked={names} onChange={(event) => setNames(event.target.checked)} type="checkbox" />Namen</label>
+            <label><input checked={names && showKitas} disabled={!showKitas} onChange={(event) => chooseNames(event.target.checked)} type="checkbox" />Kita-Namen</label>
           </div>
         )}
       />
