@@ -34,15 +34,15 @@ const TREE = { height: 30, gap: 46, inland: 11 };
 const PLACE: Record<string, { dx?: number; dy?: number; scale?: number; lx?: number; ly?: number }> = {
   Mombach: { dx: 14, dy: -14 },
   Altstadt: { dx: 6, dy: -2 },
-  "Hartenberg/Münchfeld": { dx: -12, dy: 4, scale: 0.94 },
+  "Hartenberg/Münchfeld": { dx: -15, dy: 5, scale: 0.92 },
   Gonsenheim: { dx: -10, dy: 14 },
   Oberstadt: { dx: -22, dy: 14 },
   Bretzenheim: { dx: -16, dy: -4 },
   Marienborn: { dx: 30, dy: -10, scale: 0.8 },
   Drais: { dx: -6 },
-  Lerchenberg: { dx: 4, dy: -18, scale: 0.88 },
+  Lerchenberg: { dx: -2, dy: 8, scale: 0.86, lx: -8 },
   Ebersheim: { scale: 0.62, dy: 10 },
-  Neustadt: { dx: 16, dy: -5, scale: 1.12, lx: 6 },
+  Neustadt: { dx: 16, dy: -5, scale: 1.12, lx: 14 },
 };
 
 /**
@@ -63,11 +63,17 @@ const EXTRA: Record<string, [string, number][]> = {
   Lerchenberg: [["flur-3", 26]],
   Ebersheim: [["flur-1", 30], ["haus-1", 25]],
 };
-/** Schiffe auf dem Rhein: Art, Länge auf dem Plan, Fahrspur (quer zum Fluss), Strecke als Anteil des Laufs, Dauer */
+/**
+ * Schiffe auf dem Rhein: Art, Länge auf dem Plan, Fahrspur (senkrecht versetzt, negativ = zum fernen Ufer hin),
+ * Strecke als Anteil des Laufs, Dauer. Die Blöcke stehen höher als das Wasser und verdecken die Mainzer Hälfte des
+ * Flusses; frei und gerade genug ist er nur zwischen etwa 46 % und 76 % seines Laufs – nur dort fahren die Schiffe,
+ * und zwar in der fernen Hälfte. TILT dreht sie ein wenig in die Richtung dieser Strecke.
+ */
 const SHIPS = [
-  { kind: "schiff-1", w: 31, lane: -10, from: 0.84, to: 0.34, rest: 0.47, seconds: 150 },
-  { kind: "schiff-2", w: 50, lane: 8, from: 0.36, to: 0.84, rest: 0.66, seconds: 210 },
+  { kind: "schiff-1", w: 27, lane: -25, from: 0.76, to: 0.46, rest: 0.53, seconds: 110 },
+  { kind: "schiff-2", w: 44, lane: -15, from: 0.46, to: 0.76, rest: 0.66, seconds: 160 },
 ];
+const TILT = -3;
 
 type Point = [number, number];
 type Tree = { x: number; y: number; w: number; h: number; kind: string };
@@ -93,6 +99,15 @@ function toRing(point: Point, ring: Point[]) {
   return best;
 }
 
+/** Punkte, mit denen eine Zeichnung den Boden berührt (auf dem Plan) */
+function feet(thing: Tree): Point[] {
+  const [width, , segments] = SIZES[thing.kind] ?? [1, 1, []];
+  const scale = thing.w / width;
+  return (segments ?? []).flat().map(([x, y]): Point => [thing.x + x * scale, thing.y + y * scale]);
+}
+/** Steht die Zeichnung ganz auf dem Block? Geprüft wird jede Stelle der Standlinie, mit etwas Abstand zum Rand. */
+const stands = (thing: Tree, ring: Point[]) => feet(thing).every((point) => inside(point, ring) && inside([point[0], point[1] + 2.5], ring) && inside([point[0] + 2.5, point[1]], ring) && inside([point[0] - 2.5, point[1]], ring));
+
 /**
  * Standlinie und Schlagschatten einer Zeichnung: Der Schatten beginnt genau an ihrer Unterkante und fällt nach rechts –
  * so steht sie auf dem Block, statt darüber zu schweben.
@@ -100,7 +115,7 @@ function toRing(point: Point, ring: Point[]) {
 function stand(thing: Tree) {
   const [width, , segments] = SIZES[thing.kind] ?? [1, 1, []];
   const scale = thing.w / width;
-  const reach = Math.max(2.4, thing.w * 0.12);
+  const reach = Math.min(6.5, Math.max(2, thing.w * 0.085));
   let foot = "";
   let shade = "";
   for (const segment of segments ?? []) {
@@ -223,10 +238,25 @@ function build(collection: Boundaries): Model {
     const rightEnd = ring.reduce((best, point) => (point[0] > best[0] ? point : best), ring[0]);
     const place = PLACE[name] ?? {};
     const [imageWidth, imageHeight] = SIZES[districtSlug(name)] ?? [1, 1];
-    const w = Math.max(MARK.min, Math.min(MARK.max, Math.sqrt(Math.abs(area / 2)) * MARK.perRoot)) * (place.scale ?? 1);
-    const h = (w * imageHeight) / imageWidth;
-    const mx = cx + (place.dx ?? 0);
-    const my = cy + (place.dy ?? 0);
+    let w = Math.max(MARK.min, Math.min(MARK.max, Math.sqrt(Math.abs(area / 2)) * MARK.perRoot)) * (place.scale ?? 1);
+    let h = (w * imageHeight) / imageWidth;
+    let mx = cx + (place.dx ?? 0);
+    let my = cy + (place.dy ?? 0);
+    // Das Bauwerk muss ganz auf seinem Block stehen: von der gewünschten Lage aus die nächste passende Stelle
+    // suchen; findet sich keine, wird es schrittweise kleiner
+    const kind = districtSlug(name);
+    const at0: Point = [mx, my];
+    settle: for (let shrink = 0; shrink < 6; shrink += 1) {
+      for (let radius = 0; radius <= 44; radius += 2) {
+        for (let turn = 0; turn < (radius ? 24 : 1); turn += 1) {
+          const tx = at0[0] + Math.cos((turn / 24) * Math.PI * 2) * radius;
+          const ty = at0[1] + Math.sin((turn / 24) * Math.PI * 2) * radius * 0.7;
+          if (stands({ x: tx - w / 2, y: ty + w * MARK.foot * 0.5 - h, w, h, kind }, ring)) { mx = tx; my = ty; break settle; }
+        }
+      }
+      w *= 0.93;
+      h = (w * imageHeight) / imageWidth;
+    }
     return {
       name, ring, walls, base, cx, cy,
       top: `${line(ring)}Z`,
@@ -267,7 +297,7 @@ function build(collection: Boundaries): Model {
       const block = blocks.find((item) => item.name === name);
       if (!block || !inside(foot, block.ring) || planted.some((other) => Math.hypot(other[0] - foot[0], other[1] - foot[1]) < TREE.gap)) return;
       const tree = treeAt(foot, index);
-      if (!tree || !free(tree)) return;
+      if (!tree || !free(tree) || !stands(tree, block.ring)) return;
       planted.push(foot);
       block.trees.push(tree);
     });
@@ -323,6 +353,7 @@ function build(collection: Boundaries): Model {
           const edge = toRing(foot, block.ring);
           if (edge < width * 0.62) continue;
           const thing: Tree = { x: x - width / 2, y: y + width * MARK.foot * 0.5 - height, w: width, h: height, kind };
+          if (!stands(thing, block.ring)) continue;
           if (taken.some(([ox, oy, ow, oh]) => thing.x < ox + ow + 4 && thing.x + thing.w > ox - 4 && thing.y < oy + oh + 4 && thing.y + thing.h > oy - 4)) continue;
           const score = Math.min(edge * 1.2, ...taken.map(([ox, oy, ow, oh]) => toRect(foot, ox, oy, ow, oh)));
           if (!best || score > best.score) best = { score, thing };
@@ -439,7 +470,7 @@ export function CityModel({ yearIndex, metric }: { yearIndex: number; metric: Me
           <mask id="model-fade" maskUnits="userSpaceOnUse" x="-200" y="-200" width={WIDTH + 400} height={HEIGHT + 400}>
             {model?.river && <path d={model.river.band} fill="none" stroke="url(#model-flow)" strokeLinecap="butt" strokeLinejoin="round" strokeWidth={RIVER * 3} />}
           </mask>
-          <filter id="model-near" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.25" /></filter>
+          <filter id="model-near" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.5" /></filter>
         </defs>
         {model?.river && (
           <g aria-hidden="true" className="model-river" mask="url(#model-fade)">
@@ -454,11 +485,11 @@ export function CityModel({ yearIndex, metric }: { yearIndex: number; metric: Me
               const rest = model.river?.ships[index] ?? [0, 0];
               return (
                 <g className="model-ship" key={ship.kind} transform={sailing ? undefined : `translate(${at(rest)})`}>
-                  <image height={height} href={asset(`/images/modell/${ship.kind}.webp`)} width={ship.w} x={-ship.w / 2} y={-height / 2 + ship.lane} />
+                  <image height={height} href={asset(`/images/modell/${ship.kind}.webp`)} transform={`translate(0 ${ship.lane}) rotate(${TILT})`} width={ship.w} x={-ship.w / 2} y={-height / 2} />
                   {sailing && (
                     <>
                       <animateMotion calcMode="linear" dur={`${ship.seconds}s`} keyPoints={`${ship.from};${ship.to}`} keyTimes="0;1" repeatCount="indefinite"><mpath href="#model-course" /></animateMotion>
-                      <animate attributeName="opacity" dur={`${ship.seconds}s`} keyTimes="0;0.05;0.95;1" repeatCount="indefinite" values="0;1;1;0" />
+                      <animate attributeName="opacity" dur={`${ship.seconds}s`} keyTimes="0;0.07;0.93;1" repeatCount="indefinite" values="0;1;1;0" />
                     </>
                   )}
                 </g>

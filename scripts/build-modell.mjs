@@ -27,7 +27,11 @@ const SIDE = 440; // längste Seite der fertigen Datei
 // Blätter: Name der Teile und Höhe des größten Teils; die anderen behalten ihr Verhältnis dazu
 const SHEETS = { baeume: ["baum", 132], haeuser: ["haus", 150], schiffe: ["schiff", 120], flur: ["flur", 150] };
 
-/** Standlinie einer fertigen Zeichnung: je Spaltengruppe der tiefste deckende Bildpunkt, nur im Bodenbereich */
+/**
+ * Standlinie einer fertigen Zeichnung: je Spaltengruppe der tiefste deckende Bildpunkt, nur im Bodenbereich.
+ * Springt die Unterkante steiler, als eine Bodenkante in dieser Schrägsicht laufen kann (überhängender Turm,
+ * Tragfläche, Baumkrone), endet das Stück dort – sonst würde der Schatten an Wänden hochklettern.
+ */
 function standLine(pixels, width, height) {
   const ground = height - width * 0.66;
   const step = Math.max(2, Math.round(width / 26));
@@ -39,8 +43,9 @@ function standLine(pixels, width, height) {
       for (let y = height - 1; y > low; y -= 1) if (pixels[(y * width + x) * 4 + 3] > 110) { low = y; break; }
     }
     if (low >= 0 && low >= ground) {
-      if (!open) { open = []; segments.push(open); }
-      open.push([Math.min(width, from + Math.round(step / 2)), low + 1]);
+      const point = [Math.min(width, from + Math.round(step / 2)), low + 1];
+      if (!open || Math.abs(point[1] - open[open.length - 1][1]) > step * 0.95 + 3) { open = []; segments.push(open); }
+      open.push(point);
     } else open = null;
   }
   return segments.filter((segment) => segment.length > 1);

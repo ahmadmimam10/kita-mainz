@@ -130,8 +130,11 @@ sinken die Blöcke. Titel und Fließtext gibt es auf dieser Seite nicht – alle
 Die Projektion ist gerechnet, nicht gezeichnet: Der Plan wird um 14° gedreht und in der Tiefe gestaucht,
 Senkrechte bleiben senkrecht. Der Rhein ist ein blaues Band entlang der äußeren Ufer von Mombach bis Laubenheim,
 mit zwei feinen Strömungslinien, kleinen Bäumen am Mainzer Ufer (nie vor einem Bauwerk oder einer Schrift) und
-zwei Schiffen, die langsam in Gegenrichtung fahren; das andere Ufer bleibt leer. Die
-Blöcke stehen von Anfang an fertig da; bewegt wird nur beim Jahreswechsel und unter dem Zeiger. Auf schmalen
+zwei Schiffen, die langsam in Gegenrichtung fahren; das andere Ufer bleibt leer. Die Schiffe fahren nur auf der
+Strecke, auf der der Fluss frei und gerade ist, und in seiner fernen Hälfte – so geraten sie nie unter einen Block
+oder hinter ein Bauwerk (Tabelle `SHIPS`). Die
+Blöcke stehen von Anfang an fertig da und kommen beim Laden nur ein Stück herauf, samt Bauwerk, Schatten und
+Schrift als ein Stück; sonst wird nur beim Jahreswechsel und unter dem Zeiger bewegt. Auf schmalen
 Bildschirmen behält das Modell eine lesbare Größe und lässt sich seitlich schieben.
 
 Die 15 Bauwerke sind KI-erzeugt (Nano Banana 2.1 über fal.ai), alle nach einem Stil- und Winkelblatt: gleiche
@@ -149,8 +152,11 @@ Bäume, Häuser, Schiffe und Flur stammen von je einem Blatt mit mehreren Zeichn
 `haeuser.png`, `schiffe.png`, `flur.png`), das das Skript in seine Teile zerlegt.
 
 Damit nichts schwebt, liest das Skript aus jeder Zeichnung die **Standlinie** – ihre Unterkante am Boden – und
-schreibt sie mit ins Verzeichnis. Das Modell zieht daraus eine feine dunkle Fuge und einen Schlagschatten, der
-genau an der Unterkante beginnt und nach rechts fällt. Die Originale liegen in `.cache/modell/quelle/` (nicht im
+schreibt sie mit ins Verzeichnis; wo die Unterkante steiler springt, als eine Bodenkante laufen kann (überhängender
+Turm, Tragfläche), endet die Linie. Das Modell zieht daraus eine feine dunkle Fuge und einen kurzen, weichen
+Schlagschatten, der genau an der Unterkante beginnt und nach rechts fällt. Mit derselben Linie prüft es den
+Standort: Jedes Bauwerk, jeder Baum und jedes Beiwerk muss mit allen Punkten seiner Standlinie auf dem eigenen Block
+stehen – ein Bauwerk rückt dafür von der gewünschten Lage zur nächsten passenden Stelle und wird notfalls kleiner. Die Originale liegen in `.cache/modell/quelle/` (nicht im
 Repository). `node scripts/build-modell.mjs` stellt sie frei – Weiß wird nur vom Bildrand her durchsichtig,
 helle Wände im Inneren bleiben – und schreibt `public/images/modell/<name>.webp` sowie Maße und Standlinien nach
 `src/data/modell.json`. Lage und Größe einzelner Bauwerke auf ihrem Block stehen in der Tabelle `PLACE`

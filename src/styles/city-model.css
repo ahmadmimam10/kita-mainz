@@ -29,7 +29,7 @@
 .model-ground path { fill: rgb(21 24 27 / 0.1); transform: translate(9px, 11px); filter: blur(7px); }
 
 .model-block { cursor: pointer; outline: 0; }
-.model-body { transform: translateY(var(--lift, 0px)); transition: transform 0.36s var(--ease); animation: model-rise 0.9s var(--ease) both; animation-delay: calc(var(--i, 0) * 40ms + 80ms); }
+.model-body { transform: translateY(var(--lift, 0px)); transition: transform 0.36s var(--ease); animation: model-rise 0.9s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 40ms + 80ms); }
 .model-top { fill: color-mix(in srgb, var(--tone) 11%, #f9f8f3); stroke: rgb(21 24 27 / 0.5); stroke-width: 0.7; stroke-linejoin: round; transition: fill 0.5s var(--ease), stroke 0.2s; }
 .model-wall { stroke-width: 0.5; stroke-linejoin: round; transition: fill 0.5s var(--ease), stroke 0.5s var(--ease); }
 /* Die Versorgung färbt nur die Wände, und auch die verhalten: Man sieht sie, ohne dass sie das Blatt bestimmt */
@@ -40,20 +40,19 @@
 .model-block[data-active="true"] .model-top { fill: color-mix(in srgb, var(--tone) 20%, #fff); stroke: var(--ink); }
 .model-block:focus-visible .model-top { stroke: var(--red); stroke-width: 1.6; }
 
-.model-over { pointer-events: none; transform: translateY(var(--lift, 0px)); transition: transform 0.36s var(--ease); }
+/* Bauwerk, Schatten und Schrift kommen mit ihrem Block herauf, als ein Stück – nichts fällt von oben auf seinen Schatten */
+.model-over { pointer-events: none; transform: translateY(var(--lift, 0px)); transition: transform 0.36s var(--ease); animation: model-rise 0.9s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 40ms + 80ms); }
 /* Schlagschatten ab der Standlinie und eine feine dunkle Fuge an der Unterkante: Die Zeichnung steht auf dem Block */
-.model-shade { fill: rgb(21 24 27 / 0.26); }
-.model-foot { fill: none; stroke: rgb(21 24 27 / 0.36); stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
-.model-mark { animation: model-set 0.75s var(--ease) both; animation-delay: calc(var(--i, 0) * 40ms + 420ms); }
+.model-shade { fill: rgb(21 24 27 / 0.19); }
+.model-foot { fill: none; stroke: rgb(21 24 27 / 0.3); stroke-width: 0.8; stroke-linecap: round; stroke-linejoin: round; }
 .model-name { font-family: var(--font-sans); font-size: 10.5px; font-weight: 600; letter-spacing: 0.01em; fill: var(--ink); paint-order: stroke; stroke: rgb(251 251 248 / 0.9); stroke-width: 3px; stroke-linejoin: round; }
 .model-rate { font-family: var(--font-sans); font-size: 9.5px; font-weight: 500; font-variant-numeric: tabular-nums; fill: var(--muted); paint-order: stroke; stroke: rgb(251 251 248 / 0.9); stroke-width: 3px; stroke-linejoin: round; }
 
 .model-north path { fill: none; stroke: var(--muted); stroke-width: 0.9; stroke-linecap: round; stroke-linejoin: round; }
 .model-north text { font-family: var(--font-sans); font-size: 9.5px; font-weight: 600; fill: var(--muted); }
 
-/* Aufbau nur als Verschiebung: Blöcke und Bauwerke sind von Anfang an sichtbar, auch wenn eine Bewegung hängen bleibt */
+/* Aufbau nur als Verschiebung nach oben: Blöcke und Bauwerke sind von Anfang an sichtbar, auch wenn eine Bewegung hängen bleibt */
 @keyframes model-rise { from { transform: translateY(18px); } }
-@keyframes model-set { from { transform: translateY(-16px); } }
 
 .model-tip { position: absolute; z-index: 5; width: 232px; margin: -10px 0 0 -116px; translate: 0 -100%; padding: 12px 14px; background: var(--ink); color: #fff; box-shadow: var(--shadow-pop); pointer-events: none; display: grid; gap: 8px; animation: fade 0.2s both; }
 .model-tip strong { font-family: var(--font-display); font-size: 1.25rem; letter-spacing: 0; }
@@ -88,4 +87,4 @@
   .stage-cap, .stage-scale { grid-column: 1; }
   .stage-note { grid-column: 1 / -1; }
 }
-@media (prefers-reduced-motion: reduce) { .model-body, .model-mark, .model-shade, .model-over { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .model-body, .model-over { animation: none; transition: none; } }
