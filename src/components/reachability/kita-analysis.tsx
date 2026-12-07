@@ -344,7 +344,7 @@ export function KitaAnalysis({ initialKita }: { initialKita: string | null }) {
       }
       return tables;
     },
-    notes: () => [ISOLINE_NOTE, ...(shownArea?.approximated ? [TRANSIT_NOTE] : []), "Plätze: genehmigte Plätze laut Kita-Bedarfsplan Mainz."],
+    notes: () => [ISOLINE_NOTE, ...(shownArea?.approximated ? [TRANSIT_NOTE] : []), "Plätze: genehmigte Plätze laut Kitabedarfsplan Mainz."],
     // Punkte wie auf der Karte: gewählte Kita, dann die Kitas in der Fläche (Reihenfolge der Tabellen), bei „Alle“ die übrigen blass
     points: () => {
       if (!kita) return kitas.map((item) => kitaPoint(item, KITA_POINT.normal));

@@ -607,7 +607,7 @@ export function planReport(options: ReportOptions, allFacilities: Facility[], fi
   ];
   return {
     title, subtitle, coverLines,
-    footer: `Kita-Bedarfsplan Mainz · ${title}`,
+    footer: `Kitabedarfsplan Mainz · ${title}`,
     geometry: geo, sections,
     pages: (options.cover ? 1 : 0) + sections.reduce((sum, section) => sum + section.pages, 0),
     facilities,
@@ -706,7 +706,7 @@ export function planSheet(input: SheetInput): ReportPlan {
   }
   return {
     title: input.title, subtitle: lead ?? "", coverLines: [],
-    footer: `Kita-Bedarfsplan Mainz · ${input.title}`,
+    footer: `Kitabedarfsplan Mainz · ${input.title}`,
     geometry: geo, sections,
     pages: sections.reduce((sum, section) => sum + section.pages, 0),
     facilities: [],

@@ -163,6 +163,24 @@ function hessenLayer(L: typeof Leaflet): Leaflet.TileLayer {
 
 const BASEMAP_STORE = "kita-mainz:kartengrund";
 
+/**
+ * Mausrad über einer Karte zoomt die Karte, überall sonst scrollt es die Seite. Eine Ausnahme verhindert, dass man
+ * beim Scrollen der Seite an einer Karte hängen bleibt: Beginnt eine Drehung außerhalb der Karte und gerät der
+ * Zeiger dabei nur durch das Scrollen über die Karte, scrollt die Seite weiter, bis das Rad kurz ruht.
+ */
+const WHEEL_PAUSE = 260;
+let wheelWatched = false;
+let wheelLast = 0;
+let wheelScrollsPage = false;
+function watchWheel() {
+  if (wheelWatched) return;
+  wheelWatched = true;
+  window.addEventListener("wheel", (event) => {
+    if (event.timeStamp - wheelLast > WHEEL_PAUSE) wheelScrollsPage = !(event.target instanceof Element && event.target.closest(".mapframe"));
+    wheelLast = event.timeStamp;
+  }, { capture: true, passive: true });
+}
+
 // ---------------------------------------------------------------- Beschriftungen
 
 function boxesOverlap(first: DOMRect, second: DOMRect, padding = 3) {
@@ -392,7 +410,6 @@ export function MapFrame({
   const [menu, setMenu] = useState<Menu>(null);
   const [expanded, setExpanded] = useState(false);
   const [basemap, setBasemap] = useState<BasemapKey>("hell");
-  const [wheelHint, setWheelHint] = useState(false);
 
   // Die gewählte Kartenoptik gilt für alle Karten der Seite und bleibt beim nächsten Besuch erhalten.
   useEffect(() => {
@@ -413,8 +430,8 @@ export function MapFrame({
     let map: Leaflet.Map | null = null;
     let cleanup: void | (() => void);
     let observer: ResizeObserver | null = null;
-    let hintTimer = 0;
     let visibilityCleanup: (() => void) | null = null;
+    let wheelCleanup: (() => void) | null = null;
 
     void import("leaflet").then((L) => {
       const container = containerRef.current;
@@ -422,7 +439,7 @@ export function MapFrame({
       if (cancelled || !container || !frame) return;
       map = L.map(container, {
         zoomControl: false,
-        scrollWheelZoom: false,
+        scrollWheelZoom: true,
         zoomSnap: 0.5,
         minZoom: 10,
         maxZoom: 19,
@@ -434,21 +451,15 @@ export function MapFrame({
       map.createPane("boundaries").style.zIndex = "380";
       map.getPane("boundaries")!.style.pointerEvents = "none";
 
-      // Mausrad zoomt erst nach einem Klick in die Karte – sonst bleibt man beim Scrollen der Seite hängen.
       map.on("click", (event) => {
-        map?.scrollWheelZoom.enable();
         callbacks.current.onMapClick?.({ lat: event.latlng.lat, lng: event.latlng.lng });
       });
-      map.on("dragstart zoomstart", () => map?.scrollWheelZoom.enable());
-      const onLeave = () => { if (!document.fullscreenElement) map?.scrollWheelZoom.disable(); };
-      const onWheel = () => {
-        if (map?.scrollWheelZoom.enabled()) return;
-        setWheelHint(true);
-        window.clearTimeout(hintTimer);
-        hintTimer = window.setTimeout(() => setWheelHint(false), 1400);
-      };
-      container.addEventListener("mouseleave", onLeave);
-      container.addEventListener("wheel", onWheel, { passive: true });
+      // Mausrad: Steht der Zeiger in der Karte, zoomt sie – ohne Klick. Nur wer gerade die Seite scrollt und dabei
+      // mit dem Zeiger über die Karte gerät, scrollt weiter die Seite (siehe wheelBelongsToPage).
+      watchWheel();
+      const onWheel = (event: WheelEvent) => { if (wheelScrollsPage && !document.fullscreenElement) event.stopPropagation(); };
+      frame.addEventListener("wheel", onWheel, { capture: true, passive: true });
+      wheelCleanup = () => frame.removeEventListener("wheel", onWheel, { capture: true });
 
       // Zoomstufe als Merkmal am Rahmen: weit herausgezoomt werden die Punkte kleiner gezeichnet.
       const markZoom = () => {
@@ -489,7 +500,7 @@ export function MapFrame({
 
     return () => {
       cancelled = true;
-      window.clearTimeout(hintTimer);
+      wheelCleanup?.();
       observer?.disconnect();
       visibilityCleanup?.();
       if (typeof cleanup === "function") cleanup();
@@ -599,7 +610,6 @@ export function MapFrame({
       const isFull = document.fullscreenElement === rootRef.current;
       setExpanded(isFull);
       const map = handleRef.current?.map;
-      if (isFull) map?.scrollWheelZoom.enable();
       window.setTimeout(() => map?.invalidateSize(), 120);
     };
     document.addEventListener("fullscreenchange", onChange);
@@ -735,7 +745,6 @@ export function MapFrame({
         />
       )}
 
-      <div aria-hidden={!wheelHint} className="mapframe-hint" data-visible={wheelHint}>Zum Zoomen einmal in die Karte klicken</div>
     </div>
   );
 }

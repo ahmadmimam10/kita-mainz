@@ -110,7 +110,7 @@ export function Assistant() {
       {mounted && (
         <div className="assistant-layer" data-open={assistantOpen} inert={!assistantOpen}>
           <button aria-label="Assistent schließen" className="assistant-backdrop" onClick={closeAssistant} tabIndex={-1} type="button" />
-          <aside aria-label="KI-Assistent zum Kita-Bedarfsplan" aria-modal="true" className="assistant" role="dialog">
+          <aside aria-label="KI-Assistent zum Kitabedarfsplan" aria-modal="true" className="assistant" role="dialog">
             <header className="assistant-head">
               <div>
                 <strong>Assistent</strong>

@@ -36,7 +36,7 @@ export function YearScrubber({ hint = "2025 Bestand · ab 2026 Prognose" }: { hi
         <Icon name={playing ? "pause" : "play"} size={12} />
       </button>
       <span className="yearbar-label">Planungsjahr</span>
-      <div className="yearbar-track">
+      <div className="yearbar-track" style={{ "--at": years.indexOf(year), "--n": years.length } as React.CSSProperties}>
         {years.map((item) => (
           <button
             aria-pressed={item === year}
@@ -45,9 +45,10 @@ export function YearScrubber({ hint = "2025 Bestand · ab 2026 Prognose" }: { hi
             onClick={() => { setPlaying(false); setYear(item); }}
             type="button"
           >
-            <span>{item}</span>
+            {item}
           </button>
         ))}
+        <i aria-hidden="true" className="yearbar-marker" />
       </div>
       <span className="yearbar-hint">{hint}</span>
     </div>

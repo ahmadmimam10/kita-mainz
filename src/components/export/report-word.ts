@@ -642,7 +642,7 @@ export async function renderWord(
   }
 
   const document = new Document({
-    creator: "Kita-Bedarfsplan Mainz",
+    creator: "Kitabedarfsplan Mainz",
     title: plan.title,
     description: plan.subtitle,
     fonts: fontBytes ? FONT_FILES.map(({ family }, index) => ({ name: family, data: new Uint8Array(fontBytes[index]) as unknown as Buffer })) : undefined,

@@ -69,6 +69,7 @@ export function LineChart({
   const [ref, width] = useWidth();
   const [hover, setHover] = useState<number | null>(null);
   const clipId = useId();
+  const rasterId = `${clipId}-raster`;
 
   const layout = useMemo(() => {
     const values = series.flatMap((item) => item.values).filter((value): value is number => value !== null && Number.isFinite(value));
@@ -146,6 +147,10 @@ export function LineChart({
       {width > 0 && (
         <svg aria-label={ariaLabel} height={height} role="img" viewBox={`0 0 ${width} ${height}`} width={width}>
           <defs>
+            {/* Prognosejahre: Punktraster = „geplant, noch nicht da“ (raster.css) */}
+            <pattern height="6" id={rasterId} patternUnits="userSpaceOnUse" width="6" x={layout.left} y={layout.top}>
+              <rect fill="var(--faint)" height="1" shapeRendering="crispEdges" width="1" x="3" y="3" />
+            </pattern>
             <clipPath id={clipId}><rect height={layout.plotHeight + 8} width={layout.plotWidth + 8} x={layout.left - 4} y={layout.top - 4} /></clipPath>
           </defs>
           {layout.ticks.map((tick) => (
@@ -156,8 +161,8 @@ export function LineChart({
           ))}
           {forecastFrom !== undefined && forecastFrom > 0 && forecastFrom < labels.length && (
             <g>
-              <rect fill="var(--paper)" height={layout.plotHeight} opacity="0.55" width={layout.left + layout.plotWidth - x(forecastFrom - 0.5)} x={x(forecastFrom - 0.5)} y={layout.top} />
-              <text className="axis-label" x={x(forecastFrom - 0.5) + 6} y={layout.top + 12}>Prognose</text>
+              <rect fill={`url(#${rasterId})`} height={Math.round(layout.plotHeight / 6) * 6} opacity="0.7" width={Math.round((layout.left + layout.plotWidth - x(forecastFrom - 0.5)) / 6) * 6} x={layout.left + Math.round((x(forecastFrom - 0.5) - layout.left) / 6) * 6} y={layout.top} />
+              <text className="axis-label chart-forecast" x={layout.left + Math.round((x(forecastFrom - 0.5) - layout.left) / 6) * 6 + 2} y={layout.top - 4}>Prognose</text>
             </g>
           )}
           {labels.map((label, index) => (index % labelEvery === 0 || index === labels.length - 1) && (
@@ -200,7 +205,16 @@ export function LineChart({
           {shown !== null && series.map((item) => {
             const value = item.values[shown];
             return value === null || value === undefined ? null : (
-              <circle className="point" cx={x(shown)} cy={y(value)} key={item.name} r={hover === null ? 4 : 5} stroke={item.color} style={{ animation: "none" }} />
+              <rect
+                className="point"
+                height={hover === null ? 8 : 10}
+                key={item.name}
+                stroke={item.color}
+                style={{ animation: "none" }}
+                width={hover === null ? 8 : 10}
+                x={Math.round(x(shown)) - (hover === null ? 4 : 5)}
+                y={Math.round(y(value)) - (hover === null ? 4 : 5)}
+              />
             );
           })}
           {endLabels.map((item) => (

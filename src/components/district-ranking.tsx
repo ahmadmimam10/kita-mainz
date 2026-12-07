@@ -60,8 +60,8 @@ export function DistrictRanking({
           >
             <span className="ranking-rank">{index + 1}</span>
             <span className="ranking-name">{row.name}</span>
-            <span aria-hidden="true" className="ranking-bar">
-              <b className={row.rate < 100 ? "short" : undefined} style={{ width: `${Math.min(100, (row.rate / SCALE_MAX) * 100)}%` }} />
+            <span aria-hidden="true" className="ranking-bar gauge">
+              <b className={row.rate < 100 ? "short" : undefined} style={{ "--w": `${Math.min(100, (row.rate / SCALE_MAX) * 100)}%` } as React.CSSProperties} />
             </span>
             <span className={`ranking-rate ${row.rate < 100 ? "negative" : "positive"}`}>{pct(row.rate)}</span>
             <span className="ranking-balance">{signed(row.balance)}</span>

@@ -109,7 +109,7 @@ export function DistrictView({ name }: { name: string }) {
               {capacity.map((item, position) => (
                 <div key={item.label}>
                   <span>{item.label}</span>
-                  <i><b style={{ width: `${item.value ? Math.max(1.5, (item.value / maxCapacity) * 100) : 0}%`, animationDelay: `${position * 70}ms`, background: item.color }} /></i>
+                  <i className="gauge gauge-large gauge-in"><b style={{ "--w": `${item.value ? Math.max(1.5, (item.value / maxCapacity) * 100) : 0}%`, animationDelay: `${position * 70}ms`, color: item.color } as React.CSSProperties} /></i>
                   <strong>{num(item.value)}</strong>
                 </div>
               ))}

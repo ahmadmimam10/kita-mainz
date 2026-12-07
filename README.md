@@ -1,4 +1,4 @@
-# Kita-Bedarfsplan Mainz
+# Kitabedarfsplan Mainz
 
 Offene Auswertung des Kindertagesstättenbedarfsplans 2026 der Landeshauptstadt Mainz:
 Plätze, Bedarf und Versorgung bis 2030 für die Gesamtstadt, 15 Stadtteile und 127 Einrichtungen –
@@ -101,6 +101,14 @@ Die Zeichnungen sind KI-erzeugt: Nano Banana 2.1 (Google) über fal.ai. Die Rhei
 anderen wurden mit ihr als Stilreferenz erzeugt, damit Strich und Farben zusammenpassen. Sie zeigen typische
 Motive, keine genauen Abbilder der Orte, und stehen nur auf den Seiten, nicht in Karten und Exporten.
 
+Jede Ansicht ist schon so gezeichnet, dass sie von links nach rechts entsteht: links feiner Strich und niedrige
+Häuser, dann zarte Farbe, rechts das Bauwerk in voller Farbe. Auf der Seite zieht sie sich über die ganze Breite
+des Seitenkopfs. Der Text steht oben; darunter bleibt ein Streifen frei, in dem die niedrigen Häuser links stehen.
+Rechts vom Text steht die Zeichnung in voller Farbe, hinter dem Text wird sie nach links stetig zarter und läuft
+am Rand ins Papier aus (`globals.css`, `.pagehead-art`). Wo die volle Farbe beginnt, bestimmt
+`src/components/page-art.tsx` aus dem Text, den die Zeichnung wirklich berühren würde – Zeilen, hinter denen nur
+Himmel ist, zählen nicht.
+
 Die Originale (PNG auf Weiß) liegen in `.cache/ansichten/` und sind nicht im Repository.
 `node scripts/build-ansichten.mjs` schneidet sie zu, macht den weißen Grund durchsichtig und schreibt
 `public/images/ansicht/<name>.webp` (2000 px), `<name>-1100.webp`, `klein/<name>.webp` (Listenzeichen) und
@@ -115,17 +123,70 @@ Kacheln in `public/luftbild-hessen/` (rund 1.700 Dateien, 24 MB; Verzeichnis in
 `src/data/luftbild-hessen.json`). `node scripts/build-luftbild-hessen.mjs` holt sie neu ab. Erst ab
 Zoom 17 und weit außerhalb von Mainz wird der hessische Dienst direkt gefragt.
 
-## Logo
+## Logo und Zeichensprache
 
-`public/zeichen.webp` (Seitenkopf) und `public/favicon.png` – ein kleines Haus mit Baum und Rutsche in
-derselben Zeichenart wie die Stadtansichten, ebenfalls KI-erzeugt und von `scripts/build-ansichten.mjs` aus
-`.cache/zeichen.png` aufbereitet.
+**Zeichen:** Baublöcke im Stadtraster um einen roten Standort. Je weiter ein Block entfernt ist – gezählt in
+Blöcken entlang der Straßen –, desto kleiner ist er gezeichnet; nach vier Blöcken endet das Zeichen. So entsteht
+die Raute, die eine Erreichbarkeitsfläche in einem Straßenraster hat. Rastermaß 6 px; der rote Standort füllt sein
+Feld (6 px), die Blöcke werden in Zweierschritten kleiner (4, 4, 2, 2). Weil alle Maße gerade sind, liegt jede Kante
+auf einem ganzen Pixel. Im Seitenkopf und in der Fußzeile wird das Zeichen im Dokument gezeichnet
+(`src/components/zeichen.tsx`), `node scripts/build-logo.mjs` schreibt nach derselben Regel
+`public/zeichen.svg`, `public/favicon.svg` und `public/favicon.png` (Kern des Zeichens auf Papiergrund).
+
+**Zeichensprache** (`src/styles/raster.css`): Die Seite ist ein gesetztes Planwerk – Linien, ruhige
+Flächen, keine Rundungen. Das Raster des Zeichens ist nirgends Schmuck oder Textur. Aus ihm kommen genau drei kleine
+Zeichen mit fester Bedeutung:
+
+- *Standort*: Ein rotes 6-px-Quadrat heißt „hier“ oder „gewählt“ – aktive Seite in der Navigation, gewähltes
+  Planungsjahr, gewählte Tabellenzeile, Treffer in der Suche, Ausgangspunkt auf der Karte (auch im Export). Rot hat
+  sonst nur seine Bedeutung in den Daten (Unterversorgung).
+- *Richtung*: Drei Quadrate (2 · 4 · 6 px) sind der Weiter-Pfeil an Verweisen – sonst nirgends.
+- *Punktraster*: Feine Punkte heißen „geplant, noch nicht da“ – Prognosejahre in den Diagrammen und auf der
+  Jahresleiste, fehlende Plätze bis zur 100-%-Marke im Versorgungsbalken.
+
+Alles andere bleibt Linie und Fläche: Balken als ruhige Fläche auf einer feinen Skalenlinie, das Foto in der
+Fußzeile als schlichtes Quadrat.
+
+**Schrift:** Überschriften und große Zahlen in Big Shoulders (schmale Grotesk nach Art von Planköpfen und
+Stadtschildern; `--font-display`), Text und Tabellen in IBM Plex Sans. Die Exporte (PDF, Word) behalten ihre
+eingebetteten Schriften.
+
+**Bewegung** folgt einem Gedanken: In Ruhe ist die Seite ein Planwerk; wo der Zeiger steht, zeigt sie ihr Raster –
+nach der Regel des Zeichens: Vom Zeiger als Standort aus ändert sich das Maß der Felder mit der Entfernung
+(entlang der Straßen gezählt, daher die Raute). Alles läuft weich und kurz, nie in Stufen; bei „Bewegung
+reduzieren“ und ohne Skript bleibt die Seite still. Die gemeinsamen Werkzeuge stehen in `src/lib/raster-fx.ts`.
+
+- *Zeichen*: baut sich beim Laden vom Kern nach außen auf; beim Überfahren läuft eine Welle denselben Weg.
+- *Stadtansicht* (`src/components/page-art.tsx`): entsteht beim Laden von rechts, vom Bauwerk aus, nach links –
+  vor ihrer Kante stehen kurz die Baublöcke, aus denen sie wird. Unter dem Zeiger zerfällt die Zeichnung selbst in
+  Kacheln (sie wird nicht ausgeblendet): Die mittlere Kachel rückt leicht näher, die um sie weichen zurück und
+  kommen wellenförmig auf ihr Maß zurück; weiter weg bleibt das Bild unverändert. Ein Klick schickt eine solche
+  Welle durch das ganze Bild.
+- *Foto in der Fußzeile* (`src/components/portrait.tsx`): Das Foto selbst steht immer da, scharf und ganz; die
+  Leinwand darüber ist in Ruhe leer. Bis es ins Blickfeld kommt, ist es gedämpft grau. Taucht es beim Blättern auf,
+  kommen Licht und Farbe vom roten Standort in der Mitte aus, Feld für Feld. Zeiger, Klick oder Tastatur schicken
+  danach einen schmalen Lichtschein durch das Foto, von der berührten Stelle aus. Zerlegt oder verschoben wird das
+  Foto nie; kann die Leinwand nicht zeichnen, bleibt es einfach farbig stehen.
+- *Knöpfe* (`src/components/raster-buttons.tsx`, einmal im Layout): Ein Knopf füllt sich von der Stelle aus, an
+  der der Zeiger ihn betritt, als Welle aus Blöcken, und zieht sich zur Austrittsstelle zurück. Ein Druck auf
+  einen Knopf oder Schalter schickt einen leisen Ring aus Quadraten vom Druckpunkt nach außen.
+- *Auswahlmenüs und Trefferlisten* (`raster.css`): Ein Menü rollt von der Kante seines Felds nach unten ab, seine
+  Zeilen rücken kurz nacheinander von links ein. Die gewählte Zeile trägt den roten Standort, die Zeile unter dem
+  Zeiger ein kleines Quadrat. Die Auswahlfelder nutzen dafür das gestaltbare Auswahlmenü des Browsers
+  (`appearance: base-select`, Chrome und Edge); in anderen Browsern bleibt das Menü des Systems.
+- *Marker und Balken*: Der rote Marker gleitet in der Navigation zur neuen Seite und auf der Jahresleiste zum
+  gewählten Jahr. Balken wachsen aus der Skala, ein neu gesetzter Startpunkt auf der Karte meldet sich mit zwei
+  leisen Wellen.
 
 ## Karten und Exporte
 
 Jede Karte hat rechts ein Ebenen-Fenster (Stadtteilgrenzen, Sozialräume, Grundschulbezirke, Grundschulen,
 weiterführende Schulen, Kitas, Kita-Namen, Kartenoptik). Alle Grenzen sind reine Linien in eigener Farbe.
 Was auf der Karte ein- oder ausgeschaltet ist, gilt auch für den Export.
+
+Das Mausrad zoomt die Karte, sobald der Zeiger darüber steht – ohne Klick; außerhalb der Karte scrollt die
+Seite. Wer die Seite scrollt und dabei mit dem Zeiger über eine Karte gerät, scrollt weiter, bis das Rad kurz
+ruht (`watchWheel` in `map-frame.tsx`).
 
 **Karte exportieren** (Knopf an jeder Karte, `src/components/maps/map-export.tsx`):
 

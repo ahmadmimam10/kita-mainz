@@ -559,7 +559,7 @@ export function AddressSearch() {
     notes: () => [
       ISOLINE_NOTE,
       ...(approximated ? [TRANSIT_NOTE] : []),
-      "Plätze: genehmigte Plätze laut Kita-Bedarfsplan Mainz; U2 und Ü2 jeweils mit 7 und 9 Stunden zusammen.",
+      "Plätze: genehmigte Plätze laut Kitabedarfsplan Mainz; U2 und Ü2 jeweils mit 7 und 9 Stunden zusammen.",
     ],
   };
 

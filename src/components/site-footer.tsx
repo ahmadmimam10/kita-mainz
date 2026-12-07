@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { content, dashboard } from "@/lib/data";
 import { asset } from "@/lib/paths";
+import { Portrait } from "./portrait";
+import { Zeichen } from "./zeichen";
 
 const AUTHOR = "Ahmed Imam";
 const GITHUB = "https://github.com/ahmadmimam10";
@@ -11,13 +13,7 @@ export function SiteFooter() {
   return (
     <footer className="footer">
       <div className="shell footer-who">
-        <a aria-label={`${AUTHOR} auf GitHub`} className="footer-ring" href={GITHUB} rel="author noopener" target="_blank">
-          <svg aria-hidden="true" viewBox="0 0 200 200">
-            <defs><path d="M100 100m-82 0a82 82 0 1 1 164 0a82 82 0 1 1 -164 0" id="footer-kreis" /></defs>
-            <text><textPath href="#footer-kreis" textLength="506">Ein Projekt von {AUTHOR} · {content.title} · </textPath></text>
-          </svg>
-          <img alt={AUTHOR} height={128} loading="lazy" src={asset("/images/ahmed-imam.jpg")} width={128} />
-        </a>
+        <Portrait href={GITHUB} label={`${AUTHOR} auf GitHub`} src={asset("/images/ahmed-imam.jpg")} />
         <div className="footer-who-text">
           <p className="footer-who-lead">Ein Projekt von</p>
           <h2>{AUTHOR}</h2>
@@ -33,6 +29,7 @@ export function SiteFooter() {
       </div>
       <div className="shell footer-inner">
         <div className="footer-brand">
+          <Zeichen inverse />
           <strong>{content.title} {content.edition}</strong>
           <span>{content.subtitle}</span>
         </div>

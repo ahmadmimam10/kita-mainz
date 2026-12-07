@@ -214,7 +214,7 @@ export function FacilityMap({
         ],
       ],
     }] : []),
-    notes: () => ["Quelle: Kita-Bedarfsplan Mainz, genehmigte Plätze der Einrichtungen."],
+    notes: () => ["Quelle: Kitabedarfsplan Mainz, genehmigte Plätze der Einrichtungen."],
     points: () => (showKitas ? items : []).map(({ facility, address }) => ({
       key: facilityKey(facility), lat: address.lat, lng: address.lng, name: facility.name, colour: colourOf(facility, colourBy),
     })),

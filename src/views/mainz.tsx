@@ -93,7 +93,7 @@ export function MainzView() {
               {impacts.map((item, index) => (
                 <div key={item.label}>
                   <span>{item.label}</span>
-                  <i><b className={item.total < 0 ? "neg" : undefined} style={{ width: `${Math.max(1.5, (Math.abs(item.total) / maxImpact) * 100)}%`, animationDelay: `${index * 80}ms` }} /></i>
+                  <i className="gauge gauge-large gauge-in"><b className={item.total < 0 ? "neg" : undefined} style={{ "--w": `${Math.max(1.5, (Math.abs(item.total) / maxImpact) * 100)}%`, animationDelay: `${index * 80}ms` } as React.CSSProperties} /></i>
                   <strong>{signed(item.total)}</strong>
                   <small>{item.count} {item.count === 1 ? "Maßnahme" : "Maßnahmen"}</small>
                 </div>

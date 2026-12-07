@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { Zeichen } from "@/components/zeichen";
 
 export default function NotFound() {
   return (
     <div className="shell page">
       <header className="pagehead reveal">
         <div>
+          <Zeichen className="notfound-mark" />
           <p className="pagehead-kicker">Fehler 404</p>
           <h1>Diese Seite gibt es nicht.</h1>
           <p className="pagehead-lead">

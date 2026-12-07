@@ -5,11 +5,15 @@ import { AnimatedNumber } from "./animated-number";
 export const SCALE_MAX = 130;
 
 export function SupplyBar({ rate, label }: { rate: number; label?: string }) {
+  const fill = Math.min(100, (rate / SCALE_MAX) * 100);
+  const mark = (100 / SCALE_MAX) * 100;
   return (
     <div className="supplybar-wrap">
-      <div aria-label={label ?? `Versorgungsgrad ${pct(rate)}`} className="supplybar" role="img">
-        <div className={`supplybar-fill${rate < 100 ? " short" : ""}`} style={{ width: `${Math.min(100, (rate / SCALE_MAX) * 100)}%` }} />
-        <div className="supplybar-mark" style={{ left: `${(100 / SCALE_MAX) * 100}%` }} />
+      <div aria-label={label ?? `Versorgungsgrad ${pct(rate)}`} className="supplybar gauge gauge-large" role="img">
+        <b className={rate < 100 ? "short" : undefined} style={{ "--w": `${fill}%` } as React.CSSProperties} />
+        {/* was bis zur 100-%-Marke fehlt */}
+        <i className="gauge-gap" style={{ left: `${fill}%`, width: `${Math.max(0, mark - fill)}%` }} />
+        <div className="supplybar-mark" style={{ left: `${mark}%` }} />
       </div>
     </div>
   );
@@ -18,7 +22,7 @@ export function SupplyBar({ rate, label }: { rate: number; label?: string }) {
 export function Meter({ rate }: { rate: number }) {
   return (
     <span className="meter">
-      <i aria-hidden="true"><b className={rate < 100 ? "short" : undefined} style={{ width: `${Math.min(100, (rate / SCALE_MAX) * 100)}%` }} /></i>
+      <i aria-hidden="true" className="gauge"><b className={rate < 100 ? "short" : undefined} style={{ "--w": `${Math.min(100, (rate / SCALE_MAX) * 100)}%` } as React.CSSProperties} /></i>
       <span className={`rate ${rate < 100 ? "negative" : "positive"}`}>{pct(rate)}</span>
     </span>
   );

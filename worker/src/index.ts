@@ -717,7 +717,7 @@ async function requestModel(apiKey: string, model: string, messages: ModelMessag
 }
 
 function systemPrompt(planningYear: number, planPassages: string) {
-  return `Du bist der unabhängige digitale Assistent der Website „Kita-Bedarfsplan Mainz“. Die Website ist kein formales Angebot der Landeshauptstadt.
+  return `Du bist der unabhängige digitale Assistent der Website „Kitabedarfsplan Mainz“. Die Website ist kein formales Angebot der Landeshauptstadt.
 
 AUFGABE
 - Beantworte offene, frei formulierte und auch ungewöhnliche Fragen zu allen bereitgestellten Websitedaten: Mainz insgesamt, 15 Stadtteile, Einrichtungen, Adressen, Träger, Kapazitäten, Maßnahmen, Bedarfe, Plätze, Versorgungsquoten und Entwicklung 2025 bis 2030.

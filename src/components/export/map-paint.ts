@@ -75,21 +75,18 @@ export function numberedDot(painter: Painter, point: Point, radius: number, colo
   context.fillText(String(number), point.x * k, point.y * k + 0.6 * k);
 }
 
-/** Startpunkt einer Erreichbarkeitsfläche: heller Ring mit Nummer – deutlich anders als die gefüllten Kita-Punkte. */
+/** Startpunkt einer Erreichbarkeitsfläche: helles Quadrat mit farbigem Rand und Nummer – der „Standort“ der Seite,
+ *  deutlich anders als die runden Kita-Punkte. */
 export function originSign(painter: Painter, point: Point, colour: string, text: string) {
   const { context, k } = painter;
   context.save();
-  context.beginPath();
-  context.arc(point.x * k, point.y * k, 13 * k, 0, Math.PI * 2);
   context.fillStyle = "rgba(255,255,255,0.95)";
-  context.fill();
-  context.beginPath();
-  context.arc(point.x * k, point.y * k, 10 * k, 0, Math.PI * 2);
+  context.fillRect((point.x - 12.5) * k, (point.y - 12.5) * k, 25 * k, 25 * k);
   context.fillStyle = "#ffffff";
-  context.fill();
+  context.fillRect((point.x - 9.5) * k, (point.y - 9.5) * k, 19 * k, 19 * k);
   context.strokeStyle = colour;
   context.lineWidth = 3.4 * k;
-  context.stroke();
+  context.strokeRect((point.x - 9.5) * k, (point.y - 9.5) * k, 19 * k, 19 * k);
   if (text) {
     font(painter, 11.5, 700);
     context.textAlign = "center";
@@ -97,10 +94,8 @@ export function originSign(painter: Painter, point: Point, colour: string, text:
     context.fillStyle = colour;
     context.fillText(text, point.x * k, point.y * k + 0.6 * k);
   } else {
-    context.beginPath();
-    context.arc(point.x * k, point.y * k, 3.6 * k, 0, Math.PI * 2);
     context.fillStyle = colour;
-    context.fill();
+    context.fillRect((point.x - 3.5) * k, (point.y - 3.5) * k, 7 * k, 7 * k);
   }
   context.restore();
 }
@@ -651,13 +646,11 @@ export function drawLegend(painter: Painter, items: LegendItem[], measureOnly = 
       if (item.kind === "dot") dot(painter, { x: x + 6, y }, 5.5, item.colour ?? INK, { stroke: 1.5 });
       if (item.kind === "pale") dot(painter, { x: x + 6, y }, 4.5, item.colour ?? NEIGHBOUR, { stroke: 1.2, alpha: 0.85 });
       if (item.kind === "ring") {
-        context.beginPath();
-        context.arc((x + 6) * k, y * k, 5 * k, 0, Math.PI * 2);
         context.fillStyle = "#ffffff";
-        context.fill();
+        context.fillRect((x + 1.5) * k, (y - 4.5) * k, 9 * k, 9 * k);
         context.strokeStyle = item.colour ?? INK;
         context.lineWidth = 2.4 * k;
-        context.stroke();
+        context.strokeRect((x + 1.5) * k, (y - 4.5) * k, 9 * k, 9 * k);
       }
       if (item.kind === "primary") schoolSign(painter, { x: x + 6, y }, "G", true, 13);
       if (item.kind === "secondary") schoolSign(painter, { x: x + 6, y }, "S", false, 13);

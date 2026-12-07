@@ -109,7 +109,7 @@ export function MeasuresView() {
                 <strong className={group.total < 0 ? "negative" : undefined}>{signed(group.total)} Plätze</strong>
                 <span>{group.items.length} {group.items.length === 1 ? "Maßnahme" : "Maßnahmen"}</span>
               </p>
-              <i aria-hidden="true"><b style={{ width: `${(Math.abs(group.total) / maxYearTotal) * 100}%` }} /></i>
+              <i aria-hidden="true" className="gauge gauge-in"><b className={group.total < 0 ? "neg" : undefined} style={{ "--w": `${(Math.abs(group.total) / maxYearTotal) * 100}%` } as React.CSSProperties} /></i>
             </header>
             {group.items.length ? (
               <ol>

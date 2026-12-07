@@ -2,8 +2,8 @@
 
 /* Reiter */
 .reach-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 3px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); }
-.reach-tabs button { display: grid; gap: 2px; padding: 11px 16px 12px; text-align: left; line-height: 1.3; border-radius: 2px; color: var(--ink-2); transition: background 0.2s, color 0.2s; }
-.reach-tabs strong { font-family: var(--font-serif); font-size: 1.08rem; font-weight: 600; letter-spacing: -0.01em; }
+.reach-tabs button { display: grid; gap: 2px; padding: 11px 16px 12px; text-align: left; line-height: 1.3; border-radius: 0; color: var(--ink-2); transition: background 0.2s, color 0.2s; }
+.reach-tabs strong { font-family: var(--font-display); font-size: 1.23rem; font-weight: 600; letter-spacing: 0; }
 .reach-tabs span { font-size: 0.8rem; color: var(--muted); transition: color 0.2s; }
 .reach-tabs button:hover { background: rgb(21 24 27 / 0.06); color: var(--ink); }
 .reach-tabs button[aria-pressed="true"] { background: var(--ink); color: #fff; }
@@ -18,8 +18,8 @@
 .reach-result:empty { display: none; }
 
 .reach-form { display: grid; gap: 16px; }
-.reach-form h2 { font-size: 1.28rem; line-height: 1.2; letter-spacing: -0.01em; }
-.reach-form h3 { font-family: var(--font-serif); font-size: 1.08rem; line-height: 1.25; }
+.reach-form h2 { font-size: 1.28rem; line-height: 1.2; letter-spacing: 0; }
+.reach-form h3 { font-family: var(--font-display); font-size: 1.23rem; line-height: 1.25; }
 .reach-form > div:first-child p { margin-top: 5px; color: var(--muted); font-size: 0.86rem; line-height: 1.45; }
 .reach-actions { display: flex; gap: 8px; }
 .reach-actions .btn-block { flex: 1; width: auto; }
@@ -29,7 +29,7 @@
 /* Minuten */
 .reach-minutes { align-items: center; }
 .reach-minutes .chip { height: 32px; padding: 0 12px; font-size: 0.82rem; }
-.reach-minutes-custom input { width: 74px; height: 32px; padding: 0 10px; border: 1px solid var(--rule); border-radius: 99px; background: #fff; font-size: 0.82rem; text-align: center; transition: border-color 0.2s, box-shadow 0.2s; }
+.reach-minutes-custom input { width: 74px; height: 32px; padding: 0 10px; border: 1px solid var(--rule); border-radius: 0; background: #fff; font-size: 0.82rem; text-align: center; transition: border-color 0.2s, box-shadow 0.2s; }
 .reach-minutes-custom input::placeholder { color: var(--muted); }
 .reach-minutes-custom input:focus { outline: 0; border-color: var(--ink); box-shadow: 0 0 0 3px rgb(21 24 27 / 0.07); }
 .reach-minutes-custom[data-active="true"] input { border-color: var(--ink); background: var(--ink); color: #fff; }
@@ -41,27 +41,26 @@
 .reach-suggest .field small, .reach-suggest > small { order: 3; }
 .reach-suggest-list .search-item-kind { width: 78px; }
 .reach-suggest-wait { padding: 8px 10px; font-size: 0.8rem; color: var(--muted); }
-.reach-clear { flex: none; width: 30px; height: 30px; margin-right: 5px; display: grid; place-items: center; color: var(--muted); border-radius: 2px; transition: background 0.18s, color 0.18s; }
+.reach-clear { flex: none; width: 30px; height: 30px; margin-right: 5px; display: grid; place-items: center; color: var(--muted); border-radius: 0; transition: background 0.18s, color 0.18s; }
 .reach-clear:hover { background: var(--ink); color: #fff; }
 .reach-clear svg { margin: 0; stroke: currentColor; width: 14px; height: 14px; }
-.reach-spinner { flex: none; width: 14px; height: 14px; margin-right: 12px; border: 2px solid var(--ink); border-right-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; }
+.reach-spinner { margin-right: 12px; }
 
 /* Hinweise in der Karte */
 .reach-tip { max-width: 290px; animation: fade 0.3s both; }
 .reach-busy { display: inline-flex; align-items: center; gap: 10px; background: var(--ink); color: #fff; border-color: var(--ink); font-weight: 500; animation: fade 0.2s both; }
-.reach-busy::before { content: ""; flex: none; width: 13px; height: 13px; border: 2px solid #fff; border-right-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; }
 .map-legend i.reach-dashed { height: 3px; background: repeating-linear-gradient(90deg, var(--violet) 0 3px, transparent 3px 7px); }
 
 /* Ergebnis */
 .reach-hits { display: grid; animation: rise 0.4s var(--ease) both; overflow: hidden; }
 .reach-hits-head { display: grid; gap: 14px; padding: 16px 18px 14px; border-bottom: 1px solid var(--ink); }
-.reach-hits-head h3 { font-family: var(--font-serif); font-size: 1.14rem; line-height: 1.25; letter-spacing: -0.01em; }
+.reach-hits-head h3 { font-family: var(--font-display); font-size: 1.3rem; line-height: 1.25; letter-spacing: 0; }
 .reach-hits-head p { margin-top: 3px; color: var(--muted); font-size: 0.82rem; line-height: 1.4; overflow-wrap: anywhere; }
 .reach-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .reach-totals div { display: grid; gap: 1px; align-content: start; padding-left: 12px; border-left: 1px solid var(--rule); }
 .reach-totals div:first-child { padding-left: 0; border-left: 0; }
 .reach-totals dt { font-size: 0.72rem; color: var(--muted); line-height: 1.25; }
-.reach-totals dd { font-family: var(--font-serif); font-size: 1.5rem; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; }
+.reach-totals dd { font-family: var(--font-display); font-size: 1.71rem; font-weight: 600; line-height: 1.1; letter-spacing: 0; }
 .reach-stale { padding: 10px 18px; background: #fffaf0; border-bottom: 1px solid var(--rule-soft); font-size: 0.82rem; line-height: 1.45; color: var(--ink-2); }
 .reach-stale .linkish { font-weight: 600; }
 
@@ -82,10 +81,10 @@
 
 /* Mehrere Flächen */
 .reach-editing { display: flex; align-items: center; gap: 8px; margin-bottom: -6px; font-size: 0.8rem; font-weight: 600; color: var(--ink-2); animation: fade 0.25s both; }
-.reach-editing i, .reach-zone-pick i { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: #fff; font-style: normal; font-size: 0.7rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.reach-editing i, .reach-zone-pick i { flex: none; display: grid; place-items: center; width: 20px; height: 20px; color: #fff; font-style: normal; font-size: 0.7rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .reach-zones { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--rule); animation: fade 0.3s both; }
 .reach-zones-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
-.reach-zones-head strong { font-family: var(--font-serif); font-size: 1.02rem; font-weight: 600; }
+.reach-zones-head strong { font-family: var(--font-display); font-size: 1.16rem; font-weight: 600; }
 .reach-zones-head strong span { margin-left: 6px; font-family: var(--font-sans, inherit); font-size: 0.74rem; font-weight: 400; color: var(--muted); }
 .reach-zones-head .seg button { min-height: 26px; padding: 0 10px; font-size: 0.78rem; }
 .reach-zone-list { display: grid; max-height: min(44vh, 330px); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--rule); border-radius: var(--radius); background: #fff; }
@@ -141,7 +140,7 @@
 .reach-route + .reach-route { padding-left: 14px; border-left: 1px solid var(--rule); }
 .reach-route > span { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 500; color: var(--violet); }
 .reach-route > span svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.reach-route strong { font-family: var(--font-serif); font-size: 1.55rem; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; }
+.reach-route strong { font-family: var(--font-display); font-size: 1.77rem; font-weight: 600; line-height: 1.1; letter-spacing: 0; }
 .reach-route strong.reach-route-none { font-size: 1.1rem; color: var(--muted); }
 .reach-route small { color: var(--muted); font-size: 0.78rem; }
 .reach-routes > .reach-small { grid-column: 1 / -1; padding-top: 10px; border-top: 1px solid var(--rule-soft); }
@@ -150,7 +149,7 @@
 .reach-check { display: inline-flex; align-items: center; gap: 8px; font-size: 0.86rem; font-weight: 500; cursor: pointer; justify-self: start; }
 .reach-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); }
 .reach-cell { display: grid; gap: 1px; min-width: 230px; max-width: 340px; }
-.reach-cell strong { font-family: var(--font-serif); font-size: 1.12rem; font-weight: 600; line-height: 1.2; }
+.reach-cell strong { font-family: var(--font-display); font-size: 1.28rem; font-weight: 600; line-height: 1.2; }
 .reach-cell span { color: var(--muted); font-size: 0.76rem; }
 .reach-cell[data-empty="true"] { min-width: 0; }
 .reach-cell-caption { margin-top: 6px; font-size: 0.72rem; font-weight: 600; color: var(--ink-2); }
@@ -165,7 +164,7 @@
 .reach-scale { display: grid; padding: 6px 18px 4px; }
 .reach-scale li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--rule-soft); font-size: 0.84rem; }
 .reach-scale li:last-child { border-bottom: 0; }
-.reach-scale i { display: block; height: 16px; border-radius: 1px; box-shadow: inset 0 0 0 1px rgb(21 24 27 / 0.12); }
+.reach-scale i { display: block; height: 16px; border-radius: 0; box-shadow: inset 0 0 0 1px rgb(21 24 27 / 0.12); }
 .reach-scale b { font-weight: 500; color: var(--muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
 
 /* Hinweise unter der Arbeitsfläche */

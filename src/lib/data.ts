@@ -69,7 +69,7 @@ export function googleMapsUrl(address: string) {
 }
 
 export const content = {
-  title: "Kita-Bedarfsplan Mainz",
+  title: "Kitabedarfsplan Mainz",
   edition: "2026",
   subtitle: "Interaktive Arbeitsansicht für Steuerung und Planung",
   footer: "Datenquelle: Landeshauptstadt Mainz, Kindertagesstättenbedarfsplan 2026. Prognosen sind Planungswerte, keine rechtsverbindlichen Zusagen.",

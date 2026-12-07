@@ -4,11 +4,11 @@
  * Die Zeichnungen (flache Ansichten wie auf einem Planblatt, KI-erzeugt, siehe README „Zeichnungen“) liegen
  * als große PNG auf weißem Grund in .cache/ansichten/<name>.png. Dieses Skript
  *   – schneidet oben den leeren Himmel und unten alles unter der Grundlinie ab,
+ *   – lässt die Zeichnung, wie sie ist: links läuft sie von selbst als feiner Strich aus, nach rechts kommt Farbe dazu,
  *   – macht den weißen Grund durchsichtig (Weiß → Alpha), damit die Zeichnung auf dem Papierton der Seite steht,
  *   – speichert zwei Breiten als WebP unter public/images/ansicht/ und
  *   – schneidet für Listen ein kleines Quadrat um das höchste Bauwerk aus (public/images/ansicht/klein/).
- * Die Maße stehen in src/data/ansichten.json. Aus .cache/zeichen.png entstehen außerdem das Zeichen im
- * Seitenkopf (public/zeichen.webp) und das Favicon (public/favicon.png).
+ * Die Maße stehen in src/data/ansichten.json. Das Zeichen der Seite entsteht getrennt (scripts/build-logo.mjs).
  *
  *   node scripts/build-ansichten.mjs
  */
@@ -78,49 +78,6 @@ for (const file of fs.readdirSync(sourceDir).filter((name) => name.endsWith(".pn
   await cut.clone().extract({ left, top: cropHeight - side, width: side, height: side }).resize(168, 168)
     .webp({ quality: 86, alphaQuality: 92 }).toFile(path.join(smallDir, `${name}.webp`));
   console.log(`${name}: ${width}×${cropHeight} → ${manifest[name].join("×")}`);
-}
-
-// ---- Zeichen im Seitenkopf und Favicon: .cache/zeichen.png (Haus, Baum und Rutsche in derselben Zeichenart)
-const markPath = path.join(root, ".cache", "zeichen.png");
-if (fs.existsSync(markPath)) {
-  const { data, info } = await sharp(markPath).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  const { width, height } = info;
-  let [x0, y0, x1, y1] = [width, height, 0, 0];
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const index = (y * width + x) * 3;
-      if (Math.min(data[index], data[index + 1], data[index + 2]) < 215) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    }
-  }
-  const pad = 6;
-  [x0, y0, x1, y1] = [Math.max(0, x0 - pad), Math.max(0, y0 - pad), Math.min(width - 1, x1 + pad), Math.min(height - 1, y1 + pad)];
-  const boxWidth = x1 - x0 + 1;
-  const boxHeight = y1 - y0 + 1;
-  const rgba = Buffer.alloc(boxWidth * boxHeight * 4);
-  for (let y = 0; y < boxHeight; y += 1) {
-    for (let x = 0; x < boxWidth; x += 1) {
-      const source = ((y + y0) * width + x + x0) * 3;
-      const target = (y * boxWidth + x) * 4;
-      const scale = 255 / WHITE;
-      const r = Math.min(255, data[source] * scale);
-      const g = Math.min(255, data[source + 1] * scale);
-      const b = Math.min(255, data[source + 2] * scale);
-      const light = Math.min(r, g, b);
-      const alpha = 255 - light;
-      if (alpha < 3) continue;
-      rgba[target] = Math.round(((r - light) * 255) / alpha);
-      rgba[target + 1] = Math.round(((g - light) * 255) / alpha);
-      rgba[target + 2] = Math.round(((b - light) * 255) / alpha);
-      rgba[target + 3] = alpha;
-    }
-  }
-  const mark = sharp(rgba, { raw: { width: boxWidth, height: boxHeight, channels: 4 } });
-  const markHeight = 132;
-  await mark.clone().resize({ height: markHeight }).webp({ quality: 90, alphaQuality: 95 }).toFile(path.join(root, "public", "zeichen.webp"));
-  const clear = { r: 0, g: 0, b: 0, alpha: 0 };
-  await mark.clone().resize(88, 88, { fit: "contain", background: clear }).extend({ top: 4, bottom: 4, left: 4, right: 4, background: clear }).png().toFile(path.join(root, "public", "favicon.png"));
-  manifest.zeichen = [Math.round((boxWidth / boxHeight) * markHeight), markHeight];
-  console.log(`Zeichen: ${manifest.zeichen.join("×")}`);
 }
 
 fs.writeFileSync(path.join(root, "src", "data", "ansichten.json"), `${JSON.stringify(manifest)}\n`);

@@ -351,7 +351,7 @@ export async function renderPdf(
   const geo = plan.geometry;
   const pdf = new jsPDF({ compress: true, format: geo.paper, orientation: geo.orientation, unit: "mm" });
   const fonts = registerFonts(pdf, fontData);
-  pdf.setProperties({ title: plan.title, subject: plan.subtitle, creator: "Kita-Bedarfsplan Mainz" });
+  pdf.setProperties({ title: plan.title, subject: plan.subtitle, creator: "Kitabedarfsplan Mainz" });
   const pen: Pen = { pdf, geo, fonts, s: geo.scale };
   let first = true;
   const page = () => { if (first) first = false; else pdf.addPage(geo.paper, geo.orientation); };

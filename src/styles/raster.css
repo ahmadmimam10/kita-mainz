@@ -1,0 +1,284 @@
+/* ==========================================================================
+   Zeichensprache – abgeleitet aus dem Zeichen der Seite (src/components/zeichen.tsx)
+
+   Die Seite ist ein gesetztes Planwerk: Serife, Linien, ruhige Flächen. Das Raster des Zeichens ist nirgends
+   Schmuck oder Textur. Aus ihm kommen genau drei kleine Zeichen mit fester Bedeutung – überall sonst bleibt es
+   bei Linie und Fläche:
+
+   1  Standort     Ein rotes Quadrat, 6 px, heißt „hier“ bzw. „gewählt“: Kern des Zeichens, aktive Seite in der
+                   Navigation, gewähltes Planungsjahr, gewählte Tabellenzeile, Treffer in der Suche, Ausgangspunkt
+                   auf der Karte. Es gibt es je Zusammenhang nur einmal.
+   2  Richtung     Drei Quadrate, 2 · 4 · 6 px, zeigen „weiter“ – nur als Pfeil an Verweisen.
+   3  Punktraster  Feine 2-px-Punkte heißen „geplant, noch nicht da“: Prognosejahre in den Diagrammen und auf der
+                   Jahresleiste, fehlende Plätze bis zur 100-%-Marke.
+
+   Bewegung folgt einem Gedanken: Alles geht vom Standort aus. Das Zeichen baut sich vom Kern nach außen auf, der
+   rote Marker gleitet von Ort zu Ort, Flächen füllen sich in Leserichtung. Weich, kurz, nie in Stufen.
+   ========================================================================== */
+
+:root {
+  /* Punkt des Punktrasters */
+  --dot: #c2c2b9;
+  --ease-out: cubic-bezier(0.16, 0.84, 0.3, 1);
+}
+
+/* ---------------------------------------------------------------- Richtung: Pfeil aus drei Quadraten */
+
+/* Ein 2-px-Block und zwei Schatten mit Ausdehnung 1 und 2 ergeben 2-, 4- und 6-px-Quadrate mit 2 px Abstand. */
+.arrow-link::after,
+.doorways i::before {
+  content: "";
+  flex: none;
+  width: 2px;
+  height: 2px;
+  margin-right: 14px;
+  background: currentColor;
+  box-shadow: 5px 0 0 1px currentColor, 12px 0 0 2px currentColor;
+  transition: transform 0.4s var(--ease-out);
+}
+.arrow-link::after { margin-left: 4px; }
+.arrow-link:hover::after { transform: translateX(5px); }
+
+.doorways i { display: flex; align-items: center; align-self: center; height: 6px; font-size: 0; }
+.doorways a:hover i::before { transform: translateX(5px); }
+
+/* ---------------------------------------------------------------- Standort in der Navigation */
+
+/* Ohne Skript sitzt der Marker fest unter der aktiven Seite. Mit Skript (site-header.tsx setzt data-ready und
+   --mark-x) trägt die Leiste einen einzigen Marker, der beim Seitenwechsel zur neuen Seite gleitet. */
+.mainnav-links a[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  bottom: 0;
+  width: 6px;
+  height: 6px;
+  background: var(--red);
+}
+.mainnav-links[data-ready] a[aria-current="page"]::after { content: none; }
+.mainnav-links[data-ready]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 6px;
+  height: 6px;
+  background: var(--red);
+  transform: translateX(var(--mark-x, 0px));
+  opacity: var(--mark-on, 0);
+  transition: transform 0.55s var(--ease-out), opacity 0.2s;
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- Balken */
+
+/* Eine feine Linie als Skala, darauf die Menge als ruhige Fläche. */
+.gauge {
+  --h: 4px;
+  position: relative;
+  display: block;
+  height: var(--h);
+  background: linear-gradient(var(--rule), var(--rule)) 0 50% / 100% 1px no-repeat;
+}
+.gauge > b {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: block;
+  width: var(--w, 0);
+  color: var(--rhein);
+  background: currentColor;
+  transition: width 0.7s var(--ease-out), color 0.4s;
+}
+.gauge > b.short, .gauge > b.neg { color: var(--red); }
+.gauge-large { --h: 6px; }
+.gauge-in > b { transform-origin: left; animation: grow 0.9s var(--ease-out) both; }
+
+/* Versorgungsbalken: was bis zur 100-%-Marke fehlt, steht als Punktraster da */
+.gauge-gap {
+  position: absolute;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: linear-gradient(90deg, transparent 4px, var(--red) 4px) 0 0 / 6px 2px repeat-x;
+  opacity: 0.55;
+  transition: left 0.7s var(--ease-out), width 0.7s var(--ease-out);
+}
+
+/* ---------------------------------------------------------------- Warten */
+
+/* Drei Quadrate; das volle wandert weich von links nach rechts */
+@keyframes wait {
+  0%, 100% { background-size: 6px 6px, 2px 2px, 2px 2px; }
+  33%      { background-size: 2px 2px, 6px 6px, 2px 2px; }
+  66%      { background-size: 2px 2px, 2px 2px, 6px 6px; }
+}
+.assistant-typing i:first-child, .btn-busy::after, .map-busy span::before, .reach-busy::before, .mapexport-busy::before, .reach-spinner {
+  content: "";
+  flex: none;
+  width: 22px;
+  height: 6px;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(currentColor 0 0) 0 50% / 6px 6px no-repeat,
+    linear-gradient(currentColor 0 0) 50% 50% / 2px 2px no-repeat,
+    linear-gradient(currentColor 0 0) 100% 50% / 2px 2px no-repeat;
+  animation: wait 1.2s ease-in-out infinite;
+}
+.reach-spinner { color: var(--ink); }
+.assistant-typing i:first-child { display: block; color: var(--red); }
+.assistant-typing i + i { display: none; }
+.mapexport-busy::before { color: var(--ink); }
+
+/* ---------------------------------------------------------------- Kleinteile */
+
+/* gewählte Zeile einer Tabelle */
+.year-table tbody tr[aria-selected="true"] th { position: relative; }
+.year-table tbody tr[aria-selected="true"] th::before { content: ""; position: absolute; left: 3px; top: 50%; width: 6px; height: 6px; margin-top: -3px; background: var(--red); }
+
+/* Treffer in der Suche */
+.search-item { position: relative; }
+.search-item[data-active="true"]::before { content: ""; position: absolute; left: 0; top: 50%; width: 4px; height: 4px; margin-top: -2px; background: var(--red); }
+
+.notfound-mark { width: 84px; height: 84px; margin-bottom: 22px; }
+.footer-brand svg { width: 42px; height: 42px; margin-bottom: 14px; }
+
+/* ---------------------------------------------------------------- Knöpfe: füllen sich in Leserichtung
+
+   Die Füllung liegt als Ebene hinter dem Text. Sie kommt von links und geht nach rechts wieder hinaus – der Knopf
+   wird also nicht umgefärbt, sondern durchlaufen. */
+.btn, .mainnav-actions a, .yearbar-play { position: relative; }
+.btn, .mainnav-actions a, .yearbar-play, .assistant-launch { isolation: isolate; overflow: hidden; }
+.btn::before, .mainnav-actions a::before, .yearbar-play::before, .assistant-launch::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--fill, var(--ink));
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.42s var(--ease-out);
+  pointer-events: none;
+}
+.btn:hover:not(:disabled)::before, .mainnav-actions a:hover::before, .yearbar-play:hover::before, .assistant-launch:hover::before {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+.btn:hover:not(:disabled), .yearbar-play:hover { background: #fff; color: #fff; }
+.mainnav-actions a:hover { background: transparent; color: #fff; }
+.btn-primary, .assistant-launch { --fill: var(--red); }
+.btn-primary:hover:not(:disabled), .assistant-launch:hover { background: var(--ink); border-color: var(--red); }
+.btn, .mainnav-actions a, .yearbar-play { transition: color 0.25s 0.06s, border-color 0.3s, transform 0.15s; }
+
+/* Mit Skript (raster-buttons.tsx, setzt data-fx am Dokument) füllt sich der Knopf vom Zeiger aus: eine Welle aus
+   Blöcken auf einer Leinwand hinter dem Text ersetzt die schlichte Füllung. */
+html[data-fx] .btn::before, html[data-fx] .mainnav-actions a::before, html[data-fx] .yearbar-play::before, html[data-fx] .assistant-launch::before { content: none; }
+.fx-fill { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Welle beim Drücken eines Knopfs oder Schalters */
+.fx-tap { position: fixed; z-index: 90; pointer-events: none; }
+
+/* ---------------------------------------------------------------- Stadtansicht: Raster unter dem Zeiger */
+
+/* Leinwand deckungsgleich über der Zeichnung (page-art.tsx); liegt wie sie hinter dem Text */
+.pagehead-fx { position: absolute; z-index: -1; pointer-events: none; }
+@media (max-width: 860px) { .pagehead-fx { z-index: 0; } }
+
+/* ---------------------------------------------------------------- Das Zeichen in Bewegung
+
+   Beim Laden baut es sich Ring für Ring vom Standort nach außen auf; beim Überfahren läuft einmal eine Welle
+   denselben Weg. Die Verzögerung je Block ist seine Entfernung vom Kern (--d, gesetzt in zeichen.tsx). */
+@keyframes zeichen-in { from { opacity: 0; transform: scale(0.3); } }
+@keyframes zeichen-wave { 45% { opacity: 0.35; transform: scale(0.55); } }
+.brand-mark rect {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: zeichen-in 0.6s var(--ease-out) calc(80ms + var(--d, 0) * 70ms) both;
+}
+.brand:hover .brand-mark rect {
+  animation:
+    zeichen-in 0.6s var(--ease-out) calc(80ms + var(--d, 0) * 70ms) both,
+    zeichen-wave 0.8s ease-in-out calc(var(--d, 0) * 60ms);
+}
+
+/* ---------------------------------------------------------------- Fußzeile */
+
+/* Bildnis: 18 Felder im Rastermaß; die Leinwand für Aufbau und Farbwelle liegt darüber (portrait.tsx) */
+.footer-portrait { position: relative; flex: none; display: block; width: 108px; height: 108px; overflow: hidden; }
+.footer-portrait img { width: 100%; height: 100%; object-fit: cover; }
+.footer-portrait[data-fx="wait"] img { filter: grayscale(1) brightness(0.66); } /* bis es auftaucht; das Foto bleibt immer sichtbar (portrait.tsx) */
+.footer-portrait canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+@media (max-width: 560px) { .footer-portrait { width: 90px; height: 90px; } }
+
+/* ---------------------------------------------------------------- Auswahlmenüs und Trefferlisten
+
+   Ein Menü rollt von der Kante seines Felds nach unten ab; seine Zeilen rücken dabei kurz nacheinander von links
+   ein. Die gewählte Zeile trägt den roten Standort, die Zeile unter dem Zeiger ein kleines Quadrat – dieselben
+   Zeichen wie in der Suche. Die Auswahlfelder nutzen dafür das gestaltbare Auswahlmenü des Browsers
+   (appearance: base-select); wo es das nicht gibt, bleibt das gewohnte Menü des Systems. */
+@keyframes menu-in {
+  from { opacity: 0; translate: 0 -6px; clip-path: inset(-24px -24px 100% -24px); }
+  to { opacity: 1; translate: 0 0; clip-path: inset(-24px -24px -48px -24px); }
+}
+@keyframes row-in { from { opacity: 0; translate: -10px 0; } }
+
+.search-results { animation: menu-in 0.36s var(--ease-out) both; }
+.search-results .search-item { animation: row-in 0.34s var(--ease-out) both; }
+.search-results .search-item { animation-delay: calc(min(sibling-index(), 12) * 18ms + 40ms); }
+
+@supports (appearance: base-select) {
+  .select, .select::picker(select) { appearance: base-select; }
+  .select { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-right: 11px; background-image: none; cursor: pointer; }
+  .select::picker-icon {
+    content: "";
+    flex: none;
+    width: 12px;
+    height: 8px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2315181b' stroke-width='1.6'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E") center / 12px 8px no-repeat;
+    transition: rotate 0.4s var(--ease-out);
+  }
+  .select:open { border-color: var(--ink); }
+  .select:open::picker-icon { rotate: 180deg; }
+
+  .select::picker(select) {
+    box-sizing: border-box;
+    position-try-order: normal; /* unter dem Feld, nach oben nur, wenn unten kein Platz ist */
+    margin: 4px 0;
+    padding: 4px 0;
+    max-height: min(40vh, 320px); /* niedrig genug, um in aller Regel unter dem Feld Platz zu finden */
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--faint) transparent;
+    background: #fff;
+    color: var(--ink);
+    border: 1px solid var(--ink);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-pop);
+    font-size: 0.9rem;
+    opacity: 0;
+    translate: 0 -6px;
+    clip-path: inset(-24px -24px 100% -24px);
+    transition: opacity 0.22s, translate 0.36s var(--ease-out), clip-path 0.36s var(--ease-out), overlay 0.36s allow-discrete, display 0.36s allow-discrete;
+  }
+  .select:open::picker(select) { opacity: 1; translate: 0 0; clip-path: inset(-24px -24px -48px -24px); }
+  @starting-style {
+    .select:open::picker(select) { opacity: 0; translate: 0 -6px; clip-path: inset(-24px -24px 100% -24px); }
+  }
+
+  .select option { position: relative; display: flex; align-items: center; min-height: 34px; padding: 6px 16px 6px 28px; line-height: 1.3; outline: 0; cursor: pointer; transition: background 0.15s; }
+  .select option::checkmark { display: none; }
+  .select option::before { content: ""; position: absolute; left: 12px; top: 50%; width: 4px; height: 4px; margin-top: -2px; background: var(--ink); scale: 0; transition: scale 0.25s var(--ease-out); }
+  .select option:hover, .select option:focus-visible { background: var(--paper); }
+  .select option:hover::before, .select option:focus-visible::before { scale: 1; }
+  .select option:checked { font-weight: 600; }
+  .select option:checked::before { left: 11px; width: 6px; height: 6px; margin-top: -3px; background: var(--red); scale: 1; }
+  .select option:disabled { color: var(--faint); cursor: default; }
+  .select optgroup { padding-top: 8px; font-size: 0.72rem; font-weight: 500; color: var(--muted); }
+  .select optgroup option { font-size: 0.9rem; font-weight: 400; color: var(--ink); }
+  .select optgroup option:checked { font-weight: 600; }
+  .select:open option { animation: row-in 0.34s var(--ease-out) both; }
+  .select:open option { animation-delay: calc(min(sibling-index(), 14) * 16ms + 30ms); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-results, .search-results .search-item, .select:open option { animation: none; }
+  .select::picker(select), .select::picker-icon { transition: none; }
+}

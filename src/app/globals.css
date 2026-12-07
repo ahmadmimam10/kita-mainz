@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Kita-Bedarfsplan Mainz – Gestaltungsgrundlagen
+   Kitabedarfsplan Mainz – Gestaltungsgrundlagen
    Leitidee: ein gut gesetztes Planwerk. Klare Linien statt schwebender Karten,
    große Ziffern, Mainzer Rot als einziger Akzent, Rheinblau für das Angebot.
    ========================================================================== */
@@ -33,9 +33,9 @@
   --supply-5: #2a7f87;
 
   --font-sans: var(--font-plex), "Segoe UI", system-ui, sans-serif;
-  --font-serif: var(--font-source-serif), Georgia, "Times New Roman", serif;
+  --font-display: var(--font-shoulders), "Arial Narrow", "Segoe UI", sans-serif;
 
-  --radius: 3px;
+  --radius: 0;
   --shell: 1320px;
   --gutter: clamp(16px, 3.2vw, 40px);
   --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
@@ -70,15 +70,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; padding: 0; }
 button:disabled { cursor: not-allowed; }
 table { border-collapse: collapse; width: 100%; }
-code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 0.88em; background: var(--surface-2); border: 1px solid var(--rule-soft); padding: 0 4px; border-radius: 2px; }
+code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 0.88em; background: var(--surface-2); border: 1px solid var(--rule-soft); padding: 0 4px; border-radius: 0; }
 
 :focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 ::selection { background: var(--ink); color: #fff; }
 
-h1, h2, h3 { font-family: var(--font-serif); font-weight: 600; letter-spacing: -0.012em; line-height: 1.12; text-wrap: balance; }
-h1 { font-size: clamp(2rem, 1.3rem + 2.6vw, 3.35rem); letter-spacing: -0.022em; }
-h2 { font-size: clamp(1.3rem, 1.1rem + 0.7vw, 1.65rem); }
-h3 { font-size: 1.1rem; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 650; letter-spacing: 0.004em; line-height: 1.1; text-wrap: balance; }
+/* Untergrenze so, dass „Kindertagesbetreuung“ auf dem Handy in eine Zeile passt; sonst wird sauber getrennt */
+h1 { font-size: clamp(2.15rem, 1.3rem + 3.9vw, 4.5rem); font-weight: 750; line-height: 1; hyphens: auto; }
+h2 { font-size: clamp(1.5rem, 1.25rem + 0.9vw, 1.95rem); }
+h3 { font-size: 1.26rem; }
 
 .positive { color: var(--rhein); }
 .negative { color: var(--red); }
@@ -104,10 +105,9 @@ h3 { font-size: 1.1rem; }
 .masthead-top { display: flex; align-items: center; gap: clamp(14px, 2.4vw, 34px); padding-block: 16px 14px; }
 
 .brand { display: flex; align-items: center; gap: 10px; flex: none; }
-.brand-mark { width: auto; height: 42px; flex: none; margin-block: -6px; transition: transform 0.35s var(--ease); }
-.brand:hover .brand-mark { transform: translateY(-1.5px); }
+.brand-mark { width: 42px; height: 42px; flex: none; margin-block: -3px; }
 .brand-text { display: grid; line-height: 1.1; }
-.brand-name { font-family: var(--font-serif); font-weight: 700; font-size: 1.32rem; letter-spacing: -0.02em; white-space: nowrap; }
+.brand-name { font-family: var(--font-display); font-weight: 750; font-size: 1.95rem; letter-spacing: 0.004em; line-height: 1; white-space: nowrap; }
 .brand-sub { font-size: 0.74rem; color: var(--muted); margin-top: 3px; white-space: nowrap; }
 
 .masthead-facts { display: flex; gap: 22px; margin-left: auto; flex: none; }
@@ -142,12 +142,12 @@ h3 { font-size: 1.1rem; }
 .search-field svg { width: 17px; height: 17px; flex: none; stroke: var(--muted); stroke-width: 1.8; fill: none; stroke-linecap: round; }
 .search-field input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font-size: 0.9rem; }
 .search-field input::placeholder { color: var(--faint); }
-.search-field kbd { font: inherit; font-size: 0.72rem; color: var(--muted); border: 1px solid var(--rule); border-radius: 2px; padding: 0 6px; background: #fff; }
+.search-field kbd { font: inherit; font-size: 0.72rem; color: var(--muted); border: 1px solid var(--rule); border-radius: 0; padding: 0 6px; background: #fff; }
 .search-clear { width: 22px; height: 22px; display: grid; place-items: center; color: var(--muted); font-size: 1.1rem; line-height: 1; }
 .search-clear:hover { color: var(--ink); }
 .search-results { position: absolute; inset: calc(100% + 6px) 0 auto 0; background: #fff; border: 1px solid var(--ink); border-radius: var(--radius); box-shadow: var(--shadow-pop); padding: 6px; z-index: 60; animation: rise 0.22s var(--ease) both; max-height: min(70vh, 520px); overflow: auto; }
 .search-group { padding: 8px 10px 4px; font-size: 0.7rem; font-weight: 600; color: var(--muted); }
-.search-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; text-align: left; border-radius: 2px; }
+.search-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; text-align: left; border-radius: 0; }
 .search-item[data-active="true"], .search-item:hover { background: var(--paper); }
 .search-item-kind { flex: none; width: 74px; font-size: 0.7rem; color: var(--muted); }
 .search-item-text { display: grid; min-width: 0; line-height: 1.25; flex: 1; }
@@ -167,19 +167,29 @@ h3 { font-size: 1.1rem; }
 /* Stadtansicht: eine flache Zeichnung, die rechts unten auf der Linie des Seitenkopfs steht – die Linie ist ihr
    Boden. Nach links läuft sie ins Papier aus; Text und Kennzahlen stehen davor. */
 .pagehead { position: relative; }
-.page > :not(.pagehead) { position: relative; }
-@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
-.pagehead-art { position: absolute; z-index: -1; right: 0; bottom: -1px; width: 84%; height: auto; pointer-events: none; user-select: none; animation: rise 0.9s 0.15s var(--ease) both;
-  -webkit-mask-image: linear-gradient(to right, transparent 6%, #000 34%); mask-image: linear-gradient(to right, transparent 6%, #000 34%); }
-.pagehead[data-art] { grid-template-columns: minmax(0, 1fr); min-height: clamp(250px, 23vw, 336px); align-content: end; }
+.page > :where(:not(.pagehead)) { position: relative; } /* :where – damit eigene Lagen (etwa die mitlaufende Ergebnisleiste des Simulators) Vorrang behalten */
+/* Die Zeichnung zieht sich über die ganze Breite des Kopfs. Rechts vom Text steht sie in voller Farbe (ab
+   --art-from, gesetzt von page-art.tsx nach dem Text, den sie berühren würde); hinter dem Text wird sie nach links
+   stetig zarter (--art-ghost-to → --art-ghost) und läuft am linken Rand ins Papier aus. Beim Laden
+   entsteht sie von rechts – vom Bauwerk aus – nach links; --art-in verschiebt dazu die Maske. Sie steht auf der
+   Linie und bewegt sich deshalb nicht in der Höhe. */
+@property --art-in { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+@keyframes art-in { from { --art-in: 64%; opacity: 0; } 35% { opacity: 1; } }
+.pagehead-art { position: absolute; z-index: -1; right: 0; bottom: -1px; width: 100%; height: auto; pointer-events: none; user-select: none;
+  --art-from: 34%; --art-ghost: 0.45; --art-ghost-to: 0.6; --art-lead: 6%;
+  --art-mask: linear-gradient(to right, transparent var(--art-in), rgb(0 0 0 / var(--art-ghost)) calc(var(--art-lead) + var(--art-in)), rgb(0 0 0 / var(--art-ghost-to)) calc(var(--art-from) + var(--art-in)), #000 calc(var(--art-from) + 12% + var(--art-in)));
+  -webkit-mask-image: var(--art-mask);
+  mask-image: var(--art-mask);
+  animation: art-in 1.5s 0.1s var(--ease) both; }
+/* Der Text steht oben; darunter bleibt ein Streifen frei (7 % der Breite), in dem die niedrigen Häuser links stehen */
+.pagehead[data-art] { grid-template-columns: minmax(0, 1fr); min-height: clamp(250px, 23vw, 336px); align-content: start; padding-bottom: max(26px, 7%); }
 .pagehead[data-art] .pagehead-main h1 { max-width: 72%; }
 .pagehead[data-art] .pagehead-lead { max-width: min(47%, 620px); }
 .pagehead[data-art] .pagehead-aside { justify-content: flex-start; max-width: 44%; margin-top: 10px; }
 @media (max-width: 860px) {
   .pagehead[data-art] { min-height: 0; padding-bottom: 0; }
   .pagehead[data-art] .pagehead-main h1, .pagehead[data-art] .pagehead-lead, .pagehead[data-art] .pagehead-aside { max-width: none; }
-  .pagehead-art { position: relative; z-index: 0; bottom: auto; width: 100%; height: clamp(104px, 27vw, 190px); margin-bottom: -1px; object-fit: cover; object-position: right bottom;
-    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 34%); mask-image: linear-gradient(to right, transparent 0, #000 34%); }
+  .pagehead-art { position: relative; z-index: 0; bottom: auto; width: 100%; height: clamp(104px, 27vw, 190px); margin-bottom: -1px; object-fit: cover; object-position: right bottom; --art-from: 0%; --art-lead: 0%; --art-ghost: 1; --art-ghost-to: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .pagehead-art { animation: none; } }
 .pagehead-kicker { display: flex; align-items: center; gap: 10px; font-size: 0.82rem; color: var(--muted); margin-bottom: 12px; }
@@ -193,7 +203,7 @@ h3 { font-size: 1.1rem; }
 .pagehead-facts div:first-child { padding-left: 0; border-left: 0; }
 .pagehead-facts div:last-child { padding-right: 0; }
 .pagehead-facts dt { font-size: 0.74rem; color: var(--muted); }
-.pagehead-facts dd { font-family: var(--font-serif); font-size: 1.28rem; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+.pagehead-facts dd { font-family: var(--font-display); font-size: 1.46rem; font-weight: 600; letter-spacing: 0; white-space: nowrap; }
 @media (max-width: 860px) { .pagehead { grid-template-columns: 1fr; } .pagehead-aside { justify-content: flex-start; } }
 
 .section-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 20px; }
@@ -228,19 +238,16 @@ h3 { font-size: 1.1rem; }
 .btn-small { height: 30px; padding: 0 10px; font-size: 0.78rem; }
 .btn-block { width: 100%; height: 44px; font-size: 0.92rem; }
 .btn-busy { position: relative; pointer-events: none; }
-.btn-busy::after { content: ""; width: 13px; height: 13px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .linkish { color: var(--ink); border-bottom: 1px solid var(--rule); transition: color 0.2s, border-color 0.2s; }
 .linkish:hover { color: var(--red); border-color: var(--red); }
 .arrow-link { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.9rem; }
-.arrow-link::after { content: "→"; transition: transform 0.25s var(--ease); }
 .arrow-link:hover { color: var(--red); }
-.arrow-link:hover::after { transform: translateX(4px); }
 
 /* Umschalter mit gleitender Markierung */
 .seg { position: relative; display: inline-flex; padding: 3px; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); isolation: isolate; }
-.seg button, .seg label { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 30px; padding: 0 12px; font-size: 0.82rem; font-weight: 500; color: var(--ink-2); border-radius: 2px; cursor: pointer; white-space: nowrap; transition: color 0.2s, background 0.2s; }
+.seg button, .seg label { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 30px; padding: 0 12px; font-size: 0.82rem; font-weight: 500; color: var(--ink-2); border-radius: 0; cursor: pointer; white-space: nowrap; transition: color 0.2s, background 0.2s; }
 .seg button[aria-pressed="true"], .seg button[aria-checked="true"], .seg button[aria-selected="true"], .seg label[data-active="true"] { background: var(--ink); color: #fff; }
 .seg button:not([aria-pressed="true"]):not([aria-checked="true"]):not([aria-selected="true"]):hover { color: var(--ink); background: rgb(21 24 27 / 0.06); }
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
@@ -266,7 +273,7 @@ h3 { font-size: 1.1rem; }
 .chip:hover { border-color: var(--ink); color: var(--ink); }
 .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 
-.tag { display: inline-grid; place-items: center; min-width: 34px; height: 24px; padding: 0 7px; font-size: 0.74rem; font-weight: 600; border-radius: 2px; background: var(--ink); color: #fff; letter-spacing: 0.02em; }
+.tag { display: inline-grid; place-items: center; min-width: 34px; height: 24px; padding: 0 7px; font-size: 0.74rem; font-weight: 600; border-radius: 0; background: var(--ink); color: #fff; letter-spacing: 0.02em; }
 .tag-u2 { background: var(--amber); }
 .tag-ue2 { background: var(--rhein); }
 .tag-line { background: transparent; color: var(--ink-2); border: 1px solid var(--rule); font-weight: 500; }
@@ -283,17 +290,14 @@ h3 { font-size: 1.1rem; }
 .kpi { display: grid; gap: 3px; padding: 0 16px; border-left: 1px solid var(--rule-soft); align-content: start; }
 .kpi:first-child { padding-left: 0; border-left: 0; }
 .kpi-label { font-size: 0.78rem; color: var(--muted); font-weight: 500; }
-.kpi-value { font-family: var(--font-serif); font-size: clamp(1.9rem, 1.3rem + 1.9vw, 2.9rem); font-weight: 600; line-height: 1; letter-spacing: -0.03em; white-space: nowrap; }
+.kpi-value { font-family: var(--font-display); font-size: clamp(2.2rem, 1.5rem + 2.3vw, 3.5rem); font-weight: 700; line-height: 0.96; letter-spacing: 0; white-space: nowrap; }
 .kpi-note { font-size: 0.78rem; color: var(--muted); }
 .kpi-note b { font-weight: 600; }
 @media (max-width: 900px) { .kpi-pair { grid-template-columns: 1fr; } .kpi-group + .kpi-group { border-left: 0; border-top: 1px solid var(--rule); } }
 @media (max-width: 520px) { .kpi { padding: 0 10px; } .kpi-group > header p { display: none; } }
 
-/* Balken „Plätze im Verhältnis zum Bedarf“ mit 100-%-Marke */
-.supplybar { position: relative; height: 10px; background: var(--paper); border-radius: 1px; }
-.supplybar-fill { position: absolute; inset: 0 auto 0 0; background: var(--rhein); border-radius: 1px; transition: width 0.7s var(--ease), background 0.4s; }
-.supplybar-fill.short { background: var(--red); }
-.supplybar-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+/* Balken „Plätze im Verhältnis zum Bedarf“ (.gauge, raster.css) mit 100-%-Marke */
+.supplybar-mark { position: absolute; top: -4px; bottom: -4px; width: 1px; background: var(--ink); }
 .supplybar-mark::after { content: "100 %"; position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-size: 0.66rem; color: var(--muted); white-space: nowrap; }
 .supplybar-wrap { padding-bottom: 16px; }
 
@@ -301,7 +305,7 @@ h3 { font-size: 1.1rem; }
 .figure-strip > * { padding: 14px 18px; border-left: 1px solid var(--rule-soft); display: grid; gap: 2px; align-content: start; }
 .figure-strip > *:first-child { border-left: 0; }
 .figure-strip span { font-size: 0.76rem; color: var(--muted); font-weight: 500; }
-.figure-strip strong { font-family: var(--font-serif); font-size: 1.7rem; font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; }
+.figure-strip strong { font-family: var(--font-display); font-size: 2.05rem; font-weight: 600; line-height: 1.05; letter-spacing: 0; }
 .figure-strip small { font-size: 0.74rem; color: var(--muted); }
 @media (max-width: 640px) { .figure-strip > * { border-left: 0; border-top: 1px solid var(--rule-soft); } .figure-strip > *:first-child { border-top: 0; } }
 
@@ -312,15 +316,20 @@ h3 { font-size: 1.1rem; }
 .yearbar-play { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border: 1px solid var(--ink); border-radius: var(--radius); transition: background 0.2s, color 0.2s; }
 .yearbar-play:hover { background: var(--ink); color: #fff; }
 .yearbar-play svg { width: 12px; height: 12px; fill: currentColor; }
-.yearbar-track { position: relative; flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; min-width: 0; }
-.yearbar-track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--rule); }
-.yearbar-year { position: relative; z-index: 1; height: 34px; display: grid; place-items: center; font-size: 0.86rem; font-weight: 500; color: var(--muted); transition: color 0.2s; }
-.yearbar-year span { position: relative; z-index: 1; padding: 3px 10px; background: var(--surface); border-radius: var(--radius); transition: background 0.3s var(--ease), color 0.2s; }
-.yearbar-year:hover span { color: var(--ink); }
-.yearbar-year[aria-pressed="true"] span { background: var(--ink); color: #fff; font-weight: 600; }
-.yearbar-year.forecast span::after { content: ""; }
+/* Zeitachse: Jahre über einer Linie mit Teilstrichen. Bis zum Bestandsjahr ist die Linie durchgezogen, danach ein
+   Punktraster (Prognose). Der rote Standort sitzt auf der Linie und gleitet zum gewählten Jahr (--at von --n). */
+.yearbar-track { position: relative; flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; min-width: 0; height: 36px; }
+.yearbar-track::before { content: ""; position: absolute; left: 0; bottom: 5px; width: calc(50% / var(--n, 6)); height: 2px; background: var(--rule); }
+.yearbar-track::after { content: ""; position: absolute; left: calc(50% / var(--n, 6)); right: 0; bottom: 5px; height: 2px; background: linear-gradient(90deg, var(--dot) 2px, transparent 2px) 0 0 / 6px 2px repeat-x; }
+.yearbar-year { position: relative; z-index: 1; display: grid; align-content: start; justify-items: center; padding-top: 2px; font-size: 0.86rem; font-weight: 500; line-height: 1.3; color: var(--muted); transition: color 0.25s; }
+.yearbar-year::after { content: ""; position: absolute; left: 50%; bottom: 7px; width: 1px; height: 5px; background: var(--faint); transition: height 0.25s var(--ease), background 0.25s; }
+.yearbar-year:hover { color: var(--ink); }
+.yearbar-year:hover::after { height: 7px; background: var(--ink); }
+.yearbar-year[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+.yearbar-year[aria-pressed="true"]::after { opacity: 0; }
+.yearbar-marker { position: absolute; z-index: 2; left: calc((var(--at, 0) + 0.5) * 100% / var(--n, 6)); bottom: 3px; width: 6px; height: 6px; margin-left: -3px; background: var(--red); box-shadow: 0 0 0 3px var(--surface); transition: left 0.6s cubic-bezier(0.16, 0.84, 0.3, 1); pointer-events: none; }
 .yearbar-hint { font-size: 0.74rem; color: var(--muted); white-space: nowrap; }
-@media (max-width: 700px) { .yearbar-label, .yearbar-hint { display: none; } .yearbar-year span { padding: 3px 6px; } }
+@media (max-width: 700px) { .yearbar-label, .yearbar-hint { display: none; } }
 
 /* ---------------------------------------------------------------- Tabellen */
 
@@ -346,9 +355,7 @@ th[aria-sort="ascending"] .sort i, th[aria-sort="descending"] .sort i { color: v
 th[aria-sort="descending"] .sort i { transform: rotate(180deg); }
 .rate { font-weight: 600; }
 .meter { display: inline-flex; align-items: center; gap: 10px; }
-.meter i { position: relative; width: 84px; height: 6px; background: var(--paper); display: block; }
-.meter i b { position: absolute; inset: 0 auto 0 0; display: block; background: var(--rhein); transition: width 0.6s var(--ease); }
-.meter i b.short { background: var(--red); }
+.meter i { width: 84px; }
 .meter i::after { content: ""; position: absolute; top: -3px; bottom: -3px; left: 76.9%; width: 1px; background: var(--ink); }
 .empty { padding: 34px 20px; text-align: center; color: var(--muted); font-size: 0.9rem; }
 
@@ -370,21 +377,18 @@ th[aria-sort="descending"] .sort i { transform: rotate(180deg); }
 .chart .series.draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.1s var(--ease) 0.15s forwards; }
 .chart .series.dashed { stroke-dasharray: 6 6; stroke-width: 2; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
-.chart .point { fill: #fff; stroke-width: 2; transition: r 0.15s; animation: fade 0.4s 0.9s both; }
+.chart .point { fill: #fff; stroke-width: 2; animation: fade 0.4s 0.9s both; }
 .chart .value-label { font-size: 11.5px; font-weight: 600; font-family: var(--font-sans); paint-order: stroke; stroke: #fff; stroke-width: 3.5px; stroke-linejoin: round; animation: fade 0.4s 1s both; }
 .chart .hit { fill: transparent; }
 .chart-tip { position: absolute; z-index: 5; min-width: 176px; padding: 10px 12px; background: var(--ink); color: #fff; border-radius: var(--radius); font-size: 0.8rem; pointer-events: none; box-shadow: var(--shadow-pop); display: grid; gap: 4px; }
-.chart-tip strong { font-family: var(--font-serif); font-size: 1rem; }
+.chart-tip strong { font-family: var(--font-display); font-size: 1.14rem; }
 .chart-tip span { display: flex; align-items: center; gap: 8px; color: rgb(255 255 255 / 0.78); }
-.chart-tip span i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.chart-tip span i { width: 6px; height: 6px; flex: none; }
 .chart-tip span b { margin-left: auto; padding-left: 14px; color: #fff; font-weight: 600; }
 
 .bars { display: grid; gap: 10px; }
 .bars > div { display: grid; grid-template-columns: minmax(96px, 150px) minmax(0, 1fr) 56px; align-items: center; gap: 12px; font-size: 0.86rem; }
 .bars > div > span { color: var(--ink-2); }
-.bars i { height: 12px; background: var(--paper); display: block; position: relative; }
-.bars i b { position: absolute; inset: 0 auto 0 0; background: var(--rhein); display: block; transform-origin: left; animation: grow 0.8s var(--ease) both; }
-.bars i b.neg { background: var(--red); }
 .bars strong { text-align: right; font-weight: 600; }
 .bars small { grid-column: 2 / -1; margin-top: -6px; color: var(--muted); font-size: 0.74rem; }
 @keyframes grow { from { transform: scaleX(0); } }
@@ -394,20 +398,15 @@ th[aria-sort="descending"] .sort i { transform: rotate(180deg); }
 .footer { background: var(--ink); color: rgb(255 255 255 / 0.74); }
 .footer :focus-visible { outline-color: #fff; }
 .footer-who { display: flex; align-items: center; gap: clamp(20px, 4vw, 52px); padding-block: clamp(34px, 5vw, 56px) clamp(28px, 4vw, 44px); }
-.footer-ring { position: relative; flex: none; display: grid; place-items: center; width: clamp(140px, 16vw, 184px); aspect-ratio: 1; color: #fff; }
-.footer-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: footer-turn 48s linear infinite; }
-.footer-ring text { font: 600 13.5px var(--font-sans); letter-spacing: 0.05em; text-transform: uppercase; fill: currentColor; opacity: 0.72; }
-.footer-ring img { width: 58%; height: auto; aspect-ratio: 1; border-radius: 50%; object-fit: cover; border: 3px solid var(--paper); }
-@keyframes footer-turn { to { transform: rotate(360deg); } }
 .footer-who-text { min-width: 0; }
 .footer-who-lead { font-size: 0.9rem; }
-.footer-who h2 { margin-top: 2px; font-size: clamp(1.9rem, 1.3rem + 2.2vw, 2.9rem); letter-spacing: -0.02em; color: #fff; }
+.footer-who h2 { margin-top: 2px; font-size: clamp(2.3rem, 1.5rem + 2.8vw, 3.6rem); letter-spacing: 0; color: #fff; }
 .footer-links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 16px; }
 .footer-links a { font-weight: 600; color: #fff; border-bottom: 1px solid rgb(255 255 255 / 0.4); transition: border-color 0.2s; }
 .footer-links a:hover { border-color: #fff; }
 .footer-private { margin-top: 16px; max-width: 58ch; font-size: 0.86rem; line-height: 1.55; }
 .footer-inner { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) auto; gap: 18px 40px; padding-block: 24px 84px; border-top: 1px solid rgb(255 255 255 / 0.16); font-size: 0.84rem; }
-.footer-brand strong { font-family: var(--font-serif); font-size: 1.1rem; display: block; color: #fff; }
+.footer-brand strong { font-family: var(--font-display); font-size: 1.25rem; display: block; color: #fff; }
 .footer-brand span { font-size: 0.8rem; }
 .footer-inner p { line-height: 1.55; max-width: 70ch; }
 .footer-inner p + p { margin-top: 8px; color: rgb(255 255 255 / 0.58); font-size: 0.8rem; }
@@ -444,7 +443,7 @@ th[aria-sort="descending"] .sort i { transform: rotate(180deg); }
 .doorways ul { border-top: 1px solid var(--ink); }
 .doorways li { border-bottom: 1px solid var(--rule); }
 .doorways a { display: grid; grid-template-columns: minmax(180px, 0.42fr) minmax(0, 1fr) auto; gap: 4px 24px; align-items: baseline; padding: 12px 2px; }
-.doorways strong { font-family: var(--font-serif); font-size: 1.12rem; letter-spacing: -0.01em; line-height: 1.25; transition: color 0.2s; }
+.doorways strong { font-family: var(--font-display); font-size: 1.28rem; letter-spacing: 0; line-height: 1.25; transition: color 0.2s; }
 .doorways span { font-size: 0.9rem; color: var(--ink-2); line-height: 1.45; }
 .doorways i { font-style: normal; color: var(--faint); transition: color 0.2s; }
 .doorways a:hover strong, .doorways a:hover i { color: var(--red); }

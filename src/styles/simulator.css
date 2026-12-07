@@ -35,11 +35,11 @@
 
 .sim-range-wrap { position: relative; display: grid; align-items: center; height: 24px; }
 .sim-range { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; margin: 0; background: transparent; cursor: pointer; }
-.sim-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--ink) var(--fill), var(--rule) var(--fill)); }
-.sim-range::-moz-range-track { height: 4px; border-radius: 2px; background: var(--rule); }
-.sim-range::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--ink); }
-.sim-range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--ink); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--ink); transition: transform 0.15s; }
-.sim-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--ink); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--ink); }
+.sim-range::-webkit-slider-runnable-track { height: 4px; border-radius: 0; background: linear-gradient(to right, var(--ink) var(--fill), var(--rule) var(--fill)); }
+.sim-range::-moz-range-track { height: 4px; border-radius: 0; background: var(--rule); }
+.sim-range::-moz-range-progress { height: 4px; border-radius: 0; background: var(--ink); }
+.sim-range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; background: var(--ink); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--ink); transition: transform 0.15s; }
+.sim-range::-moz-range-thumb { width: 12px; height: 12px; background: var(--ink); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--ink); }
 .sim-range:hover::-webkit-slider-thumb, .sim-range:active::-webkit-slider-thumb { transform: scale(1.15); }
 .sim-range:focus-visible { outline: 0; }
 .sim-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px var(--ink), 0 0 0 4px rgb(179 18 28 / 0.35); }
@@ -88,9 +88,9 @@
 .sim-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 1px solid var(--rule); }
 .sim-kpi { display: grid; gap: 4px; padding: 16px clamp(16px, 1.8vw, 24px) 14px; align-content: start; min-width: 0; }
 .sim-kpi + .sim-kpi { border-left: 1px solid var(--rule); }
-.sim-kpi > header { display: flex; align-items: center; gap: 10px; font-family: var(--font-serif); font-weight: 600; font-size: 1.05rem; margin-bottom: 8px; }
+.sim-kpi > header { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 600; font-size: 1.2rem; margin-bottom: 8px; }
 .sim-kpi-label { font-size: 0.78rem; color: var(--muted); font-weight: 500; }
-.sim-kpi-value { font-family: var(--font-serif); font-size: clamp(2rem, 1.4rem + 1.6vw, 2.7rem); font-weight: 600; line-height: 1; letter-spacing: -0.03em; white-space: nowrap; }
+.sim-kpi-value { font-family: var(--font-display); font-size: clamp(2.3rem, 1.6rem + 2vw, 3.3rem); font-weight: 700; line-height: 1; letter-spacing: 0; white-space: nowrap; }
 .sim-kpi-diff { font-size: 0.78rem; color: var(--muted); min-height: 1.5em; margin-bottom: 8px; }
 .sim-kpi-diff b { font-weight: 600; white-space: nowrap; }
 .sim-kpi dl { display: grid; margin-top: 2px; }
@@ -98,7 +98,7 @@
 .sim-kpi dt { color: var(--ink-2); }
 .sim-kpi dd { font-weight: 600; text-align: right; white-space: nowrap; }
 .sim-kpi dd:last-child { font-weight: 500; font-size: 0.78rem; }
-.sim-delta { color: var(--ink); background: var(--amber-soft); padding: 1px 6px; border-radius: 2px; }
+.sim-delta { color: var(--ink); background: var(--amber-soft); padding: 1px 6px; border-radius: 0; }
 .sim-result-chart { padding: 14px clamp(16px, 1.8vw, 24px) 16px; }
 @media (max-width: 560px) {
   .sim-kpis { grid-template-columns: 1fr; }

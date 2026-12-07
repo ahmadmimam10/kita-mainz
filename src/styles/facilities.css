@@ -19,7 +19,7 @@
 .facility-mapview .mapframe { height: 100%; border: 0; border-radius: 0; border-right: 1px solid var(--rule); }
 .facility-side { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
 .facility-side header { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 14px 10px; border-bottom: 1px solid var(--ink); }
-.facility-side header strong { font-family: var(--font-serif); font-size: 1.05rem; }
+.facility-side header strong { font-family: var(--font-display); font-size: 1.2rem; }
 .facility-side header span { font-size: 0.74rem; color: var(--muted); }
 .facility-side ol { overflow-y: auto; overscroll-behavior: contain; }
 .facility-side li { border-bottom: 1px solid var(--rule-soft); }

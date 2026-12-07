@@ -2,14 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
-import ansichten from "@/data/ansichten.json";
+import { useEffect, useRef } from "react";
 import { content, dashboard } from "@/lib/data";
 import { asset } from "@/lib/paths";
 import { Icon } from "./icons";
 import { SiteSearch } from "./site-search";
-
-const ZEICHEN = (ansichten as Record<string, number[]>).zeichen ?? [164, 132];
+import { Zeichen } from "./zeichen";
 
 const links = [
   { href: "/", label: "Übersicht", match: (path: string) => path === "/" },
@@ -24,14 +22,31 @@ const links = [
 export function SiteHeader() {
   const pathname = usePathname() ?? "/";
   const activeIndex = links.findIndex((link) => link.match(pathname));
+  const navRef = useRef<HTMLDivElement>(null);
+
+  // Lage des Markers unter der aktiven Seite messen (auch nach Schriftwechsel und Größenänderung)
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const place = () => {
+      const current = nav.querySelector<HTMLElement>('a[aria-current="page"]');
+      nav.style.setProperty("--mark-on", current ? "1" : "0");
+      if (current) nav.style.setProperty("--mark-x", `${current.offsetLeft + 12}px`);
+      nav.dataset.ready = "";
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(nav);
+    document.fonts?.ready.then(place).catch(() => {});
+    return () => observer.disconnect();
+  }, [activeIndex]);
 
   return (
     <>
       <header className="masthead">
         <div className="shell masthead-top">
           <Link aria-label={`${content.title} – zur Übersicht`} className="brand" href="/">
-            {/* Zeichen: Haus aus Bausteinen auf einem Planblatt (scripts/build-logo.mjs) */}
-            <img alt="" className="brand-mark" height={132} src={asset("/zeichen.webp")} width={ZEICHEN[0]} />
+            <Zeichen className="brand-mark" />
             <span className="brand-text">
               <span className="brand-name">{content.title}</span>
               <span className="brand-sub">Planungsstand {content.edition} · Prognose bis {dashboard.meta.forecastTo}</span>
@@ -46,7 +61,7 @@ export function SiteHeader() {
       </header>
       <div className="mainnav-wrap">
         <nav aria-label="Hauptnavigation" className="shell mainnav">
-          <div className="mainnav-links">
+          <div className="mainnav-links" ref={navRef}>
             {links.map((link, index) => (
               <Link
                 aria-current={index === activeIndex ? "page" : undefined}

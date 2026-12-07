@@ -1,6 +1,6 @@
 import Link from "next/link";
 import ansichten from "@/data/ansichten.json";
-import { asset } from "@/lib/paths";
+import { PageArt } from "./page-art";
 
 const SIZES = ansichten as Record<string, number[]>;
 
@@ -50,17 +50,7 @@ export function PageHead({
           {aside}
         </div>
       )}
-      {art && SIZES[art] && (
-        <img
-          alt=""
-          className="pagehead-art"
-          height={SIZES[art][1]}
-          sizes="(max-width: 860px) 640px, 84vw"
-          src={asset(`/images/ansicht/${art}.webp`)}
-          srcSet={`${asset(`/images/ansicht/${art}-1100.webp`)} 1100w, ${asset(`/images/ansicht/${art}.webp`)} 2000w`}
-          width={SIZES[art][0]}
-        />
-      )}
+      {art && SIZES[art] && <PageArt name={art} size={SIZES[art]} />}
     </header>
   );
 }
