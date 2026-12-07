@@ -58,4 +58,11 @@
 .mapframe[data-exporting] .map-origin.reach-zone-marker.is-active span { visibility: hidden; transform: none; transition: none; }
 .mapframe[data-exporting] .map-school span { visibility: hidden; transform: none; transition: none; }
 .mapframe[data-export-legend="own"] .mapframe-bottomleft { display: none !important; }
+/* Die Karte ist für den Export 1,5-fach größer aufgebaut (schärferer Kartengrund) – feste Beschriftungen wachsen mit. */
+.mapframe[data-exporting] .leaflet-tooltip-permanent { font-size: 1.14rem; padding: 3px 9px; }
+.mapframe[data-exporting] .leaflet-tooltip.map-area-label { font-size: 1.08rem; padding: 0; }
+.mapframe[data-exporting] .leaflet-tooltip.map-area-label-room { font-size: 1.2rem; }
+.mapframe[data-exporting] .leaflet-tooltip.map-catchment-label { font-size: 1.05rem; padding: 2px 8px; }
+.mapframe[data-exporting] .leaflet-tooltip.map-catchment-area { font-size: 1.08rem; padding: 2px 9px; }
+.mapframe[data-exporting][data-basemap="luftbild"] .leaflet-tooltip.map-area-label { padding: 0 8px; }
 .mapframe-placeholder { display: grid; place-items: center; font-size: 0.9rem; color: var(--muted); }

@@ -248,6 +248,7 @@ const paperLabel = `${options.paper === "a3" ? "A3" : "A4"} ${options.orientatio
               </div>
               <div className="report-checks">
                 <Check checked={options.neighbours && options.grouping !== "none"} disabled={mapOff || options.grouping === "none"} label="Übrige Kitas blass zeigen" onChange={(neighbours) => update({ neighbours })} />
+                <Check checked={options.dim !== false && options.grouping !== "none"} disabled={mapOff || options.grouping === "none" || options.grouping === "operator"} label="Umgebung des Gebiets abblenden" onChange={(dim) => update({ dim })} />
               </div>
             </fieldset>
 

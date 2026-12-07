@@ -11,9 +11,11 @@
 .district-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 28px; border-top: 1px solid var(--ink); }
 .district-grid a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 2px; border-bottom: 1px solid var(--rule); }
 .district-grid a span { display: grid; line-height: 1.25; min-width: 0; margin-right: auto; }
-.district-grid a img, .district-sign { flex: none; width: 40px; height: 40px; }
+/* Kleines Zeichen eines Stadtteils: Ausschnitt seiner Stadtansicht, an den Seiten weich auslaufend */
+.district-grid a img, .district-sign { flex: none; width: 56px; height: 56px;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16%, #000 84%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 16%, #000 84%, transparent 100%); }
 .district-name { display: inline-flex; align-items: center; gap: 10px; }
-.district-name .district-sign { width: 30px; height: 30px; }
+.district-name .district-sign { width: 52px; height: 52px; margin-block: -6px; }
 .district-grid a strong { min-width: 0; font-weight: 600; overflow-wrap: anywhere; transition: color 0.2s; }
 .district-grid a small { color: var(--muted); font-size: 0.76rem; }
 .district-grid a b { flex: none; font-weight: 600; font-size: 0.92rem; white-space: nowrap; }
@@ -21,10 +23,12 @@
 
 /* Lagekarte im Seitenkopf der Stadtteile */
 .locator { width: 132px; height: auto; flex: none; overflow: visible; }
+/* Im Seitenkopf steht die Lagekarte als erstes Feld in der Kennzahlenzeile */
+.pagehead-aside .locator { order: -1; width: 86px; margin: 0 -4px -6px -4px; }
 .locator-shape { fill: #dedfd7; stroke: var(--paper); stroke-width: 1.2; stroke-linejoin: round; transition: fill 0.2s; animation: fade 0.6s both; }
 a:hover > .locator-shape, a:focus-visible > .locator-shape { fill: var(--faint); }
 .locator-shape[data-current="true"] { fill: var(--red); stroke: var(--paper); stroke-width: 1.4; animation: fade 0.6s 0.25s both; }
-@media (max-width: 860px) { .locator { width: 104px; } }
+@media (max-width: 860px) { .locator { width: 104px; } .pagehead-aside .locator { width: 72px; } }
 
 .measure-list { display: grid; }
 .measure-list li { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--rule-soft); }

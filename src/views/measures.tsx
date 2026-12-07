@@ -46,7 +46,7 @@ export function MeasuresView() {
   return (
     <div className="shell page">
       <PageHead
-        art={asset("/images/massnahmen.svg")}
+        art="massnahmen"
         aside={(
           <ExcelExportButton
             fileName="Massnahmenplanung"

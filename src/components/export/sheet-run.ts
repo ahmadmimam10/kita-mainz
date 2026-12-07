@@ -8,7 +8,7 @@ import type { LayerKey, MapExportConfig, MapExportPoint, MapHandle } from "@/com
 import { CATCHMENT_LINE, CATCHMENT_LINE_ON_DARK } from "@/lib/boundaries";
 import { buildWordDocument, captureMap, datedName, type ExportImage, type ExportTable, waitForTiles } from "@/lib/export-tools";
 import {
-  type Box, dot, drawCredit, drawLegend, INK, layoutNameLabels, type LegendItem, type NameMarker, NEIGHBOUR, numberedDot, originSign, paintNameLabels, schoolSign, type Painter, spreadPoints,
+  type Box, dot, drawCredit, drawLegend, INK, layoutNameLabels, type LegendItem, type NameMarker, NEIGHBOUR, numberedDot, originSign, paintLabelBoxes, paintLeaderLines, schoolSign, type Painter, spreadPoints,
   toImageLabels, VIOLET,
 } from "./map-paint";
 import { type LabelMode, type Orientation, type Paper, planSheet, type ReportPlan } from "./report-model";
@@ -47,9 +47,11 @@ export type SheetContext = {
 };
 
 const STAGE_PX_PER_MM = 5;
+/** Die Karte wird um diesen Faktor größer aufgebaut als die Zeichenfläche – der Kartengrund bleibt so scharf (siehe report-maps.ts). */
+const MAP_DENSITY = 1.5;
 const CAPTURE_SCALE = 2;
 const PICTURE_SCALE = 1.4;
-const NAME_LIMIT = 45;
+const NAME_LIMIT = 60;
 const NUMBER_LIMIT = 160;
 const PICTURE_SIZE: Record<PictureShape, [number, number]> = { landscape: [1500, 1000], portrait: [1000, 1400], square: [1250, 1250] };
 
@@ -77,7 +79,7 @@ function withNumberColumn(table: ExportTable, numbers: Map<string, number>): Exp
   };
 }
 
-type Capture = { image: ExportImage; dropped: number; shown: number; total: number; named: boolean; moved: number; crowded: boolean };
+type Capture = { image: ExportImage; dropped: number; shown: number; total: number; named: boolean; moved: number };
 
 /**
  * Greift die Live-Karte im gewünschten Seitenverhältnis ab. `stage`: Größe in Bildpunkten, auf die der
@@ -110,15 +112,15 @@ async function captureSheet(
     map.closePopup();
     frame.dataset.exporting = points.length ? "points" : "plain";
     if (ownLegend) frame.dataset.exportLegend = "own";
-    Object.assign(frame.style, { position: "fixed", left: "-30000px", top: "0px", width: `${stage.width}px`, height: `${stage.height}px`, zIndex: "1" });
+    Object.assign(frame.style, { position: "fixed", left: "-30000px", top: "0px", width: `${Math.round(stage.width * MAP_DENSITY)}px`, height: `${Math.round(stage.height * MAP_DENSITY)}px`, zIndex: "1" });
     map.options.zoomSnap = 0.25;
     map.invalidateSize(false);
     const content = options.extent === "content" ? contentBounds(config) : null;
-    if (content) map.fitBounds(content, { animate: false, padding: [Math.round(stage.width * 0.07), Math.round(stage.height * 0.07)], maxZoom: 17 });
+    if (content) map.fitBounds(content, { animate: false, padding: [Math.round(stage.width * MAP_DENSITY * 0.07), Math.round(stage.height * MAP_DENSITY * 0.07)], maxZoom: 17.5 });
     else map.fitBounds(bounds, { animate: false, padding: [0, 0] });
     await new Promise((resolve) => window.setTimeout(resolve, 60));
     await waitForTiles(map, context.dark ? 20_000 : 9000);
-    const captured = await captureMap(map, frame, options.scale);
+    const captured = await captureMap(map, frame, options.scale / MAP_DENSITY, MAP_DENSITY);
 
     const bitmap = await createImageBitmap(captured.blob);
     const canvas = document.createElement("canvas");
@@ -134,9 +136,9 @@ async function captureSheet(
     const box = frame.getBoundingClientRect();
     const rectOf = (element: Element): Box => {
       const rect = element.getBoundingClientRect();
-      return { left: rect.left - box.left, top: rect.top - box.top, right: rect.right - box.left, bottom: rect.bottom - box.top };
+      return { left: (rect.left - box.left) / MAP_DENSITY, top: (rect.top - box.top) / MAP_DENSITY, right: (rect.right - box.left) / MAP_DENSITY, bottom: (rect.bottom - box.top) / MAP_DENSITY };
     };
-    const toPoint = (point: { lat: number; lng: number }) => { const pixel = map.latLngToContainerPoint([point.lat, point.lng]); return { x: pixel.x, y: pixel.y }; };
+    const toPoint = (point: { lat: number; lng: number }) => { const pixel = map.latLngToContainerPoint([point.lat, point.lng]); return { x: pixel.x / MAP_DENSITY, y: pixel.y / MAP_DENSITY }; };
     const visible = (point: { x: number; y: number }, margin = 0) => point.x >= -margin && point.y >= -margin && point.x <= stage.width + margin && point.y <= stage.height + margin;
 
     // ---- Schulen (auf der Live-Karte HTML-Marken) einheitlich neu zeichnen
@@ -163,9 +165,12 @@ async function captureSheet(
       moved = spread.moved;
     }
     const shown = main.filter((point) => visible(point.pixel));
-    for (const point of main.slice().sort((first, second) => first.pixel.y - second.pixel.y)) {
-      if (visible(point.pixel, radius)) numberedDot(painter, point.pixel, radius, point.colour, numbered ? options.numbers?.get(point.key) ?? null : null);
-    }
+    const drawPoints = () => {
+      for (const point of main.slice().sort((first, second) => first.pixel.y - second.pixel.y)) {
+        if (visible(point.pixel, radius)) numberedDot(painter, point.pixel, radius, point.colour, numbered ? options.numbers?.get(point.key) ?? null : null);
+      }
+      for (const origin of origins) originSign(painter, origin, origin.colour, origin.text);
+    };
 
     // ---- Startpunkte (auf der Live-Karte HTML-Marken) als heller Ring mit Nummer
     const origins = Array.from(frame.querySelectorAll<HTMLElement>(".map-origin")).map((element) => {
@@ -173,7 +178,6 @@ async function captureSheet(
       const span = element.querySelector("span");
       return { x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2, colour: span ? getComputedStyle(span).backgroundColor : INK, text: span?.textContent?.trim() ?? "" };
     }).filter((origin) => visible(origin, 14));
-    for (const origin of origins) originSign(painter, origin, origin.colour, origin.text);
     const inFrame = (selector: string) => Array.from(frame.querySelectorAll(selector)).some((element) => { const rect = rectOf(element); return rect.right > 0 && rect.bottom > 0 && rect.left < stage.width && rect.top < stage.height; });
 
     // ---- Legende: eigene Angaben der Karte, dazu die eingeschalteten Ebenen
@@ -203,7 +207,6 @@ async function captureSheet(
     // ---- Namensschilder
     let labels: ExportImage["labels"];
     let dropped = 0;
-    let crowded = false;
     const named = options.labels === "names" && shown.length > 0 && shown.length <= NAME_LIMIT;
     if (named) {
       const obstacles: Box[] = [
@@ -214,19 +217,19 @@ async function captureSheet(
       ];
       const markers: NameMarker[] = shown.map((point) => ({ id: point.key, name: point.name, point: point.pixel, colour: point.colour }));
       const layout = layoutNameLabels(painter, markers, radius, obstacles);
-      // Zu dicht für Schilder: mit Nummern (und Tabelle) bleibt die Karte lesbar. Ohne Nummern bleiben die Namen stehen.
-      crowded = layout.crowded && numbered;
-      dropped = crowded ? 0 : layout.dropped;
-      if (crowded) labels = undefined;
-      else if (options.editable) labels = toImageLabels(painter, layout.labels);
-      else paintNameLabels(painter, layout.labels);
-    }
+      dropped = layout.dropped;
+      // Reihenfolge: Führungslinien, Punkte, Schilder
+      if (!options.editable) paintLeaderLines(painter, layout.labels);
+      drawPoints();
+      if (options.editable) labels = toImageLabels(painter, layout.labels);
+      else paintLabelBoxes(painter, layout.labels);
+    } else drawPoints();
     if (ownLegend) drawLegend(painter, legend, false, legendWidth, legendLift);
 
     const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob((result) => (result ? resolve(result) : reject(new Error("Das Kartenbild konnte nicht erzeugt werden."))), options.format === "jpg" ? "image/jpeg" : "image/png", 0.86);
     });
-    return { image: { blob, width: canvas.width, height: canvas.height, format: options.format, labels }, dropped, shown: shown.length, total: main.length, named, moved, crowded };
+    return { image: { blob, width: canvas.width, height: canvas.height, format: options.format, labels }, dropped, shown: shown.length, total: main.length, named, moved };
   } finally {
     delete frame.dataset.exporting;
     delete frame.dataset.exportLegend;
@@ -323,12 +326,11 @@ export async function runSheetExport(
     let density = STAGE_PX_PER_MM / geo.scale;
     if (first.map.width * density > 2000) density = 2000 / first.map.width;
     const stage = { width: Math.round(first.map.width * density), height: Math.round(first.map.height * density) };
-    const { image, dropped, shown, total, named, moved, crowded } = await captureSheet(context, stage, { labels: options.labels, numbers: prepared.numbers, editable: options.format === "word", format: "jpg", extent: options.extent, scale: CAPTURE_SCALE });
+    const { image, dropped, shown, total, named, moved } = await captureSheet(context, stage, { labels: options.labels, numbers: prepared.numbers, editable: options.format === "word", format: "jpg", extent: options.extent, scale: CAPTURE_SCALE });
     first.image = image;
     const remarks = [
       ...(options.labels === "names" && !named && shown > 0 ? [`Bei mehr als ${NAME_LIMIT} Punkten im Ausschnitt stehen ${prepared.numbered ? "Nummern statt Namen" : "keine Namen"} auf der Karte.`] : []),
       ...(shown < total && prepared.tables.length ? [`Im Kartenausschnitt ${shown === 1 ? "liegt" : "liegen"} ${shown} von ${total} Einrichtungen der Tabelle.`] : []),
-      ...(crowded ? ["Für Namensschilder liegen die Punkte in diesem Ausschnitt zu dicht – die Nummern führen zur Tabelle."] : []),
       ...(moved ? ["Dicht beieinanderliegende Punkte sind leicht auseinandergerückt."] : []),
       ...(dropped ? [`${dropped} ${dropped === 1 ? "Name fand" : "Namen fanden"} keinen freien Platz${prepared.numbered ? " – siehe Nummer" : ""}.`] : []),
     ];

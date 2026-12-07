@@ -91,11 +91,35 @@ Welche Seiten den Dienst verwenden dürfen, steht in `worker/wrangler.toml` (`AL
 
 ## Zeichnungen
 
-Die Zeichnungen unter `public/images/` (Startseite, „Mainz gesamt“, Maßnahmen, Simulator und je ein
-Zeichen für die 15 Stadtteile in `public/images/stadtteile/`) sind KI-erzeugt: Recraft V4.1 Text to
-Vector über fal.ai, danach zugeschnitten, ohne Papiergrund gespeichert und auf die Farben der Seite umgefärbt. Es sind
-Vektorgrafiken (SVG) ohne Text; sie stehen nur auf den Seiten, nicht in Karten und Exporten. Das Foto
-in der Fußzeile (`public/images/ahmed-imam.jpg`) ist kein KI-Bild.
+Jede Seite mit Seitenkopf-Bild trägt eine **Stadtansicht**: eine breite, flache Zeichnung wie der Aufriss auf
+einem Planblatt (feine Tuschelinie, wenige Farbflächen in den Farben der Seite). Sie steht rechts unten auf der
+Trennlinie des Seitenkopfs – die Linie ist ihr Boden – und läuft nach links ins Papier aus. Es gibt eine
+Ansicht für die Startseite (Rheinfront), „Mainz gesamt“, Maßnahmen, Simulator und je eine für die
+15 Stadtteile. In den Stadtteil-Listen steht als kleines Zeichen ein Ausschnitt derselben Zeichnung.
+
+Die Zeichnungen sind KI-erzeugt: Nano Banana 2.1 (Google) über fal.ai. Die Rheinfront ist die Vorlage, alle
+anderen wurden mit ihr als Stilreferenz erzeugt, damit Strich und Farben zusammenpassen. Sie zeigen typische
+Motive, keine genauen Abbilder der Orte, und stehen nur auf den Seiten, nicht in Karten und Exporten.
+
+Die Originale (PNG auf Weiß) liegen in `.cache/ansichten/` und sind nicht im Repository.
+`node scripts/build-ansichten.mjs` schneidet sie zu, macht den weißen Grund durchsichtig und schreibt
+`public/images/ansicht/<name>.webp` (2000 px), `<name>-1100.webp`, `klein/<name>.webp` (Listenzeichen) und
+die Maße nach `src/data/ansichten.json`. Das Foto in der Fußzeile (`public/images/ahmed-imam.jpg`) ist kein
+KI-Bild.
+
+## Luftbild
+
+Links des Rheins kommt das Luftbild direkt vom Dienst des Landes Rheinland-Pfalz. Der hessische Dienst
+(rechts des Rheins) braucht rund eine Sekunde je Kachel; seine Bilder liegen deshalb bis Zoom 16 als fertige
+Kacheln in `public/luftbild-hessen/` (rund 1.700 Dateien, 24 MB; Verzeichnis in
+`src/data/luftbild-hessen.json`). `node scripts/build-luftbild-hessen.mjs` holt sie neu ab. Erst ab
+Zoom 17 und weit außerhalb von Mainz wird der hessische Dienst direkt gefragt.
+
+## Logo
+
+`public/zeichen.webp` (Seitenkopf) und `public/favicon.png` – ein kleines Haus mit Baum und Rutsche in
+derselben Zeichenart wie die Stadtansichten, ebenfalls KI-erzeugt und von `scripts/build-ansichten.mjs` aus
+`.cache/zeichen.png` aufbereitet.
 
 ## Karten und Exporte
 
@@ -109,12 +133,18 @@ Was auf der Karte ein- oder ausgeschaltet ist, gilt auch für den Export.
 - Ausschnitt: auf den Inhalt zugeschnitten oder wie auf dem Bildschirm
 - Beschriftung: Namen, nur Nummern oder keine; Tabelle bei der Karte, auf eigener Seite oder ohne
 - In Word sind die Namensschilder verschiebbare Textfelder mit Führungslinie, die Tabellen echte Tabellen.
-- Liegen mehr als 45 Punkte im Ausschnitt oder stehen sie zu dicht, zeigt die Karte Nummern statt Namen;
-  die Nummer ist die Zeile der Tabelle. Ein Hinweis unter der Karte sagt das jeweils dazu.
+- Namensschilder: Jedes Schild steht direkt am Punkt oder ist mit einer Linie verbunden; in dichten Gruppen
+  stehen die Schilder bündig in Spalten links und rechts der Gruppe. Bei mehr als 60 Punkten im Ausschnitt
+  zeigt die Karte Nummern statt Namen (Nummer = Zeile der Tabelle); ein Hinweis unter der Karte sagt das dazu.
+- Der Kartengrund wird für den Export 1,5-fach größer aufgebaut als die Zeichenfläche, damit er scharf bleibt
+  (rund 250 dpi auf A4).
 
 **Bericht erstellen** (Seite „Einrichtungen“, `src/components/export/`): gegliedert nach Stadtteil,
 Sozialraum, Grundschulbezirk oder Träger, für einzelne oder alle Gebiete, je Gebiet ein Abschnitt oder
 alle zusammen auf einer Karte – mit Deckblatt, Übersicht, Kennzahlen, Karte und Tabelle, als PDF oder Word.
+Alle Abschnitte eines Berichts haben denselben Seitenaufbau (der Abschnitt mit dem größten Platzbedarf gibt
+ihn vor). Das Gebiet des Abschnitts bleibt auf der Karte klar, die Umgebung wird grau abgeblendet
+(abschaltbar: „Umgebung des Gebiets abblenden“).
 
 PDF und Word entstehen aus demselben Seitenplan (`report-model.ts`); gezeichnet wird in
 `map-paint.ts` (Punkte, Schilder, Legende), `sheet-run.ts` (Kartenexport), `report-maps.ts`

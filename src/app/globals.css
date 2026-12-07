@@ -103,10 +103,9 @@ h3 { font-size: 1.1rem; }
 .masthead { background: var(--surface); border-bottom: 2px solid var(--ink); position: relative; z-index: 40; }
 .masthead-top { display: flex; align-items: center; gap: clamp(14px, 2.4vw, 34px); padding-block: 16px 14px; }
 
-.brand { display: flex; align-items: center; gap: 12px; flex: none; }
-.brand-mark { width: 30px; height: 30px; flex: none; }
-.brand-mark rect { fill: var(--red); transition: fill 0.25s; }
-.brand:hover .brand-mark rect { fill: var(--ink); }
+.brand { display: flex; align-items: center; gap: 10px; flex: none; }
+.brand-mark { width: auto; height: 42px; flex: none; margin-block: -6px; transition: transform 0.35s var(--ease); }
+.brand:hover .brand-mark { transform: translateY(-1.5px); }
 .brand-text { display: grid; line-height: 1.1; }
 .brand-name { font-family: var(--font-serif); font-weight: 700; font-size: 1.32rem; letter-spacing: -0.02em; white-space: nowrap; }
 .brand-sub { font-size: 0.74rem; color: var(--muted); margin-top: 3px; white-space: nowrap; }
@@ -165,11 +164,24 @@ h3 { font-size: 1.1rem; }
 .pagehead-main { display: flex; align-items: center; gap: clamp(14px, 2vw, 26px); min-width: 0; }
 .pagehead-main > div { min-width: 0; }
 .pagehead-main h1 { overflow-wrap: break-word; }
-.pagehead-art { flex: none; width: clamp(76px, 8.5vw, 116px); height: auto; aspect-ratio: 1; animation: fade 0.7s 0.1s both; }
-.pagehead:has(.pagehead-figure) { grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr); }
-.pagehead-figure { order: -1; flex: none; width: 100%; height: auto; aspect-ratio: 2048 / 560; animation: fade 0.8s 0.1s both; }
-@media (max-width: 860px) { .pagehead:has(.pagehead-figure) { grid-template-columns: minmax(0, 1fr); } .pagehead:has(.pagehead-figure) .pagehead-aside { order: -1; } }
-@media (max-width: 560px) { .pagehead-main { align-items: flex-start; } .pagehead-art { width: 60px; margin-top: 4px; } }
+/* Stadtansicht: eine flache Zeichnung, die rechts unten auf der Linie des Seitenkopfs steht – die Linie ist ihr
+   Boden. Nach links läuft sie ins Papier aus; Text und Kennzahlen stehen davor. */
+.pagehead { position: relative; }
+.page > :not(.pagehead) { position: relative; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+.pagehead-art { position: absolute; z-index: -1; right: 0; bottom: -1px; width: 84%; height: auto; pointer-events: none; user-select: none; animation: rise 0.9s 0.15s var(--ease) both;
+  -webkit-mask-image: linear-gradient(to right, transparent 6%, #000 34%); mask-image: linear-gradient(to right, transparent 6%, #000 34%); }
+.pagehead[data-art] { grid-template-columns: minmax(0, 1fr); min-height: clamp(250px, 23vw, 336px); align-content: end; }
+.pagehead[data-art] .pagehead-main h1 { max-width: 72%; }
+.pagehead[data-art] .pagehead-lead { max-width: min(47%, 620px); }
+.pagehead[data-art] .pagehead-aside { justify-content: flex-start; max-width: 44%; margin-top: 10px; }
+@media (max-width: 860px) {
+  .pagehead[data-art] { min-height: 0; padding-bottom: 0; }
+  .pagehead[data-art] .pagehead-main h1, .pagehead[data-art] .pagehead-lead, .pagehead[data-art] .pagehead-aside { max-width: none; }
+  .pagehead-art { position: relative; z-index: 0; bottom: auto; width: 100%; height: clamp(104px, 27vw, 190px); margin-bottom: -1px; object-fit: cover; object-position: right bottom;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 34%); mask-image: linear-gradient(to right, transparent 0, #000 34%); }
+}
+@media (prefers-reduced-motion: reduce) { .pagehead-art { animation: none; } }
 .pagehead-kicker { display: flex; align-items: center; gap: 10px; font-size: 0.82rem; color: var(--muted); margin-bottom: 12px; }
 .pagehead-kicker a { color: var(--ink-2); border-bottom: 1px solid var(--rule); transition: border-color 0.2s, color 0.2s; }
 .pagehead-kicker a:hover { color: var(--red); border-color: var(--red); }

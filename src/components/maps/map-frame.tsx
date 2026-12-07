@@ -4,7 +4,9 @@ import type * as Leaflet from "leaflet";
 import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import { type Boundaries, CATCHMENT_LINE, CATCHMENT_LINE_ON_DARK, catchmentNote, loadCatchmentAreas, loadDistrictBoundaries, loadSocialRoomBoundaries } from "@/lib/boundaries";
 import { datedName, downloadGeoJson, type ExportTable } from "@/lib/export-tools";
+import luftbildHessen from "@/data/luftbild-hessen.json";
 import { MAINZ_BOUNDS } from "@/lib/geo";
+import { asset } from "@/lib/paths";
 import { escapeHtml, groupSchools, primarySchools, type School, schoolLabel, secondarySchools } from "@/lib/schools";
 import type { SheetContext } from "../export/sheet-run";
 import { Icon } from "../icons";
@@ -113,10 +115,7 @@ export const BASEMAPS: Basemap[] = [
     source: "Luftbilder: GeoBasis-DE / LVermGeoRP (dl-de/by-2-0) und Hessische Verwaltung für Bodenmanagement und Geoinformation",
     // Rheinland-Pfalz endet am Rhein: darunter liegt das hessische Luftbild, das rheinland-pfälzische ist außerhalb des Landes durchsichtig.
     create: (L) => [
-      L.tileLayer.wms("https://www.gds-srv.hessen.de/cgi-bin/lika-services/ogc-free-images.ows", {
-        attribution: '© <a href="https://hvbg.hessen.de" target="_blank" rel="noreferrer">HVBG Hessen</a>',
-        className: "map-basemap", crossOrigin: true, format: "image/jpeg", layers: "he_dop_rgb", maxZoom: 19, version: "1.1.1",
-      }),
+      hessenLayer(L),
       L.tileLayer.wms("https://geo4.service24.rlp.de/wms/rp_dop20.fcgi", {
         attribution: '© <a href="https://lvermgeo.rlp.de" target="_blank" rel="noreferrer">GeoBasis-DE / LVermGeoRP</a>',
         className: "map-basemap", crossOrigin: true, format: "image/png", layers: "rp_dop20", maxZoom: 19, transparent: true, version: "1.1.1",
@@ -124,6 +123,43 @@ export const BASEMAPS: Basemap[] = [
     ],
   },
 ];
+
+/**
+ * Hessisches Luftbild (rechts des Rheins). Der Dienst des Landes braucht rund eine Sekunde je Kachel – bis Zoom 16
+ * kommen die Bilder deshalb als fertige Dateien von dieser Seite (scripts/build-luftbild-hessen.mjs). Kacheln im
+ * vorbereiteten Bereich, die es nicht gibt, liegen in Rheinland-Pfalz und bleiben leer; nur weit außerhalb oder
+ * ganz nah herangezoomt (ab Zoom 17) wird der Dienst direkt gefragt.
+ */
+const HESSEN = luftbildHessen as unknown as { ranges: Record<string, number[]>; tiles: Record<string, Record<string, number[]>> };
+const HESSEN_MAX_ZOOM = Math.max(...Object.keys(HESSEN.ranges).map(Number));
+const EMPTY_TILE = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+
+function hessenLayer(L: typeof Leaflet): Leaflet.TileLayer {
+  const prepared = (z: number, x: number, y: number): "file" | "empty" | "live" => {
+    const range = HESSEN.ranges[z];
+    if (!range || x < range[0] || x > range[1] || y < range[2] || y > range[3]) return "live";
+    return HESSEN.tiles[z]?.[x]?.includes(y) ? "file" : "empty";
+  };
+  const Layer = L.TileLayer.WMS.extend({
+    getTileUrl(this: Leaflet.TileLayer.WMS, coords: Leaflet.Coords) {
+      const { x, y, z } = coords;
+      if (z <= HESSEN_MAX_ZOOM) {
+        const state = prepared(z, x, y);
+        if (state === "file") return asset(`/luftbild-hessen/${z}/${x}/${y}.webp`);
+        if (state === "empty") return EMPTY_TILE;
+      } else {
+        // ganz nah: liegt die Kachel in einem Feld, das in Rheinland-Pfalz liegt, braucht es keine Anfrage
+        const shift = z - HESSEN_MAX_ZOOM;
+        if (prepared(HESSEN_MAX_ZOOM, x >> shift, y >> shift) === "empty") return EMPTY_TILE;
+      }
+      return L.TileLayer.WMS.prototype.getTileUrl.call(this, coords);
+    },
+  }) as unknown as new (url: string, options: Leaflet.WMSOptions) => Leaflet.TileLayer;
+  return new Layer("https://www.gds-srv.hessen.de/cgi-bin/lika-services/ogc-free-images.ows", {
+    attribution: '© <a href="https://hvbg.hessen.de" target="_blank" rel="noreferrer">HVBG Hessen</a>',
+    className: "map-basemap", crossOrigin: true, format: "image/jpeg", layers: "he_dop_rgb", maxZoom: 19, version: "1.1.1",
+  });
+}
 
 const BASEMAP_STORE = "kita-mainz:kartengrund";
 

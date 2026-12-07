@@ -106,7 +106,7 @@ export function DistrictsView() {
           <tbody>
             {rows.map((row) => (
               <tr key={row.district.name}>
-                <th scope="row"><span className="district-name"><img alt="" className="district-sign" height={30} loading="lazy" src={asset(`/images/stadtteile/${districtSlug(row.district.name)}.svg`)} width={30} /><Link className="linkish" href={districtPath(row.district.name)}>{row.district.name}</Link></span></th>
+                <th scope="row"><span className="district-name"><img alt="" className="district-sign" height={52} loading="lazy" src={asset(`/images/ansicht/klein/${districtSlug(row.district.name)}.webp`)} width={52} /><Link className="linkish" href={districtPath(row.district.name)}>{row.district.name}</Link></span></th>
                 <td className="left muted">{row.room}</td>
                 <td>{row.district.facilityCount}</td>
                 <td>{num(row.district.u2Demand[yearIndex])}</td>

@@ -54,7 +54,7 @@ export function OverviewView() {
   return (
     <div className="shell page">
       <PageHead
-        aside={<img alt="" className="pagehead-figure" height={560} src={asset("/images/start.svg")} width={2048} />}
+        art="start"
         facts={[
           { label: "Stadtteile", value: dashboard.districts.length },
           { label: "Einrichtungen", value: dashboard.facilities.length },

@@ -35,6 +35,8 @@ export type ReportOptions = {
   colourBy: "operator" | "catchment";
   labels: LabelMode;
   neighbours: boolean;
+  /** Umgebung des gezeigten Gebiets auf der Karte abblenden */
+  dim: boolean;
   title: string;
   subtitle: string;
   paper: Paper;
@@ -114,6 +116,7 @@ export function defaultOptions(): ReportOptions {
     colourBy: "operator",
     labels: "names",
     neighbours: true,
+    dim: true,
     title: "",
     subtitle: "",
     paper: "a4",
@@ -446,50 +449,60 @@ function noteRoomFor(notes: string[], width: number, geo: Geometry, reserveLine 
   return (2.5 + lines * 3.1 + (notes.length + (reserveLine ? 1 : 0)) * 0.5) * geo.scale;
 }
 
-function arrange(section: SectionPlan, geo: Geometry, wantMap: boolean, format: OutputFormat, reserveLine: boolean) {
+/** Seitenaufbau eines Abschnitts mit Karte und Tabelle – in dieser Reihenfolge wird er „größer“. */
+type Arrangement = "side" | "stack" | "split";
+const ARRANGEMENTS: Arrangement[] = ["side", "stack", "split"];
+
+/**
+ * Legt Karte und Tabelle eines Abschnitts auf die Seite. `atLeast` erzwingt einen Aufbau, der mindestens so
+ * groß ist – damit alle Abschnitte eines Berichts gleich aussehen (siehe planReport).
+ */
+function arrange(section: SectionPlan, geo: Geometry, wantMap: boolean, format: OutputFormat, reserveLine: boolean, atLeast: Arrangement = "side"): Arrangement | null {
   const top = bodyTop(geo, { lead: Boolean(section.lead), facts: section.facts.length > 0 });
   const body = geo.bodyBottom - top - (format === "word" ? WORD_RESERVE * geo.scale : 0);
   const landscape = geo.width > geo.height;
   const noteRoom = noteRoomFor(section.notes, geo.contentWidth, geo, reserveLine && wantMap);
   const table = section.table;
+  section.tableOnNewPage = false;
 
   if (!wantMap) {
     if (table) section.table = widen(table, geo.contentWidth);
     const height = section.table ? tableHeight(section.table, geo) : 0;
     section.layout = "stack";
     section.pages = Math.max(1, Math.ceil((height + noteRoom) / body));
-    return;
+    return null;
   }
   if (!table) {
     section.layout = "stack";
     section.map = { width: geo.contentWidth, height: body - noteRoom };
     section.pages = 1;
-    return;
+    return null;
   }
   // Querformat: Karte links, Tabelle rechts – wenn die Tabelle schmal genug ist und auf die Seite passt.
   const height = tableHeight(table, geo);
-  if (landscape && table.widthMm <= geo.contentWidth * 0.56 && height <= body - 1) {
+  if (atLeast === "side" && landscape && table.widthMm <= geo.contentWidth * 0.56 && height <= body - 1) {
     section.layout = "side";
     section.table = widen(table, Math.max(table.widthMm, geo.contentWidth * 0.36));
     const mapWidth = geo.contentWidth - section.table.widthMm - geo.gap;
     section.map = { width: mapWidth, height: body - noteRoomFor(section.notes, mapWidth, geo, reserveLine) };
     section.pages = 1;
-    return;
+    return "side";
   }
   // Sonst: Karte über die ganze Breite, Tabelle darunter – solange die Karte dabei groß genug bleibt.
   section.layout = "stack";
   section.table = widen(table, geo.contentWidth);
   const wide = tableHeight(section.table, geo);
   const minMap = body * (landscape ? 0.58 : 0.38);
-  if (wide + geo.gap + minMap + noteRoom <= body) {
+  if (atLeast !== "split" && wide + geo.gap + minMap + noteRoom <= body) {
     section.map = { width: geo.contentWidth, height: body - wide - geo.gap - noteRoom };
     section.pages = 1;
-    return;
+    return "stack";
   }
   section.tableOnNewPage = true;
   section.map = { width: geo.contentWidth, height: body - noteRoom };
   const continued = geo.bodyBottom - (geo.ruleY + 4.5 * geo.scale);
   section.pages = 1 + Math.max(1, Math.ceil(wide / continued));
+  return "split";
 }
 
 /** Gruppen der Gliederung nach der Auswahl: nur gewählte Gebiete, auf Wunsch zu einem Abschnitt zusammengefasst. */
@@ -545,6 +558,7 @@ export function planReport(options: ReportOptions, allFacilities: Facility[], fi
     arrange(section, geo, options.map, format, false);
     sections.push(section);
   }
+  const grouped: { section: SectionPlan; table?: PlannedTable }[] = [];
   groups.forEach((group, index) => {
     // Nummern verbinden Karte und Tabelle – bei sehr vielen Punkten wären sie nicht mehr lesbar.
     const numbered = options.map && options.table && options.labels !== "none" && group.facilities.length <= NUMBER_LIMIT;
@@ -561,9 +575,23 @@ export function planReport(options: ReportOptions, allFacilities: Facility[], fi
       notes: [...(options.grouping === "catchment" || options.layers.includes("catchments") ? mapNotes : []), ...missing(group.facilities)],
       group, pages: 1,
     };
-    arrange(section, geo, options.map, format, reserveLine);
+    grouped.push({ section, table: section.table });
     sections.push(section);
   });
+  // Alle Abschnitte bekommen denselben Seitenaufbau: Der Abschnitt mit dem größten Platzbedarf gibt ihn vor –
+  // sonst stünde die Karte einmal neben der Tabelle und im nächsten Abschnitt allein auf der Seite.
+  const layOut = (atLeast?: Arrangement) => grouped.map(({ section, table }) => {
+    section.table = table;
+    return arrange(section, geo, options.map, format, reserveLine, atLeast);
+  });
+  let arrangements = layOut();
+  for (let round = 0; round < 2; round += 1) {
+    const present = arrangements.filter((item): item is Arrangement => item != null);
+    if (!present.length) break;
+    const largest = ARRANGEMENTS[Math.max(...present.map((item) => ARRANGEMENTS.indexOf(item)))];
+    if (present.every((item) => item === largest)) break;
+    arrangements = layOut(largest);
+  }
 
   const totals = sums(facilities);
   const coverLines = [

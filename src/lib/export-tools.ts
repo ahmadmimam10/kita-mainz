@@ -234,7 +234,7 @@ function greyOut(context: CanvasRenderingContext2D, width: number, height: numbe
  * `frame` ist das äußere Element der Karte (bei MapFrame: `.mapframe`).
  * Die Kacheln der Grundkarte werden selbst gezeichnet (samt Grauton), alles Übrige legt html2canvas darüber.
  */
-export async function captureMap(map: Leaflet.Map, frame: HTMLElement, scale = 2): Promise<ExportImage> {
+export async function captureMap(map: Leaflet.Map, frame: HTMLElement, scale = 2, strokeScale = 1): Promise<ExportImage> {
   await waitForTiles(map);
   const box = frame.getBoundingClientRect();
   const canvas = document.createElement("canvas");
@@ -274,6 +274,15 @@ export async function captureMap(map: Leaflet.Map, frame: HTMLElement, scale = 2
     copy.setAttribute("width", String(rect.width * scale));
     copy.setAttribute("height", String(rect.height * scale));
     copy.removeAttribute("style");
+    // Ist die Karte für den Export größer aufgebaut als gewohnt, wachsen die Linien mit (sonst wirkten sie dünn).
+    if (strokeScale !== 1) {
+      copy.querySelectorAll("path").forEach((path) => {
+        const weight = Number.parseFloat(path.getAttribute("stroke-width") ?? "");
+        if (weight) path.setAttribute("stroke-width", String(weight * strokeScale));
+        const dash = path.getAttribute("stroke-dasharray");
+        if (dash) path.setAttribute("stroke-dasharray", dash.split(/[ ,]+/).map((part) => String((Number.parseFloat(part) || 0) * strokeScale)).join(" "));
+      });
+    }
     const picture = new Image();
     const source = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
     await new Promise<void>((resolve) => { picture.onload = () => resolve(); picture.onerror = () => resolve(); picture.src = source; });

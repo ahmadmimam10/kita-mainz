@@ -40,7 +40,7 @@ export function SiteFooter() {
           <p>{content.footer}</p>
           <p>
             {content.disclaimer} Kapazitätsstand {dashboard.meta.capacityDate}, Maßnahmenstand {dashboard.meta.measuresDate}.
-            Stadtteilgrenzen und Kartenbasis: © OpenStreetMap-Mitwirkende (ODbL). Die Zeichnungen sind KI-erzeugt.
+            Stadtteilgrenzen und Kartenbasis: © OpenStreetMap-Mitwirkende (ODbL). Die Illustrationen sind KI-erzeugt.
           </p>
         </div>
         <nav aria-label="Weitere Links">

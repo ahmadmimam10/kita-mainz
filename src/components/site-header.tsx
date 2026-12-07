@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import ansichten from "@/data/ansichten.json";
 import { content, dashboard } from "@/lib/data";
 import { asset } from "@/lib/paths";
 import { Icon } from "./icons";
 import { SiteSearch } from "./site-search";
+
+const ZEICHEN = (ansichten as Record<string, number[]>).zeichen ?? [164, 132];
 
 const links = [
   { href: "/", label: "Übersicht", match: (path: string) => path === "/" },
@@ -27,10 +30,8 @@ export function SiteHeader() {
       <header className="masthead">
         <div className="shell masthead-top">
           <Link aria-label={`${content.title} – zur Übersicht`} className="brand" href="/">
-            <svg aria-hidden="true" className="brand-mark" viewBox="0 0 32 32">
-              <rect height="32" rx="3" width="32" />
-              <path d="M9 7.5v17M9 16.5l11.5-9M12.6 13.7 21.5 24.5" fill="none" stroke="#fff" strokeLinecap="square" strokeWidth="3.2" />
-            </svg>
+            {/* Zeichen: Haus aus Bausteinen auf einem Planblatt (scripts/build-logo.mjs) */}
+            <img alt="" className="brand-mark" height={132} src={asset("/zeichen.webp")} width={ZEICHEN[0]} />
             <span className="brand-text">
               <span className="brand-name">{content.title}</span>
               <span className="brand-sub">Planungsstand {content.edition} · Prognose bis {dashboard.meta.forecastTo}</span>

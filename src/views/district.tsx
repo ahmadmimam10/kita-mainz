@@ -63,7 +63,7 @@ export function DistrictView({ name }: { name: string }) {
   return (
     <div className="shell page" key={name}>
       <PageHead
-        art={asset(`/images/stadtteile/${districtSlug(name)}.svg`)}
+        art={districtSlug(name)}
         aside={<DistrictLocator name={name} />}
         crumbs={[{ label: "Stadtteile", href: "/stadtteile/" }, { label: room?.short ?? "Stadtteil" }]}
         facts={[

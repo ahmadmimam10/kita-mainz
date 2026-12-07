@@ -210,7 +210,7 @@ export function SimulatorView() {
   return (
     <div className="shell page">
       <PageHead
-        art={asset("/images/simulator.svg")}
+        art="simulator"
         aside={(
           <div className="sim-head-actions">
             <ExcelExportButton

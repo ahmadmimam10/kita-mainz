@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   title: { default: content.title, template: `%s · ${content.title}` },
   description:
     "Kindertagesbetreuung in Mainz: Bedarf, Plätze und Versorgung für die Gesamtstadt und alle 15 Stadtteile, 127 Einrichtungen, geplante Maßnahmen, Erreichbarkeit und Szenarien bis 2030.",
-  icons: { icon: asset("/favicon.svg") },
+  icons: { icon: asset("/favicon.png") },
 };
 
 export const viewport: Viewport = { themeColor: "#ffffff", width: "device-width", initialScale: 1 };

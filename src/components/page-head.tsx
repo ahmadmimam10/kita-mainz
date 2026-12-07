@@ -1,4 +1,8 @@
 import Link from "next/link";
+import ansichten from "@/data/ansichten.json";
+import { asset } from "@/lib/paths";
+
+const SIZES = ansichten as Record<string, number[]>;
 
 type Crumb = { label: string; href?: string };
 
@@ -15,13 +19,12 @@ export function PageHead({
   lead?: React.ReactNode;
   facts?: { label: string; value: React.ReactNode }[];
   aside?: React.ReactNode;
-  /** kleines Zeichen links neben dem Titel (rein schmückend) */
+  /** Stadtansicht, die unten auf der Linie des Seitenkopfs steht (Name unter public/images/ansicht, rein schmückend) */
   art?: string;
 }) {
   return (
-    <header className="pagehead reveal">
+    <header className="pagehead reveal" data-art={art && SIZES[art] ? "" : undefined}>
       <div className="pagehead-main">
-        {art && <img alt="" className="pagehead-art" height={116} src={art} width={116} />}
         <div>
         {crumbs && crumbs.length > 0 && (
           <p className="pagehead-kicker">
@@ -46,6 +49,17 @@ export function PageHead({
           )}
           {aside}
         </div>
+      )}
+      {art && SIZES[art] && (
+        <img
+          alt=""
+          className="pagehead-art"
+          height={SIZES[art][1]}
+          sizes="(max-width: 860px) 640px, 84vw"
+          src={asset(`/images/ansicht/${art}.webp`)}
+          srcSet={`${asset(`/images/ansicht/${art}-1100.webp`)} 1100w, ${asset(`/images/ansicht/${art}.webp`)} 2000w`}
+          width={SIZES[art][0]}
+        />
       )}
     </header>
   );

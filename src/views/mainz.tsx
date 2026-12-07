@@ -29,7 +29,7 @@ export function MainzView() {
   return (
     <div className="shell page">
       <PageHead
-        art={asset("/images/mainz.svg")}
+        art="mainz"
         facts={[
           { label: "Kinder mit Rechtsanspruch (30.09.2025)", value: num(city.entitledChildren) },
           { label: `Plätze ${years[0]}`, value: num(city.places[0]) },
@@ -114,7 +114,7 @@ export function MainzView() {
             const supply = supplyAt(district, yearIndex);
             return (
               <Link href={districtPath(district.name)} key={district.name}>
-                <img alt="" height={40} loading="lazy" src={asset(`/images/stadtteile/${districtSlug(district.name)}.svg`)} width={40} />
+                <img alt="" height={56} loading="lazy" src={asset(`/images/ansicht/klein/${districtSlug(district.name)}.webp`)} width={56} />
                 <span><strong>{district.name.replace("/", "/​")}</strong><small>{district.facilityCount} Einrichtungen</small></span>
                 <b className={supply.total < 100 ? "negative" : "positive"}>{pct(supply.total)}</b>
               </Link>
