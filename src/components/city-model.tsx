@@ -375,7 +375,8 @@ export function CityModel({ model, yearIndex, metric }: { model: Model; yearInde
 function StreetSign({ sign }: { sign: Sign }) {
   const parts = signParts(sign);
   const [poleX, poleY, poleW, poleH] = parts.pole;
-  const clamps = [parts.name, parts.rate].flatMap(([, y, , h]) => [y + 1.3 * u, y + h - 1.85 * u]);
+  // Je Schild zwei Schellen am Mast, beim kleineren Zahlschild entsprechend näher beisammen
+  const clamps = ([[parts.name, 1], [parts.rate, SIGN.small]] as const).flatMap(([[, y, , h], k]) => [y + 1.3 * u * k, y + h - 1.85 * u * k]);
   return (
     <g transform={`translate(${sign.x} ${sign.y})`}>
       <g className="model-sign-body">
@@ -402,23 +403,25 @@ function TurningPlate({ sign, block, copy, text }: { sign: Sign; block: number; 
     <g transform={`translate(${sign.x} ${sign.y})`}>
       <g className="model-sign-body">
         <g className="model-turn" data-copy={copy} data-turn={block}>
-          <Plate box={parts.rate} lines={[text]} />
-          <rect className="model-turn-shade" height={h} rx={0.7 * u} width={w} x={x} y={y} />
+          <Plate box={parts.rate} lines={[text]} scale={SIGN.small} />
+          <rect className="model-turn-shade" height={h} rx={0.7 * u * SIGN.small} width={w} x={x} y={y} />
         </g>
       </g>
     </g>
   );
 }
 
-function Plate({ box: [x, y, w, h], lines }: { box: [number, number, number, number]; lines: string[] }) {
-  const rim = 0.8 * u;
+/** Ein Schild: Emaille, Randlinie und Schrift; scale verkleinert alles für das Zahlschild */
+function Plate({ box: [x, y, w, h], lines, scale = 1 }: { box: [number, number, number, number]; lines: string[]; scale?: number }) {
+  const rim = 0.8 * u * scale;
+  const size = SIGN.size * scale;
   // Grundlinie der ersten Zeile: Versalhöhe (0,8 em) und Zeilenabstände stehen zusammen mittig im Schild
-  const first = h / 2 + SIGN.size * 0.4 - (SIGN.pitch * (lines.length - 1)) / 2;
+  const first = h / 2 + size * 0.4 - (SIGN.pitch * (lines.length - 1)) / 2;
   return (
-    <g className="model-plate" transform={`translate(${x} ${y})`}>
-      <rect className="model-enamel" height={h} rx={0.7 * u} width={w} />
-      <rect className="model-rim" height={h - rim * 2} rx={0.35 * u} width={w - rim * 2} x={rim} y={rim} />
-      <text className="model-plate-text" fontSize={SIGN.size}>
+    <g className={scale < 1 ? "model-plate model-plate-small" : "model-plate"} transform={`translate(${x} ${y})`}>
+      <rect className="model-enamel" height={h} rx={0.7 * u * scale} width={w} />
+      <rect className="model-rim" height={h - rim * 2} rx={0.35 * u * scale} width={w - rim * 2} x={rim} y={rim} />
+      <text className="model-plate-text" fontSize={size}>
         {lines.map((line, index) => <tspan key={index} x={w / 2} y={first + index * SIGN.pitch}>{line}</tspan>)}
       </text>
     </g>

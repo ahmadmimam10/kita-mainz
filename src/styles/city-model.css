@@ -67,6 +67,9 @@
 .model-enamel { fill: #36547c; stroke: #22364f; stroke-width: 0.26; }
 .model-rim { fill: none; stroke: rgb(246 243 236 / 0.78); stroke-width: 0.25; }
 .model-plate-text { font-family: var(--font-display); font-weight: 500; fill: #f6f3ec; text-anchor: middle; }
+/* Das kleinere Zahlschild: feinere Kanten, damit es nicht schwerer wirkt als das Namensschild */
+.model-plate-small .model-enamel { stroke-width: 0.2; }
+.model-plate-small .model-rim { stroke-width: 0.18; }
 /* Das Zahlschild dreht sich bei einem neuen Wert einmal um den Mast (Skript). Die zweite Fassung dahinter zeigt sich
    nur, solange es hinter dem Mast steht; von hinten ist es schlicht blau, ohne Schrift. Je schräger es steht, desto
    dunkler wird es ein wenig. */

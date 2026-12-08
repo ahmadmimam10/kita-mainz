@@ -58,11 +58,12 @@ const REACH = 38;
  * (side: −1 links, 1 rechts). Maße auf dem Plan: Schriftgröße, Innenabstand der Schrift, Höhe eines Schilds, Mastbreite,
  * Abstand zwischen Mast und Schild, Höhe des Mastes, Abstand der beiden Schilder; edge ist der kleinste Abstand des
  * Mastfußes zum Rand des Blocks. Ein Name, dessen Schild länger als long würde, steht in zwei Zeilen im Abstand
- * pitch; Schild und Mast werden dafür höher. Wird die Karte klein gezeigt (Handy, Tablet, kleiner Laptop), wächst das
+ * pitch; Schild und Mast werden dafür höher. Das Zahlschild ist kleiner als das Namensschild: small ist sein Maßstab
+ * (Höhe, Schrift, Innenabstand). Wird die Karte klein gezeigt (Handy, Tablet, kleiner Laptop), wächst das
  * ganze Schild samt Mast um seinen Fuß, bis die Schrift read Pixel groß ist – höchstens um grow. So bleibt es lesbar
  * und behält seine Gestalt; Platz dafür hält schon die Suche nach dem Standort frei.
  */
-export const SIGN = { size: 7, pad: 2.3, height: 9.3, pole: 1, gap: 0.22, mast: 49, step: 1.2, edge: 5, long: 51, pitch: 7.4, grow: 1.5, read: 7.5, side: -1 as -1 | 1 };
+export const SIGN = { size: 7, pad: 2.3, height: 9.3, pole: 1, gap: 0.22, mast: 49, step: 1, edge: 5, long: 51, pitch: 7.4, small: 0.6, grow: 1.5, read: 7.5, side: -1 as -1 | 1 };
 /**
  * Zeichenbreiten von Big Shoulders (Gewicht 500) in em, im Browser gemessen – zwischen H und H, bei Schriftgröße 8
  * (zwischen 6,5 und 9,5 gleich). Daraus ergibt sich die Länge der Schilder; ganze Namen weichen um höchstens
@@ -107,8 +108,8 @@ export function rateOf(name: string, yearIndex: number, metric: Metric) {
   return district ? supplyAt(district, yearIndex)[metric] : 100;
 }
 
-/** Länge eines Straßenschilds für seinen Text */
-const plate = (text: string) => [...text].reduce((sum, char) => sum + (GLYPH[char] ?? 0.47), 0) * SIGN.size + 2 * SIGN.pad;
+/** Länge eines Straßenschilds für seinen Text; scale verkleinert Schrift und Innenabstand (Zahlschild) */
+const plate = (text: string, scale = 1) => ([...text].reduce((sum, char) => sum + (GLYPH[char] ?? 0.47), 0) * SIGN.size + 2 * SIGN.pad) * scale;
 /** Zeilen auf dem Namensschild: Ein langer Name bricht nach „/“ oder „-“ um, sonst am Leerzeichen nahe der Mitte */
 function nameLines(name: string) {
   if (plate(name) <= SIGN.long) return [name];
@@ -121,7 +122,7 @@ function nameLines(name: string) {
 }
 /** Mast und Schilder relativ zum Fuß des Mastes; nach oben ist y negativ. Die Schilder hängen oben am Mast. */
 export function signParts(sign: Pick<Sign, "name" | "rate" | "lines">) {
-  const { pole, gap, height, step, pitch, side } = SIGN;
+  const { pole, gap, height, step, pitch, small, side } = SIGN;
   const tall = height + pitch * (sign.lines.length - 1);
   const mast = SIGN.mast + tall - height;
   const top = -mast + 1.2;
@@ -129,7 +130,7 @@ export function signParts(sign: Pick<Sign, "name" | "rate" | "lines">) {
   const parts: Record<"pole" | "name" | "rate", Box> = {
     pole: [-pole / 2, -mast, pole, mast],
     name: [at(sign.name), top, sign.name, tall],
-    rate: [at(sign.rate), top + tall + step, sign.rate, height],
+    rate: [at(sign.rate), top + tall + step, sign.rate, height * small],
   };
   return parts;
 }
@@ -400,7 +401,7 @@ export function build(collection: Boundaries): Model {
     const block = drafts[self];
     const texts = years.flatMap((_, yearIndex) => METRICS.map((metric) => pct(rateOf(block.name, yearIndex, metric))));
     const lines = nameLines(block.name);
-    const size = { name: round(Math.max(...lines.map(plate))), rate: round(Math.max(...texts.map(plate))), lines };
+    const size = { name: round(Math.max(...lines.map((line) => plate(line)))), rate: round(Math.max(...texts.map((text) => plate(text, SIGN.small)))), lines };
     const { pole, name, rate } = signParts(size);
     const parts = [pole, name, rate];
     // Dasselbe, wie es auf kleinen Bildschirmen aussieht: das ganze Schild um seinen Fuß gewachsen

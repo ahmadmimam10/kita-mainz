@@ -126,7 +126,8 @@ papierfarben, nur die Wände tragen einen blassen Ton. Man sieht die Versorgung,
 nicht. Auf der Farbskala der Legende markiert ein feiner Strich mit „Mainz“ und Prozentzahl den Wert für die
 ganze Stadt; er folgt Jahr und Auswahl.
 Auf jedem Block steht nur sein Bauwerk und direkt links daneben ein schlanker verzinkter Mast mit zwei
-**Straßenschildern in Mainzer Art**, zurückhaltend gezeichnet: oben der Name, darunter der Versorgungsgrad, gedecktes
+**Straßenschildern in Mainzer Art**, zurückhaltend gezeichnet: oben der Name, darunter auf einem kleineren Schild der
+Versorgungsgrad, gedecktes
 Blau mit weißer Schrift und haarfeiner weißer Randlinie. Alle Schilder hängen hoch oben am Mast und zur selben Seite
 (links, vom Bauwerk weg); der Mast steht auf einer kleinen runden Fußplatte mit weichem Schatten. Sonst steht nichts
 auf den Blöcken – keine Häuschen, Bäume oder Schiffe –, damit das Blatt ruhig bleibt. Ein Klick auf Block oder Schild führt zum Stadtteil; unter dem Zeiger wächst der Block ein Stück und zeigt Plätze, Kinder und Saldo. Beim Jahreswechsel
@@ -153,7 +154,8 @@ Schild. Wo ein Nachbarbauwerk im Weg war, sind Bauwerke in der Tabelle `PLACE` e
 Drais, Lerchenberg); heute stehen alle 15 Schilder links. Ein langer Name bricht in zwei Zeilen um
 (Hartenberg/Münchfeld). Die Länge der Schilder ergibt sich aus Zeichenbreiten von Big Shoulders, die im Browser
 gemessen wurden (`GLYPH`); das untere Schild ist so lang wie die längste Zahl, die es je zeigt, und bleibt beim
-Jahreswechsel gleich. Die Schilder sind klein gehalten (Schrift 7 Einheiten auf dem 1200 Einheiten breiten Plan).
+Jahreswechsel gleich. Die Schilder sind klein gehalten (Schrift 7 Einheiten auf dem 1200 Einheiten breiten Plan); das
+Zahlschild ist noch einmal kleiner, 60 % des Namensschilds in Höhe, Schrift und Innenabstand, wie ein Zusatzschild.
 Wird die Karte klein gezeigt (Handy, Tablet, kleiner Laptop), wächst das ganze Schild samt Mast um seinen Fuß bis auf
 das 1,5-Fache, damit die Schrift etwa 7,5 px groß bleibt und das Schild seine Gestalt behält; Platz dafür hält schon
 die Suche frei.
