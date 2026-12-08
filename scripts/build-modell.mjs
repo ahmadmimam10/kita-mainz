@@ -9,9 +9,6 @@
  * In src/data/modell.json stehen je Zeichnung Breite, Höhe und die Standlinie: die Unterkante dort, wo die Zeichnung
  * den Boden berührt. Aus ihr zieht das Modell den Schatten, damit nichts schwebt.
  *
- * Blätter mit mehreren kleinen Zeichnungen nebeneinander (baeume, haeuser, schiffe, flur) werden an den leeren
- * Spalten geteilt: baum-1, baum-2 … haus-1 … schiff-1 … flur-1 …
- *
  *   node scripts/build-modell.mjs
  */
 import fs from "node:fs";
@@ -24,8 +21,6 @@ const sourceDir = path.join(root, ".cache", "modell", "quelle");
 const outDir = path.join(root, "public", "images", "modell");
 const PAPER = 244; // ab hier gilt ein Bildpunkt als weißer Grund
 const SIDE = 440; // längste Seite der fertigen Datei
-// Blätter: Name der Teile und Höhe des größten Teils; die anderen behalten ihr Verhältnis dazu
-const SHEETS = { baeume: ["baum", 132], haeuser: ["haus", 150], schiffe: ["schiff", 120], flur: ["flur", 150] };
 
 /**
  * Standlinie einer fertigen Zeichnung: je Spaltengruppe der tiefste deckende Bildpunkt, nur im Bodenbereich.
@@ -112,52 +107,6 @@ for (const file of fs.readdirSync(sourceDir).filter((name) => name.endsWith(".pn
       rgba[index * 4 + 3] = Math.round(alpha * 255);
       if (alpha > 0.3) { left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y); }
     }
-  }
-  if (SHEETS[name]) {
-    const [part, tall] = SHEETS[name];
-    // Teile finden: zusammenhängende Flächen der leicht verbreiterten Zeichnung (so bleiben Rebzeilen ein Teil)
-    const REACH = 9;
-    const solid = new Uint8Array(width * height);
-    for (let index = 0; index < width * height; index += 1) solid[index] = rgba[index * 4 + 3] > 76 ? 1 : 0;
-    const wide = new Uint8Array(width * height);
-    for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) {
-      if (!solid[y * width + x]) continue;
-      for (let dy = -REACH; dy <= REACH; dy += 1) for (let dx = -REACH; dx <= REACH; dx += 1) {
-        const nx = x + dx, ny = y + dy;
-        if (nx >= 0 && ny >= 0 && nx < width && ny < height) wide[ny * width + nx] = 1;
-      }
-    }
-    const label = new Int32Array(width * height);
-    const boxes = [];
-    for (let start = 0; start < width * height; start += 1) {
-      if (!wide[start] || label[start]) continue;
-      const id = boxes.length + 1;
-      const box = { id, left: width, right: 0, top: height, bottom: 0, count: 0 };
-      const queue = [start];
-      label[start] = id;
-      while (queue.length) {
-        const index = queue.pop();
-        const x = index % width, y = (index - x) / width;
-        if (solid[index]) { box.left = Math.min(box.left, x); box.right = Math.max(box.right, x); box.top = Math.min(box.top, y); box.bottom = Math.max(box.bottom, y); box.count += 1; }
-        for (const next of [index + 1, index - 1, index + width, index - width]) {
-          if (next < 0 || next >= width * height || label[next] || !wide[next]) continue;
-          if (Math.abs((next % width) - x) > 1) continue;
-          label[next] = id;
-          queue.push(next);
-        }
-      }
-      if (box.count > 400) boxes.push(box);
-    }
-    boxes.sort((first, second) => first.left - second.left);
-    const tallest = Math.max(...boxes.map((item) => item.bottom - item.top + 1));
-    for (const [index, item] of boxes.entries()) {
-      // nur dieses Teil: was zu einem anderen gehört, wird durchsichtig
-      const own = Buffer.from(rgba);
-      for (let y = item.top; y <= item.bottom; y += 1) for (let x = item.left; x <= item.right; x += 1) if (label[y * width + x] !== item.id) own[(y * width + x) * 4 + 3] = 0;
-      const box = { left: item.left, top: item.top, width: item.right - item.left + 1, height: item.bottom - item.top + 1 };
-      await save(own, width, height, box, [Math.round((box.width * tall) / tallest), Math.round((box.height * tall) / tallest)], `${part}-${index + 1}`);
-    }
-    continue;
   }
   const box = { left, top, width: right - left + 1, height: bottom - top + 1 };
   const scale = SIDE / Math.max(box.width, box.height);

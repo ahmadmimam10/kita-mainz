@@ -125,10 +125,11 @@ bewusst verhalten: Die Blöcke unterscheiden sich nur um wenige Einheiten in der
 papierfarben, nur die Wände tragen einen blassen Ton. Man sieht die Versorgung, sie bestimmt das Blatt aber
 nicht. Auf der Farbskala der Legende markiert ein feiner Strich mit „Mainz“ und Prozentzahl den Wert für die
 ganze Stadt; er folgt Jahr und Auswahl.
-Auf jedem Block steht ein Bauwerk des Stadtteils und daneben ein schlanker verzinkter Mast mit zwei blauen
-**Straßenschildern in Mainzer Art**, fein gezeichnet: oben der Name, darunter der Versorgungsgrad, weiße Schrift mit
-feiner weißer Randlinie. Alle Schilder hängen hoch oben am Mast und zur selben Seite (links), damit das Blatt ruhig
-bleibt. Ein Klick auf Block oder Schild führt zum Stadtteil; unter dem Zeiger wächst der Block ein Stück und zeigt Plätze, Kinder und Saldo. Beim Jahreswechsel
+Auf jedem Block steht nur sein Bauwerk und direkt links daneben ein schlanker verzinkter Mast mit zwei
+**Straßenschildern in Mainzer Art**, zurückhaltend gezeichnet: oben der Name, darunter der Versorgungsgrad, gedecktes
+Blau mit weißer Schrift und haarfeiner weißer Randlinie. Alle Schilder hängen hoch oben am Mast und zur selben Seite
+(links, vom Bauwerk weg); der Mast steht auf einer kleinen runden Fußplatte mit weichem Schatten. Sonst steht nichts
+auf den Blöcken – keine Häuschen, Bäume oder Schiffe –, damit das Blatt ruhig bleibt. Ein Klick auf Block oder Schild führt zum Stadtteil; unter dem Zeiger wächst der Block ein Stück und zeigt Plätze, Kinder und Saldo. Beim Jahreswechsel
 wachsen oder sinken die Blöcke. Titel und Fließtext gibt es auf dieser Seite nicht – alles Weitere steht auf den
 anderen Seiten.
 
@@ -143,21 +144,21 @@ Zwischenstände der Bewegung. Vorgerechnete Bilder (etwa aus Blender) wurden bew
 bliebe dann stehen, statt beim Jahreswechsel zu wachsen und auf den Zeiger zu reagieren, und die Seite würde
 schwerer.
 
-Den Platz der Schilder sucht das Modell beim Bauen selbst (`build()`): Der Mast steht auf dem eigenen Block, nah
-am Bauwerk; die Schilder hängen möglichst über dem eigenen Block und nicht über einem fremden, wo sie scheinbar zu
-dessen Bauwerk gehörten (über Rhein und Papier dürfen sie) – und bei keinem Jahr und keiner Auswahl vor oder hinter
-einem Bauwerk, einem Schatten oder einem anderen Schild. Kleine Blöcke suchen zuerst. Ein langer Name bricht in zwei Zeilen um (Hartenberg/Münchfeld). Die Länge der Schilder ergibt sich aus
-Zeichenbreiten von Big Shoulders, die im Browser bei der Schriftgröße der Schilder gemessen wurden (`GLYPH`); das
-untere Schild ist so lang wie die längste Zahl, die es je zeigt, und bleibt beim Jahreswechsel gleich. Wird die Karte
-klein gezeigt (Handy, Tablet, kleiner Laptop), wachsen die Schilder um ihre Aufhängung am Mast bis auf das 1,4-Fache,
-damit die Schrift etwa 9,5 px groß bleibt; der Mast bleibt gleich, und Platz dafür hält schon die Suche frei.
+Den Platz der Schilder sucht das Modell beim Bauen selbst (`build()`): Der Mast steht direkt links neben dem
+Bauwerk, knapp vor dessen linkem Fuß; ist dort kein Platz, rückt er ein Stück, notfalls auf die rechte Seite (dann
+hängen die Schilder zwischen Mast und Bauwerk). Er steht auf dem eigenen Block, mit Abstand zum Rand, und Mast und
+Schilder stehen bei keinem Jahr und keiner Auswahl vor oder hinter einem Bauwerk, einem Schatten oder einem anderen
+Schild. Wo ein Nachbarbauwerk im Weg war, sind Bauwerke in der Tabelle `PLACE` ein Stück verrückt (Oberstadt,
+Drais, Lerchenberg); heute stehen alle 15 Schilder links. Ein langer Name bricht in zwei Zeilen um
+(Hartenberg/Münchfeld). Die Länge der Schilder ergibt sich aus Zeichenbreiten von Big Shoulders, die im Browser
+gemessen wurden (`GLYPH`); das untere Schild ist so lang wie die längste Zahl, die es je zeigt, und bleibt beim
+Jahreswechsel gleich. Wird die Karte klein gezeigt (Handy, Tablet, kleiner Laptop), wächst das ganze Schild samt Mast
+um seinen Fuß bis auf das 1,4-Fache, damit die Schrift etwa 8,5 px groß bleibt und das Schild seine Gestalt behält;
+Platz dafür hält schon die Suche frei.
 
 Die Projektion ist gerechnet, nicht gezeichnet: Der Plan wird um 14° gedreht und in der Tiefe gestaucht,
 Senkrechte bleiben senkrecht. Der Rhein ist ein blaues Band entlang der äußeren Ufer von Mombach bis Laubenheim,
-mit zwei feinen Strömungslinien, kleinen Bäumen am Mainzer Ufer (nie vor einem Bauwerk oder einem Schild) und
-zwei Schiffen, die langsam in Gegenrichtung fahren; das andere Ufer bleibt leer. Die Schiffe fahren nur auf der
-Strecke, auf der der Fluss frei und gerade ist, und in seiner fernen Hälfte – so geraten sie nie unter einen Block
-oder hinter ein Bauwerk (Tabelle `SHIPS`). Die
+mit zwei feinen Strömungslinien; das andere Ufer bleibt leer. Die
 Blöcke stehen von Anfang an fertig da und kommen beim Laden nur ein Stück herauf, samt Bauwerk, Schild und
 Schatten als ein Stück; sonst wird nur beim Jahreswechsel und unter dem Zeiger bewegt. Auf schmalen
 Bildschirmen behält das Modell eine lesbare Größe und lässt sich seitlich schieben.
@@ -170,17 +171,11 @@ Sie zeigen typische Motive, keine genauen Abbilder – und mit Absicht nicht üb
 (Lerchenberg), Wallfahrtskirche (Marienborn), Hofreite (Hechtsheim), Zementwerk (Weisenau), Weingut (Laubenheim),
 Windräder (Ebersheim).
 
-Dazu kommt wenig **Beiwerk**: je Stadtteil höchstens zwei kleine Zeichnungen (Häusergruppen, Reben, Obstbäume,
-Wald, Gewächshaus), deutlich kleiner als das Bauwerk. Welche es sind, steht in der Tabelle `EXTRA`; den Platz
-sucht das Modell selbst – die Mitte der größten freien Stelle des Blocks, mit Abstand zu Rand, Bauwerk und Schild.
-Bäume, Häuser, Schiffe und Flur stammen von je einem Blatt mit mehreren Zeichnungen (`baeume.png`,
-`haeuser.png`, `schiffe.png`, `flur.png`), das das Skript in seine Teile zerlegt.
-
 Damit nichts schwebt, liest das Skript aus jeder Zeichnung die **Standlinie** – ihre Unterkante am Boden – und
 schreibt sie mit ins Verzeichnis; wo die Unterkante steiler springt, als eine Bodenkante laufen kann (überhängender
 Turm, Tragfläche), endet die Linie. Das Modell zieht daraus eine feine dunkle Fuge und einen kurzen, weichen
 Schlagschatten, der genau an der Unterkante beginnt und nach rechts fällt. Mit derselben Linie prüft es den
-Standort: Jedes Bauwerk, jeder Baum und jedes Beiwerk muss mit allen Punkten seiner Standlinie auf dem eigenen Block
+Standort: Jedes Bauwerk muss mit allen Punkten seiner Standlinie auf dem eigenen Block
 stehen – ein Bauwerk rückt dafür von der gewünschten Lage zur nächsten passenden Stelle und wird notfalls kleiner. Die Originale liegen in `.cache/modell/quelle/` (nicht im
 Repository). `node scripts/build-modell.mjs` stellt sie frei – Weiß wird nur vom Bildrand her durchsichtig,
 helle Wände im Inneren bleiben – und schreibt `public/images/modell/<name>.webp` sowie Maße und Standlinien nach

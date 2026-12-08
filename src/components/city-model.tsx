@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { at, HEIGHT, heightFor, LIFT, line, massMarkup, type Model, rateOf, RIVER, SHIPS, SIGN, type Sign, signParts, SIZES, stand, type Thing, TILT, WIDTH } from "@/lib/city-model";
+import { HEIGHT, heightFor, LIFT, line, massMarkup, type Model, rateOf, RIVER, SIGN, type Sign, signParts, stand, type Thing, WIDTH } from "@/lib/city-model";
 import { dashboard, districtPath, districtSlug, supplyAt } from "@/lib/data";
 import { num, pct, signed } from "@/lib/format";
 import { asset } from "@/lib/paths";
@@ -17,8 +17,8 @@ const heightAt = (tween: Tween, time: number) => (tween.duration <= 0 ? tween.to
 /**
  * Mainz als Planmodell: Jeder Stadtteil ist ein Block auf dem Plan. Seine Höhe zeigt den Versorgungsgrad des
  * gewählten Jahres, seine Farbe dasselbe in den Stufen der Karte; darauf steht das Bauwerk des Stadtteils,
- * gezeichnet in derselben Schrägsicht wie das Modell, und daneben ein Mast mit zwei blauen Mainzer Straßenschildern:
- * oben der Name, darunter der Versorgungsgrad.
+ * gezeichnet in derselben Schrägsicht wie das Modell, und direkt daneben ein Mast mit zwei blauen Mainzer
+ * Straßenschildern: oben der Name, darunter der Versorgungsgrad. Sonst steht nichts auf den Blöcken.
  *
  * Das Modell selbst entsteht beim Bauen der Seite (src/lib/city-model.ts) und steht fertig im HTML – die Karte ist
  * da, bevor ein Skript läuft. Im Browser wird nur bewegt: beim Jahreswechsel wachsen oder sinken die Blöcke, unter
@@ -28,7 +28,6 @@ export function CityModel({ model, yearIndex, metric }: { model: Model; yearInde
   const router = useRouter();
   const { blocks } = model;
   const [hovered, setHovered] = useState(-1);
-  const [sailing, setSailing] = useState(false);
   const svgRef = useRef<SVGSVGElement>(null);
   const massRef = useRef<SVGGElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -41,16 +40,14 @@ export function CityModel({ model, yearIndex, metric }: { model: Model; yearInde
   const [first] = useState(() => ({ heights: base, markup: massMarkup(model, base, tones) }));
   const motion = useRef({ tweens: first.heights.map((height): Tween => ({ from: height, to: height, start: 0, duration: 0 })), base: first.heights, frame: 0, timer: 0 });
 
-  // Die Schiffe fahren nur, wenn Bewegung erwünscht ist; sonst liegen sie still auf dem Fluss
-  useEffect(() => { setSailing(!window.matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
-  // Die Straßenschilder sollen auf jedem Bildschirm lesbar bleiben: Wird die Karte klein gezeigt, wachsen sie um ihre
-  // Aufhängung am Mast (höchstens bis SIGN.grow), sodass ihre Schrift etwa 9,5 px groß bleibt.
+  // Die Straßenschilder sollen auf jedem Bildschirm lesbar bleiben: Wird die Karte klein gezeigt, wächst jedes Schild
+  // samt Mast um seinen Fuß (höchstens bis SIGN.grow), sodass seine Schrift SIGN.read Pixel groß bleibt.
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
     const fit = () => {
       const scale = svg.clientWidth / WIDTH;
-      if (scale > 0) svg.style.setProperty("--sign-scale", Math.max(1, Math.min(SIGN.grow, 9.5 / (SIGN.size * scale))).toFixed(3));
+      if (scale > 0) svg.style.setProperty("--sign-scale", Math.max(1, Math.min(SIGN.grow, SIGN.read / (SIGN.size * scale))).toFixed(3));
     };
     fit();
     const observer = new ResizeObserver(fit);
@@ -59,7 +56,7 @@ export function CityModel({ model, yearIndex, metric }: { model: Model; yearInde
   }, []);
 
   // Höhen gleiten zum neuen Ziel: Jahreswechsel in gut einer halben Sekunde, Anheben unter dem Zeiger schneller.
-  // Jeder Schritt zeichnet die Blöcke neu und verschiebt Bauwerk, Schild und Beiwerk mit ihrem Block.
+  // Jeder Schritt zeichnet die Blöcke neu und verschiebt Bauwerk und Schild mit ihrem Block.
   useLayoutEffect(() => {
     const svg = svgRef.current;
     const mass = massRef.current;
@@ -97,15 +94,15 @@ export function CityModel({ model, yearIndex, metric }: { model: Model; yearInde
     if (frame && frame.scrollWidth > frame.clientWidth) frame.scrollLeft = (frame.scrollWidth - frame.clientWidth) * 0.42;
   }, []);
 
-  // Alles, was auf den Blöcken steht, von hinten nach vorn: Bauwerke, Straßenschilder, Beiwerk und Bäume, je mit
-  // Standlinie und Schatten
+  // Was auf den Blöcken steht, von hinten nach vorn: je Stadtteil sein Bauwerk mit Standlinie und Schatten und daneben
+  // das Straßenschild – sonst nichts
   const standing = useMemo(() => {
-    const things = blocks.flatMap((block, index) => [
-      { block: index, main: true, thing: { ...block.mark, kind: districtSlug(block.name) } as Thing },
-      ...block.trees.map((thing) => ({ block: index, main: false, thing })),
-    ]).map((item) => ({ ...item, ...stand(item.thing), sign: undefined, base: item.thing.y + item.thing.h }));
-    const signs = blocks.map((block, index) => ({ block, index })).map(({ block, index }) => ({ block: index, sign: block.sign, base: block.sign.y }));
-    return [...things, ...signs].sort((first, second) => first.base - second.base);
+    const marks = blocks.map((block, index) => {
+      const thing: Thing = { ...block.mark, kind: districtSlug(block.name) };
+      return { block: index, thing, ...stand(thing), sign: undefined, base: thing.y + thing.h };
+    });
+    const signs = blocks.map((block, index) => ({ block: index, sign: block.sign, base: block.sign.y }));
+    return [...marks, ...signs].sort((first, second) => first.base - second.base);
   }, [blocks]);
 
   const pick = (element: EventTarget | null) => {
@@ -135,6 +132,7 @@ export function CityModel({ model, yearIndex, metric }: { model: Model; yearInde
             {model.river && <path d={model.river.band} fill="none" stroke="url(#model-flow)" strokeLinecap="butt" strokeLinejoin="round" strokeWidth={RIVER * 3} />}
           </mask>
           <filter id="model-near" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.5" /></filter>
+          <filter id="model-soft" x="-60%" y="-120%" width="220%" height="340%"><feGaussianBlur stdDeviation="0.65" /></filter>
           {/* verzinkter Stahl: Licht von links */}
           <linearGradient id="model-zinc" x1="0" x2="1" y1="0" y2="0">
             <stop offset="0" stopColor="#eef0f1" />
@@ -150,23 +148,6 @@ export function CityModel({ model, yearIndex, metric }: { model: Model; yearInde
             <path className="model-flow" d={model.river.flow[0]} />
             <path className="model-flow" d={model.river.flow[1]} strokeDashoffset="46" />
             <path className="model-bank" d={model.river.bank} />
-            {SHIPS.map((ship, index) => {
-              const size = SIZES[ship.kind];
-              if (!size) return null;
-              const height = (ship.w * size[1]) / size[0];
-              const rest = model.river?.ships[index] ?? [0, 0];
-              return (
-                <g className="model-ship" key={ship.kind} transform={sailing ? undefined : `translate(${at(rest)})`}>
-                  <image height={height} href={asset(`/images/modell/${ship.kind}.webp`)} transform={`translate(0 ${ship.lane}) rotate(${TILT})`} width={ship.w} x={-ship.w / 2} y={-height / 2} />
-                  {sailing && (
-                    <>
-                      <animateMotion calcMode="linear" dur={`${ship.seconds}s`} keyPoints={`${ship.from};${ship.to}`} keyTimes="0;1" repeatCount="indefinite"><mpath href="#model-course" /></animateMotion>
-                      <animate attributeName="opacity" dur={`${ship.seconds}s`} keyTimes="0;0.07;0.93;1" repeatCount="indefinite" values="0;1;1;0" />
-                    </>
-                  )}
-                </g>
-              );
-            })}
             <path d={model.river.band} fill="none" id="model-course" />
             <text className="model-rivername" dy="-5"><textPath href="#model-course" startOffset="56%">Rhein</textPath></text>
           </g>
@@ -189,7 +170,7 @@ export function CityModel({ model, yearIndex, metric }: { model: Model; yearInde
             }}
             ref={massRef}
           />
-          {/* Bauwerke, Schilder, Beiwerk und Bäume liegen über allen Blöcken, damit kein vorderer Block sie anschneidet.
+          {/* Bauwerke und Schilder liegen über allen Blöcken, damit kein vorderer Block sie anschneidet.
               Die Schilder nehmen den Zeiger an wie ihr Block: Überfahren hebt ihn an, ein Klick öffnet den Stadtteil. */}
           <g
             aria-hidden="true"
@@ -210,7 +191,7 @@ export function CityModel({ model, yearIndex, metric }: { model: Model; yearInde
                 <path className="model-shade" d={item.shade} filter="url(#model-near)" />
                 <path className="model-foot" d={item.foot} />
                 <image
-                  className={item.main ? "model-mark" : "model-extra"}
+                  className="model-mark"
                   height={item.thing.h}
                   href={asset(`/images/modell/${item.thing.kind}.webp`)}
                   preserveAspectRatio="xMidYMax meet"
@@ -264,45 +245,38 @@ export function CityModel({ model, yearIndex, metric }: { model: Model; yearInde
 }
 
 /**
- * Mast mit zwei Straßenschildern in Mainzer Art, fein gezeichnet: oben der Name, darunter der Versorgungsgrad, beide
- * blau mit weißer Schrift und weißer Randlinie, im schmalen verzinkten Rahmen an Schellen hoch oben am schlanken Mast.
- * Haarfeine Tuschelinie wie in den Zeichnungen; am Fuß Standlinie und kurzer Schatten nach rechts. Die Schilder hängen
- * in einer eigenen Gruppe, die auf kleinen Bildschirmen um ihre Aufhängung wächst.
+ * Mast mit zwei Straßenschildern in Mainzer Art, zurückhaltend gezeichnet: oben der Name, darunter der
+ * Versorgungsgrad, gedecktes Blau mit weißer Schrift und haarfeiner weißer Randlinie, an kleinen Schellen hoch oben am
+ * schlanken verzinkten Mast. Am Fuß steht der Mast auf einer kleinen runden Fußplatte mit weichem Schatten nach rechts,
+ * wie die Bauwerke. Das ganze Schild liegt in einer Gruppe, die auf kleinen Bildschirmen um den Fuß wächst.
  */
 function StreetSign({ sign, rate }: { sign: Sign; rate: string }) {
   const parts = signParts(sign);
   const [poleX, poleY, poleW, poleH] = parts.pole;
-  const top = parts.name[1];
-  const hang = ([x, y, w, h]: [number, number, number, number]): [number, number, number, number] => [x, y - top, w, h];
-  const clamps = [parts.name, parts.rate].flatMap(([, y, , h]) => [y - top + 1.6, y - top + h - 2.5]);
-  const half = poleW / 2;
+  const clamps = [parts.name, parts.rate].flatMap(([, y, , h]) => [y + 1.3, y + h - 1.85]);
   return (
     <g transform={`translate(${sign.x} ${sign.y})`}>
-      <path className="model-shade" d={`M${-half},0L${half},0L${half + 5.4},1.9L${-half + 5.4},1.9Z`} filter="url(#model-near)" />
-      <path className="model-foot" d={`M${-half},0L${half},0`} />
-      <rect className="model-pole" height={poleH} width={poleW} x={poleX} y={poleY} />
-      <rect className="model-cap" height={1.1} rx={0.45} width={poleW + 0.6} x={poleX - 0.3} y={poleY - 0.7} />
-      <g transform={`translate(0 ${top})`}>
-        <g className="model-sign-plates">
-          {clamps.map((y) => <rect className="model-clamp" height={0.9} key={y} rx={0.3} width={poleW + 0.8} x={poleX - 0.4} y={y} />)}
-          <Plate box={hang(parts.name)} lines={sign.lines} />
-          <Plate box={hang(parts.rate)} lines={[rate]} />
-        </g>
+      <g className="model-sign-body">
+        <ellipse className="model-sign-shade" cx={1.5} cy={0.35} filter="url(#model-soft)" rx={3.1} ry={1.05} />
+        <ellipse className="model-sign-base" rx={1.45} ry={0.58} />
+        <rect className="model-pole" height={poleH} width={poleW} x={poleX} y={poleY} />
+        <rect className="model-cap" height={1} rx={0.4} width={poleW + 0.5} x={poleX - 0.25} y={poleY - 0.55} />
+        {clamps.map((y) => <rect className="model-clamp" height={0.55} key={y} rx={0.2} width={poleW + 0.5} x={poleX - 0.25} y={y} />)}
+        <Plate box={parts.name} lines={sign.lines} />
+        <Plate box={parts.rate} lines={[rate]} />
       </g>
     </g>
   );
 }
 
 function Plate({ box: [x, y, w, h], lines }: { box: [number, number, number, number]; lines: string[] }) {
-  const inset = SIGN.frame;
-  const rim = inset + 0.75;
+  const rim = 0.8;
   // Grundlinie der ersten Zeile: Versalhöhe (0,8 em) und Zeilenabstände stehen zusammen mittig im Schild
   const first = h / 2 + SIGN.size * 0.4 - (SIGN.pitch * (lines.length - 1)) / 2;
   return (
     <g className="model-plate" transform={`translate(${x} ${y})`}>
-      <rect className="model-frame" height={h} rx={1.2} width={w} />
-      <rect className="model-enamel" height={h - inset * 2} rx={0.8} width={w - inset * 2} x={inset} y={inset} />
-      <rect className="model-rim" height={h - rim * 2} rx={0.5} width={w - rim * 2} x={rim} y={rim} />
+      <rect className="model-enamel" height={h} rx={0.7} width={w} />
+      <rect className="model-rim" height={h - rim * 2} rx={0.35} width={w - rim * 2} x={rim} y={rim} />
       <text className="model-plate-text" fontSize={SIGN.size}>
         {lines.map((line, index) => <tspan key={index} x={w / 2} y={first + index * SIGN.pitch}>{line}</tspan>)}
       </text>
