@@ -8,11 +8,17 @@
 .stage-side { position: absolute; z-index: 2; right: 0; top: 3%; display: grid; justify-items: end; gap: 9px; }
 .stage-cap { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
 .stage-note { font-size: 0.72rem; color: var(--muted); }
-.stage-scale { display: grid; grid-template-columns: repeat(5, 38px); row-gap: 4px; }
+.stage-scale { position: relative; display: grid; grid-template-columns: repeat(5, 38px); row-gap: 4px; margin-top: 17px; }
 .stage-scale i { height: 7px; background: color-mix(in srgb, var(--tone) 34%, #f6f4ee); box-shadow: inset 0 0 0 0.5px rgb(21 24 27 / 0.45); }
 .stage-scale i + i { margin-left: -0.5px; }
 .stage-scale span { font-size: 0.7rem; line-height: 1; color: var(--muted); text-align: right; translate: 0.6em 0; font-variant-numeric: tabular-nums; }
-.stage-scale span:last-child { text-align: center; translate: 0 0; }
+.stage-scale span:last-of-type { text-align: center; translate: 0 0; }
+/* Mainz gesamt: ein feiner Strich auf der Skala an der Stelle des städtischen Werts, die Zahl klein darüber */
+.stage-city { position: absolute; left: calc(var(--at) * 100%); bottom: calc(100% - 9px); padding-bottom: 13px; font-size: 0.7rem; font-weight: 600; line-height: 1; white-space: nowrap; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.stage-city[data-end] { translate: -100% 0; }
+.stage-city em { font-style: normal; font-weight: 500; color: var(--muted); }
+.stage-city::after { content: ""; position: absolute; left: -0.5px; bottom: 0; width: 1.25px; height: 11px; background: var(--ink); }
+.stage-city[data-end]::after { left: auto; right: -0.75px; }
 
 .model { position: relative; width: min(100%, max(700px, calc((100vh - 196px) * 1.644))); margin-inline: auto; }
 
@@ -25,23 +31,27 @@
 .model-flow { fill: none; stroke: rgb(255 255 255 / 0.62); stroke-width: 0.9; stroke-linecap: round; stroke-dasharray: 54 16 9 16; }
 .model-rivername { font-family: var(--font-sans); font-size: 10.5px; font-weight: 500; font-style: italic; letter-spacing: 0.42em; text-transform: uppercase; fill: color-mix(in srgb, #24608c 82%, var(--paper)); }
 
+/* Die Stadt kommt beim Laden einmal ein Stück herauf – als Ganzes, sie steht dabei schon fertig da */
+.model-city { animation: model-rise 0.8s var(--ease) backwards; }
 /* Schatten des Modells auf dem Papier */
-.model-ground path { fill: rgb(21 24 27 / 0.1); transform: translate(9px, 11px); filter: blur(7px); }
+.model-ground { fill: rgb(21 24 27 / 0.1); transform: translate(9px, 11px); filter: blur(7px); }
 
-.model-block { cursor: pointer; outline: 0; }
-.model-body { transform: translateY(var(--lift, 0px)); transition: transform 0.36s var(--ease); animation: model-rise 0.9s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 40ms + 80ms); }
-.model-top { fill: color-mix(in srgb, var(--tone) 11%, #f9f8f3); stroke: rgb(21 24 27 / 0.5); stroke-width: 0.7; stroke-linejoin: round; transition: fill 0.5s var(--ease), stroke 0.2s; }
-.model-wall { stroke-width: 0.5; stroke-linejoin: round; transition: fill 0.5s var(--ease), stroke 0.5s var(--ease); }
+.model-mass { cursor: pointer; }
+.model-top { fill: color-mix(in srgb, var(--tone) 11%, #f9f8f3); stroke: rgb(21 24 27 / 0.5); stroke-width: 0.7; stroke-linejoin: round; }
+.model-wall { stroke-width: 0.5; stroke-linejoin: round; }
 /* Die Versorgung färbt nur die Wände, und auch die verhalten: Man sieht sie, ohne dass sie das Blatt bestimmt */
 .model-wall[data-side="0"] { fill: color-mix(in srgb, var(--tone) 24%, #f4f2ec); stroke: color-mix(in srgb, var(--tone) 24%, #f4f2ec); }
 .model-wall[data-side="1"] { fill: color-mix(in srgb, var(--tone) 34%, #efede6); stroke: color-mix(in srgb, var(--tone) 34%, #efede6); }
 .model-wall[data-side="2"] { fill: color-mix(in srgb, color-mix(in srgb, var(--tone) 40%, #ebe9e2) 92%, #15181b); stroke: color-mix(in srgb, color-mix(in srgb, var(--tone) 40%, #ebe9e2) 92%, #15181b); }
-.model-line { fill: none; stroke: rgb(21 24 27 / 0.5); stroke-width: 0.7; stroke-linecap: round; stroke-linejoin: round; }
-.model-block[data-active="true"] .model-top { fill: color-mix(in srgb, var(--tone) 20%, #fff); stroke: var(--ink); }
-.model-block:focus-visible .model-top { stroke: var(--red); stroke-width: 1.6; }
+/* Kantenlinien: am Fuß jeder Wand – auf dem Papier wie auf dem niedrigeren Nachbarn – und an den äußersten Ecken */
+.model-line { fill: none; stroke: rgb(21 24 27 / 0.5); stroke-width: 0.7; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.model-top[data-active="true"] { fill: color-mix(in srgb, var(--tone) 20%, #fff); stroke: var(--ink); }
+/* Tastaturziele: unsichtbar, im Fokus eine rote Umrandung der Deckfläche */
+.model-key { fill: transparent; stroke: none; pointer-events: none; outline: none; }
+.model-key:focus-visible { stroke: var(--red); stroke-width: 1.6; stroke-linejoin: round; }
 
-/* Bauwerk, Schatten und Schrift kommen mit ihrem Block herauf, als ein Stück – nichts fällt von oben auf seinen Schatten */
-.model-over { pointer-events: none; transform: translateY(var(--lift, 0px)); transition: transform 0.36s var(--ease); animation: model-rise 0.9s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 40ms + 80ms); }
+/* Bauwerk, Schatten und Schrift stehen auf ihrem Block und bewegen sich mit seiner Höhe */
+.model-over { pointer-events: none; }
 /* Schlagschatten ab der Standlinie und eine feine dunkle Fuge an der Unterkante: Die Zeichnung steht auf dem Block */
 .model-shade { fill: rgb(21 24 27 / 0.19); }
 .model-foot { fill: none; stroke: rgb(21 24 27 / 0.3); stroke-width: 0.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -51,7 +61,7 @@
 .model-north path { fill: none; stroke: var(--muted); stroke-width: 0.9; stroke-linecap: round; stroke-linejoin: round; }
 .model-north text { font-family: var(--font-sans); font-size: 9.5px; font-weight: 600; fill: var(--muted); }
 
-/* Aufbau nur als Verschiebung nach oben: Blöcke und Bauwerke sind von Anfang an sichtbar, auch wenn eine Bewegung hängen bleibt */
+/* Aufbau nur als Verschiebung nach oben: Die Stadt ist von Anfang an sichtbar, auch wenn eine Bewegung hängen bleibt */
 @keyframes model-rise { from { transform: translateY(18px); } }
 
 .model-tip { position: absolute; z-index: 5; width: 232px; margin: -10px 0 0 -116px; translate: 0 -100%; padding: 12px 14px; background: var(--ink); color: #fff; box-shadow: var(--shadow-pop); pointer-events: none; display: grid; gap: 8px; animation: fade 0.2s both; }
@@ -87,4 +97,4 @@
   .stage-cap, .stage-scale { grid-column: 1; }
   .stage-note { grid-column: 1 / -1; }
 }
-@media (prefers-reduced-motion: reduce) { .model-body, .model-over { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .model-city { animation: none; } }

@@ -118,14 +118,28 @@ KI-Bild.
 ## Stadtmodell der Startseite
 
 Die Startseite besteht aus einem einzigen Bild: Mainz als Modell in Schrägsicht
-(`src/components/city-model.tsx`, `src/styles/city-model.css`). Jeder Stadtteil ist ein Block in seinem
+(Geometrie in `src/lib/city-model.ts`, Bewegung in `src/components/city-model.tsx`, Gestaltung in
+`src/styles/city-model.css`). Jeder Stadtteil ist ein Block in seinem
 wirklichen Umriss; **Höhe und Farbe** zeigen den Versorgungsgrad des gewählten Jahres (Gesamt, U2 oder Ü2) –
 bewusst verhalten: Die Blöcke unterscheiden sich nur um wenige Einheiten in der Höhe, die Deckflächen sind fast
 papierfarben, nur die Wände tragen einen blassen Ton, und die Zahl steht klein und grau unter dem Namen. Man
-sieht die Versorgung, sie bestimmt das Blatt aber nicht.
+sieht die Versorgung, sie bestimmt das Blatt aber nicht. Auf der Farbskala der Legende markiert ein feiner Strich
+mit „Mainz“ und Prozentzahl den Wert für die ganze Stadt; er folgt Jahr und Auswahl.
 Auf jedem Block steht ein Bauwerk des Stadtteils, darunter Name und Versorgungsgrad. Ein Klick führt zum
-Stadtteil, der Zeiger hebt den Block an und zeigt Plätze, Kinder und Saldo. Beim Jahreswechsel wachsen oder
-sinken die Blöcke. Titel und Fließtext gibt es auf dieser Seite nicht – alles Weitere steht auf den anderen Seiten.
+Stadtteil; unter dem Zeiger wächst der Block ein Stück und zeigt Plätze, Kinder und Saldo. Beim Jahreswechsel
+wachsen oder sinken die Blöcke. Titel und Fließtext gibt es auf dieser Seite nicht – alles Weitere steht auf den
+anderen Seiten.
+
+Das Modell wird **beim Bauen der Seite** gerechnet (`build()` in `src/lib/city-model.ts`, aufgerufen in
+`src/app/page.tsx`) und steht fertig im ausgelieferten HTML: Die Karte erscheint mit dem ersten Bild, auch bevor
+ein Skript geladen ist. Im Browser wird nur noch bewegt. Gezeichnet wird mit **exakter Verdeckung**: Eine Wand
+reicht nur von der Höhe des Nachbarblocks davor bis zur eigenen Höhe; steht kurz davor ein Block, dessen Höhe
+dazwischen liegt, wird die Wand dort geteilt. Wände, Bodenfugen und Deckflächen werden Höhenstufe für Höhenstufe
+von unten nach oben gelegt (`massMarkup()`), so verdeckt an jedem Übergang das Richtige – wie in einem
+3D-Programm. Nachgeprüft mit Sichtstrahlen für alle Jahre, alle drei Werte, jeden angehobenen Block und die
+Zwischenstände der Bewegung. Vorgerechnete Bilder (etwa aus Blender) wurden bewusst nicht verwendet: Das Modell
+bliebe dann stehen, statt beim Jahreswechsel zu wachsen und auf den Zeiger zu reagieren, und die Seite würde
+schwerer.
 
 Die Projektion ist gerechnet, nicht gezeichnet: Der Plan wird um 14° gedreht und in der Tiefe gestaucht,
 Senkrechte bleiben senkrecht. Der Rhein ist ein blaues Band entlang der äußeren Ufer von Mombach bis Laubenheim,
