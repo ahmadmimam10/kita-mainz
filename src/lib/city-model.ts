@@ -132,6 +132,7 @@ export function signParts(sign: Pick<Sign, "name" | "rate" | "lines">) {
     name: [at(sign.name), top, sign.name, tall],
     rate: [at(sign.rate), top + tall + step, sign.rate, height * small],
   };
+  for (const key of ["pole", "name", "rate"] as const) parts[key] = parts[key].map(round) as Box;
   return parts;
 }
 export const at = (point: Point) => `${fix(point[0])},${fix(point[1])}`;

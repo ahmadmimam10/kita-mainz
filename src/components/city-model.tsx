@@ -23,6 +23,8 @@ const swing = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
 type Spin = { start: number; swapped: boolean };
 /** Feinheiten des Schilds (Fußplatte, Schellen, Randlinie, Ecken) sind für Schriftgröße 8 bemessen und wachsen mit ihr */
 const u = SIGN.size / 8;
+/** Abgeleitete Maße auf drei Stellen: hält die Zahlen im ausgelieferten SVG kurz */
+const r = (value: number) => Math.round(value * 1000) / 1000;
 /** Was auf den Blöcken steht: Bauwerk, Mast mit Namensschild und das Zahlschild – dieses zweimal, hinter und vor dem Bauwerk */
 type Standing =
   | { kind: "mark"; block: number; base: number; thing: Thing; shade: string; foot: string }
@@ -376,15 +378,16 @@ function StreetSign({ sign }: { sign: Sign }) {
   const parts = signParts(sign);
   const [poleX, poleY, poleW, poleH] = parts.pole;
   // Je Schild zwei Schellen am Mast, beim kleineren Zahlschild entsprechend näher beisammen
-  const clamps = ([[parts.name, 1], [parts.rate, SIGN.small]] as const).flatMap(([[, y, , h], k]) => [y + 1.3 * u * k, y + h - 1.85 * u * k]);
+  const clamps = ([[parts.name, 1], [parts.rate, SIGN.small]] as const).flatMap(([[, y, , h], k]) => [r(y + 1.3 * u * k), r(y + h - 1.85 * u * k)]);
+  const band = { width: r(poleW + 0.5 * u), x: r(poleX - 0.25 * u) };
   return (
     <g transform={`translate(${sign.x} ${sign.y})`}>
       <g className="model-sign-body">
-        <ellipse className="model-sign-shade" cx={1.5 * u} cy={0.35 * u} filter="url(#model-soft)" rx={3.1 * u} ry={1.05 * u} />
-        <ellipse className="model-sign-base" rx={1.45 * u} ry={0.58 * u} />
+        <ellipse className="model-sign-shade" cx={r(1.5 * u)} cy={r(0.35 * u)} filter="url(#model-soft)" rx={r(3.1 * u)} ry={r(1.05 * u)} />
+        <ellipse className="model-sign-base" rx={r(1.45 * u)} ry={r(0.58 * u)} />
         <rect className="model-pole" height={poleH} width={poleW} x={poleX} y={poleY} />
-        <rect className="model-cap" height={u} rx={0.4 * u} width={poleW + 0.5 * u} x={poleX - 0.25 * u} y={poleY - 0.55 * u} />
-        {clamps.map((y) => <rect className="model-clamp" height={0.55 * u} key={y} rx={0.2 * u} width={poleW + 0.5 * u} x={poleX - 0.25 * u} y={y} />)}
+        <rect className="model-cap" height={r(u)} rx={r(0.4 * u)} width={band.width} x={band.x} y={r(poleY - 0.55 * u)} />
+        {clamps.map((y) => <rect className="model-clamp" height={r(0.55 * u)} key={y} rx={r(0.2 * u)} width={band.width} x={band.x} y={y} />)}
         <Plate box={parts.name} lines={sign.lines} />
       </g>
     </g>
@@ -404,7 +407,7 @@ function TurningPlate({ sign, block, copy, text }: { sign: Sign; block: number; 
       <g className="model-sign-body">
         <g className="model-turn" data-copy={copy} data-turn={block}>
           <Plate box={parts.rate} lines={[text]} scale={SIGN.small} />
-          <rect className="model-turn-shade" height={h} rx={0.7 * u * SIGN.small} width={w} x={x} y={y} />
+          <rect className="model-turn-shade" height={h} rx={r(0.7 * u * SIGN.small)} width={w} x={x} y={y} />
         </g>
       </g>
     </g>
@@ -413,16 +416,16 @@ function TurningPlate({ sign, block, copy, text }: { sign: Sign; block: number; 
 
 /** Ein Schild: Emaille, Randlinie und Schrift; scale verkleinert alles für das Zahlschild */
 function Plate({ box: [x, y, w, h], lines, scale = 1 }: { box: [number, number, number, number]; lines: string[]; scale?: number }) {
-  const rim = 0.8 * u * scale;
-  const size = SIGN.size * scale;
+  const rim = r(0.8 * u * scale);
+  const size = r(SIGN.size * scale);
   // Grundlinie der ersten Zeile: Versalhöhe (0,8 em) und Zeilenabstände stehen zusammen mittig im Schild
   const first = h / 2 + size * 0.4 - (SIGN.pitch * (lines.length - 1)) / 2;
   return (
     <g className={scale < 1 ? "model-plate model-plate-small" : "model-plate"} transform={`translate(${x} ${y})`}>
-      <rect className="model-enamel" height={h} rx={0.7 * u * scale} width={w} />
-      <rect className="model-rim" height={h - rim * 2} rx={0.35 * u * scale} width={w - rim * 2} x={rim} y={rim} />
+      <rect className="model-enamel" height={h} rx={r(0.7 * u * scale)} width={w} />
+      <rect className="model-rim" height={r(h - rim * 2)} rx={r(0.35 * u * scale)} width={r(w - rim * 2)} x={rim} y={rim} />
       <text className="model-plate-text" fontSize={size}>
-        {lines.map((line, index) => <tspan key={index} x={w / 2} y={first + index * SIGN.pitch}>{line}</tspan>)}
+        {lines.map((line, index) => <tspan key={index} x={r(w / 2)} y={r(first + index * SIGN.pitch)}>{line}</tspan>)}
       </text>
     </g>
   );
