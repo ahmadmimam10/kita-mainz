@@ -155,7 +155,7 @@ Drais, Lerchenberg); heute stehen alle 15 Schilder links. Ein langer Name bricht
 (Hartenberg/Münchfeld). Die Länge der Schilder ergibt sich aus Zeichenbreiten von Big Shoulders, die im Browser
 gemessen wurden (`GLYPH`); das untere Schild ist so lang wie die längste Zahl, die es je zeigt, und bleibt beim
 Jahreswechsel gleich. Die Schilder sind klein gehalten (Schrift 7 Einheiten auf dem 1200 Einheiten breiten Plan); das
-Zahlschild ist noch einmal kleiner, 60 % des Namensschilds in Höhe, Schrift und Innenabstand, wie ein Zusatzschild.
+Zahlschild ist noch einmal kleiner, 70 % des Namensschilds in Höhe, Schrift und Innenabstand, wie ein Zusatzschild.
 Wird die Karte klein gezeigt (Handy, Tablet, kleiner Laptop), wächst das ganze Schild samt Mast um seinen Fuß bis auf
 das 1,5-Fache, damit die Schrift etwa 7,5 px groß bleibt und das Schild seine Gestalt behält; Platz dafür hält schon
 die Suche frei.

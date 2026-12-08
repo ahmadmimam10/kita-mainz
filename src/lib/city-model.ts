@@ -63,7 +63,7 @@ const REACH = 38;
  * ganze Schild samt Mast um seinen Fuß, bis die Schrift read Pixel groß ist – höchstens um grow. So bleibt es lesbar
  * und behält seine Gestalt; Platz dafür hält schon die Suche nach dem Standort frei.
  */
-export const SIGN = { size: 7, pad: 2.3, height: 9.3, pole: 1, gap: 0.22, mast: 49, step: 1, edge: 5, long: 51, pitch: 7.4, small: 0.6, grow: 1.5, read: 7.5, side: -1 as -1 | 1 };
+export const SIGN = { size: 7, pad: 2.3, height: 9.3, pole: 1, gap: 0.22, mast: 49, step: 1, edge: 5, long: 51, pitch: 7.4, small: 0.7, grow: 1.5, read: 7.5, side: -1 as -1 | 1 };
 /**
  * Zeichenbreiten von Big Shoulders (Gewicht 500) in em, im Browser gemessen – zwischen H und H, bei Schriftgröße 8
  * (zwischen 6,5 und 9,5 gleich). Daraus ergibt sich die Länge der Schilder; ganze Namen weichen um höchstens
