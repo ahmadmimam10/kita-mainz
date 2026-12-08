@@ -19,7 +19,7 @@ import type { Metric } from "@/lib/supply";
 export const WIDTH = 1200;
 export const HEIGHT = 730;
 const TURN = -14;
-const DEPTH = 0.58;
+export const DEPTH = 0.58;
 const BOX = { left: 30, right: 1170, top: 80, bottom: 712 };
 /** Höhe eines Blocks: 100 % Versorgung = LEVEL; je Prozentpunkt PER_POINT dazu oder weg – bewusst flach gehalten */
 export const LEVEL = 18;
@@ -62,10 +62,10 @@ const REACH = 38;
  * ganze Schild samt Mast um seinen Fuß, bis die Schrift read Pixel groß ist – höchstens um grow. So bleibt es lesbar
  * und behält seine Gestalt; Platz dafür hält schon die Suche nach dem Standort frei.
  */
-export const SIGN = { size: 8, pad: 2.6, height: 10.6, pole: 1.1, gap: 0.25, mast: 56, step: 1.4, edge: 5, long: 58, pitch: 8.4, grow: 1.4, read: 8.5, side: -1 as -1 | 1 };
+export const SIGN = { size: 7, pad: 2.3, height: 9.3, pole: 1, gap: 0.22, mast: 49, step: 1.2, edge: 5, long: 51, pitch: 7.4, grow: 1.5, read: 7.5, side: -1 as -1 | 1 };
 /**
  * Zeichenbreiten von Big Shoulders (Gewicht 500) in em, im Browser gemessen – zwischen H und H, bei Schriftgröße 8
- * (zwischen 7,5 und 9,5 gleich). Daraus ergibt sich die Länge der Schilder; ganze Namen weichen um höchstens
+ * (zwischen 6,5 und 9,5 gleich). Daraus ergibt sich die Länge der Schilder; ganze Namen weichen um höchstens
  * 0,15 Einheiten davon ab.
  */
 const GLYPH: Record<string, number> = {
@@ -124,7 +124,7 @@ export function signParts(sign: Pick<Sign, "name" | "rate" | "lines">) {
   const { pole, gap, height, step, pitch, side } = SIGN;
   const tall = height + pitch * (sign.lines.length - 1);
   const mast = SIGN.mast + tall - height;
-  const top = -mast + 1.4;
+  const top = -mast + 1.2;
   const at = (length: number) => (side < 0 ? -pole / 2 - gap - length : pole / 2 + gap);
   const parts: Record<"pole" | "name" | "rate", Box> = {
     pole: [-pole / 2, -mast, pole, mast],

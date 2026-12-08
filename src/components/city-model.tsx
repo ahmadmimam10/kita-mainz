@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { HEIGHT, heightFor, LIFT, line, massMarkup, type Model, rateOf, RIVER, SIGN, type Sign, signParts, stand, type Thing, WIDTH } from "@/lib/city-model";
+import { DEPTH, HEIGHT, heightFor, LIFT, line, massMarkup, type Model, rateOf, RIVER, SIGN, type Sign, signParts, stand, type Thing, WIDTH } from "@/lib/city-model";
 import { dashboard, districtPath, districtSlug, supplyAt } from "@/lib/data";
 import { num, pct, signed } from "@/lib/format";
 import { asset } from "@/lib/paths";
@@ -13,12 +13,27 @@ const districtByName = new Map(dashboard.districts.map((district) => [district.n
 const ease = (t: number) => 1 - (1 - t) ** 3;
 type Tween = { from: number; to: number; start: number; duration: number };
 const heightAt = (tween: Tween, time: number) => (tween.duration <= 0 ? tween.to : tween.from + (tween.to - tween.from) * ease(Math.max(0, Math.min(1, (time - tween.start) / tween.duration))));
+/**
+ * Zahlschild: Ändert sich der Wert, dreht es sich einmal ganz um den Mast – in SPIN.duration ms, sanft an- und
+ * auslaufend, von West nach Ost um bis zu SPIN.wave ms versetzt. Eine Drehung passt so in einen Schritt der
+ * Jahreswiedergabe (1150 ms).
+ */
+const SPIN = { duration: 900, wave: 180 };
+const swing = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
+type Spin = { start: number; swapped: boolean };
+/** Feinheiten des Schilds (Fußplatte, Schellen, Randlinie, Ecken) sind für Schriftgröße 8 bemessen und wachsen mit ihr */
+const u = SIGN.size / 8;
+/** Was auf den Blöcken steht: Bauwerk, Mast mit Namensschild und das Zahlschild – dieses zweimal, hinter und vor dem Bauwerk */
+type Standing =
+  | { kind: "mark"; block: number; base: number; thing: Thing; shade: string; foot: string }
+  | { kind: "sign" | "back" | "front"; block: number; base: number; sign: Sign };
 
 /**
  * Mainz als Planmodell: Jeder Stadtteil ist ein Block auf dem Plan. Seine Höhe zeigt den Versorgungsgrad des
  * gewählten Jahres, seine Farbe dasselbe in den Stufen der Karte; darauf steht das Bauwerk des Stadtteils,
  * gezeichnet in derselben Schrägsicht wie das Modell, und direkt daneben ein Mast mit zwei blauen Mainzer
- * Straßenschildern: oben der Name, darunter der Versorgungsgrad. Sonst steht nichts auf den Blöcken.
+ * Straßenschildern: oben der Name, darunter der Versorgungsgrad. Sonst steht nichts auf den Blöcken. Ändert sich der
+ * Wert, dreht sich das untere Schild einmal um den Mast und kommt mit der neuen Zahl wieder nach vorn.
  *
  * Das Modell selbst entsteht beim Bauen der Seite (src/lib/city-model.ts) und steht fertig im HTML – die Karte ist
  * da, bevor ein Skript läuft. Im Browser wird nur bewegt: beim Jahreswechsel wachsen oder sinken die Blöcke, unter
@@ -35,6 +50,9 @@ export function CityModel({ model, yearIndex, metric }: { model: Model; yearInde
   const base = useMemo(() => blocks.map((block) => heightFor(rateOf(block.name, yearIndex, metric))), [blocks, metric, yearIndex]);
   const tones = useMemo(() => blocks.map((block) => supplyColor(rateOf(block.name, yearIndex, metric))), [blocks, metric, yearIndex]);
   const rates = useMemo(() => blocks.map((block) => pct(rateOf(block.name, yearIndex, metric))), [blocks, metric, yearIndex]);
+  // Die Zahlschilder zeigen zuerst den Stand aus dem HTML; neue Zahlen schreibt danach nur die Drehung unten hinein
+  const [plates] = useState(rates);
+  const turning = useRef({ shown: plates.slice(), goal: plates, runs: new Map<number, Spin>(), frame: 0, timer: 0, last: 0, born: 0 });
   const target = useMemo(() => base.map((height, index) => height + (index === hovered ? LIFT : 0)), [base, hovered]);
   // Der erste Stand steht so im ausgelieferten HTML; danach zeichnet nur noch die Bewegung unten neu
   const [first] = useState(() => ({ heights: base, markup: massMarkup(model, base, tones) }));
@@ -88,6 +106,102 @@ export function CityModel({ model, yearIndex, metric }: { model: Model; yearInde
     return () => { cancelAnimationFrame(state.frame); window.clearTimeout(state.timer); };
   }, [base, blocks, hovered, model, target, tones]);
 
+  // Neuer Wert: Das Zahlschild dreht sich einmal ganz um den Mast. Es schwenkt nach vorn, zeigt in der Mitte der
+  // Drehung seine schlichte Rückseite und kommt von hinten mit der neuen Zahl wieder nach vorn. Gezeichnet wird die
+  // Drehung als Scherung der Schildebene um die Mastachse, in der Schrägsicht des Modells. Ohne erwünschte Bewegung
+  // steht die neue Zahl sofort da, ebenso gleich nach dem Laden (die Seite stellt dann nur das zuletzt gewählte Jahr
+  // wieder her) und wenn sie im Hintergrund läuft.
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const state = turning.current;
+    state.goal = rates;
+    const copies = blocks.map((_, index) => [...svg.querySelectorAll<SVGGElement>(`.model-turn[data-turn="${index}"]`)]);
+    const write = (index: number) => {
+      const text = state.goal[index];
+      copies[index].forEach((group) => group.querySelectorAll("tspan").forEach((tspan) => {
+        if (tspan.firstChild) tspan.firstChild.nodeValue = text;
+        else tspan.textContent = text;
+      }));
+      state.shown[index] = text;
+    };
+    const pose = (index: number, angle: number) => {
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const still = angle <= 0 || angle >= 2 * Math.PI;
+      copies[index].forEach((group) => {
+        const shade = group.querySelector<SVGElement>(".model-turn-shade");
+        if (still) {
+          group.removeAttribute("transform");
+          group.removeAttribute("data-back");
+          group.style.visibility = "";
+          if (shade) shade.style.opacity = "";
+          return;
+        }
+        // Das Schild liegt links der Mastachse (x < 0). Um angle gedreht, rückt ein Punkt auf x·cos zur Seite und um
+        // x·sin in die Tiefe, die das Modell auf DEPTH staucht: nach vorn heißt auf dem Blatt nach unten.
+        group.setAttribute("transform", `matrix(${cos.toFixed(4)} ${(-sin * DEPTH).toFixed(4)} 0 1 0 0)`);
+        group.toggleAttribute("data-back", cos < 0);
+        group.style.visibility = (group.dataset.copy === "front") === sin >= 0 ? "visible" : "hidden";
+        if (shade) shade.style.opacity = ((1 - Math.abs(cos)) * 0.3).toFixed(3);
+      });
+    };
+    const finish = () => {
+      cancelAnimationFrame(state.frame);
+      window.clearTimeout(state.timer);
+      state.runs.forEach((_, index) => { write(index); pose(index, 0); });
+      state.runs.clear();
+    };
+    const step = (time: number) => {
+      state.last = time;
+      state.runs.forEach((run, index) => {
+        const t = (time - run.start) / SPIN.duration;
+        if (t < 0) {
+          // Noch nicht an der Reihe, und der Wert ist schon wieder der gezeigte: keine Drehung
+          if (state.goal[index] === state.shown[index]) state.runs.delete(index);
+          return;
+        }
+        const angle = t >= 1 ? 2 * Math.PI : 2 * Math.PI * swing(t);
+        // Die Zahl wechselt, sobald das Schild nicht mehr nach vorn zeigt
+        if (!run.swapped && angle >= Math.PI / 2) {
+          write(index);
+          run.swapped = true;
+        }
+        pose(index, angle);
+        if (t < 1) return;
+        // Hat sich der Wert während der Drehung noch einmal geändert, dreht es sich gleich noch einmal
+        if (state.goal[index] !== state.shown[index]) state.runs.set(index, { start: time, swapped: false });
+        else state.runs.delete(index);
+      });
+      if (state.runs.size) state.frame = requestAnimationFrame(step);
+    };
+    const now = performance.now();
+    state.born ||= now;
+    const calm = now - state.born < 400 || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    blocks.forEach((block, index) => {
+      if (rates[index] === state.shown[index] || state.runs.has(index)) return;
+      if (calm) write(index);
+      else state.runs.set(index, { start: now + (block.sign.x / WIDTH) * SPIN.wave, swapped: false });
+    });
+    cancelAnimationFrame(state.frame);
+    window.clearTimeout(state.timer);
+    if (state.runs.size) {
+      state.last = now;
+      state.frame = requestAnimationFrame(step);
+      // Bleiben die Bildschritte aus (Seite im Hintergrund), steht die neue Zahl trotzdem kurz darauf da
+      const watch = () => {
+        if (!state.runs.size) return;
+        if (performance.now() - state.last > 400) finish();
+        else state.timer = window.setTimeout(watch, 400);
+      };
+      state.timer = window.setTimeout(watch, SPIN.duration + SPIN.wave + 200);
+    }
+    return () => {
+      cancelAnimationFrame(state.frame);
+      window.clearTimeout(state.timer);
+    };
+  }, [blocks, rates]);
+
   // Schmale Bildschirme: Das Modell ist breiter als das Fenster und beginnt in der Mitte, nicht am linken Rand
   useLayoutEffect(() => {
     const frame = frameRef.current;
@@ -95,14 +209,21 @@ export function CityModel({ model, yearIndex, metric }: { model: Model; yearInde
   }, []);
 
   // Was auf den Blöcken steht, von hinten nach vorn: je Stadtteil sein Bauwerk mit Standlinie und Schatten und daneben
-  // das Straßenschild – sonst nichts
+  // das Straßenschild – sonst nichts. Das Zahlschild liegt zweimal vor: Dreht es sich, steht es in der einen Hälfte der
+  // Drehung hinter Mast und Bauwerk, in der anderen davor.
   const standing = useMemo(() => {
-    const marks = blocks.map((block, index) => {
+    const items = blocks.flatMap((block, index): Standing[] => {
       const thing: Thing = { ...block.mark, kind: districtSlug(block.name) };
-      return { block: index, thing, ...stand(thing), sign: undefined, base: thing.y + thing.h };
+      const foot = thing.y + thing.h;
+      const { sign } = block;
+      return [
+        { kind: "mark", block: index, base: foot, thing, ...stand(thing) },
+        { kind: "sign", block: index, base: sign.y, sign },
+        { kind: "back", block: index, base: Math.min(sign.y, foot) - 0.01, sign },
+        { kind: "front", block: index, base: Math.max(sign.y, foot) + 0.01, sign },
+      ];
     });
-    const signs = blocks.map((block, index) => ({ block: index, sign: block.sign, base: block.sign.y }));
-    return [...marks, ...signs].sort((first, second) => first.base - second.base);
+    return items.sort((first, second) => first.base - second.base);
   }, [blocks]);
 
   const pick = (element: EventTarget | null) => {
@@ -182,9 +303,9 @@ export function CityModel({ model, yearIndex, metric }: { model: Model; yearInde
               if (index >= 0 && index !== hovered) setHovered(index);
             }}
           >
-            {standing.map((item, order) => item.sign ? (
+            {standing.map((item, order) => item.kind !== "mark" ? (
               <g className="model-over model-sign" data-block={item.block} data-rise={item.block} key={order} transform={raised(item.block)}>
-                <StreetSign rate={rates[item.block]} sign={item.sign} />
+                {item.kind === "sign" ? <StreetSign sign={item.sign} /> : <TurningPlate block={item.block} copy={item.kind} sign={item.sign} text={plates[item.block]} />}
               </g>
             ) : (
               <g className="model-over" data-rise={item.block} key={order} transform={raised(item.block)}>
@@ -248,35 +369,55 @@ export function CityModel({ model, yearIndex, metric }: { model: Model; yearInde
  * Mast mit zwei Straßenschildern in Mainzer Art, zurückhaltend gezeichnet: oben der Name, darunter der
  * Versorgungsgrad, gedecktes Blau mit weißer Schrift und haarfeiner weißer Randlinie, an kleinen Schellen hoch oben am
  * schlanken verzinkten Mast. Am Fuß steht der Mast auf einer kleinen runden Fußplatte mit weichem Schatten nach rechts,
- * wie die Bauwerke. Das ganze Schild liegt in einer Gruppe, die auf kleinen Bildschirmen um den Fuß wächst.
+ * wie die Bauwerke. Das Zahlschild zeichnet TurningPlate, weil es sich drehen kann. Das ganze Schild liegt in einer
+ * Gruppe, die auf kleinen Bildschirmen um den Fuß wächst.
  */
-function StreetSign({ sign, rate }: { sign: Sign; rate: string }) {
+function StreetSign({ sign }: { sign: Sign }) {
   const parts = signParts(sign);
   const [poleX, poleY, poleW, poleH] = parts.pole;
-  const clamps = [parts.name, parts.rate].flatMap(([, y, , h]) => [y + 1.3, y + h - 1.85]);
+  const clamps = [parts.name, parts.rate].flatMap(([, y, , h]) => [y + 1.3 * u, y + h - 1.85 * u]);
   return (
     <g transform={`translate(${sign.x} ${sign.y})`}>
       <g className="model-sign-body">
-        <ellipse className="model-sign-shade" cx={1.5} cy={0.35} filter="url(#model-soft)" rx={3.1} ry={1.05} />
-        <ellipse className="model-sign-base" rx={1.45} ry={0.58} />
+        <ellipse className="model-sign-shade" cx={1.5 * u} cy={0.35 * u} filter="url(#model-soft)" rx={3.1 * u} ry={1.05 * u} />
+        <ellipse className="model-sign-base" rx={1.45 * u} ry={0.58 * u} />
         <rect className="model-pole" height={poleH} width={poleW} x={poleX} y={poleY} />
-        <rect className="model-cap" height={1} rx={0.4} width={poleW + 0.5} x={poleX - 0.25} y={poleY - 0.55} />
-        {clamps.map((y) => <rect className="model-clamp" height={0.55} key={y} rx={0.2} width={poleW + 0.5} x={poleX - 0.25} y={y} />)}
+        <rect className="model-cap" height={u} rx={0.4 * u} width={poleW + 0.5 * u} x={poleX - 0.25 * u} y={poleY - 0.55 * u} />
+        {clamps.map((y) => <rect className="model-clamp" height={0.55 * u} key={y} rx={0.2 * u} width={poleW + 0.5 * u} x={poleX - 0.25 * u} y={y} />)}
         <Plate box={parts.name} lines={sign.lines} />
-        <Plate box={parts.rate} lines={[rate]} />
+      </g>
+    </g>
+  );
+}
+
+/**
+ * Das Zahlschild am Mast, in einer Gruppe, die das Skript zum Drehen schert. copy „front“ ist das Schild, wie es
+ * steht, und die Hälfte der Drehung vor dem Mast; „back“ zeigt sich nur in der Hälfte dahinter. Die Fläche
+ * model-turn-shade dunkelt das Schild ab, je schräger es steht.
+ */
+function TurningPlate({ sign, block, copy, text }: { sign: Sign; block: number; copy: "back" | "front"; text: string }) {
+  const parts = signParts(sign);
+  const [x, y, w, h] = parts.rate;
+  return (
+    <g transform={`translate(${sign.x} ${sign.y})`}>
+      <g className="model-sign-body">
+        <g className="model-turn" data-copy={copy} data-turn={block}>
+          <Plate box={parts.rate} lines={[text]} />
+          <rect className="model-turn-shade" height={h} rx={0.7 * u} width={w} x={x} y={y} />
+        </g>
       </g>
     </g>
   );
 }
 
 function Plate({ box: [x, y, w, h], lines }: { box: [number, number, number, number]; lines: string[] }) {
-  const rim = 0.8;
+  const rim = 0.8 * u;
   // Grundlinie der ersten Zeile: Versalhöhe (0,8 em) und Zeilenabstände stehen zusammen mittig im Schild
   const first = h / 2 + SIGN.size * 0.4 - (SIGN.pitch * (lines.length - 1)) / 2;
   return (
     <g className="model-plate" transform={`translate(${x} ${y})`}>
-      <rect className="model-enamel" height={h} rx={0.7} width={w} />
-      <rect className="model-rim" height={h - rim * 2} rx={0.35} width={w - rim * 2} x={rim} y={rim} />
+      <rect className="model-enamel" height={h} rx={0.7 * u} width={w} />
+      <rect className="model-rim" height={h - rim * 2} rx={0.35 * u} width={w - rim * 2} x={rim} y={rim} />
       <text className="model-plate-text" fontSize={SIGN.size}>
         {lines.map((line, index) => <tspan key={index} x={w / 2} y={first + index * SIGN.pitch}>{line}</tspan>)}
       </text>

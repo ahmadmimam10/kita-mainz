@@ -130,7 +130,8 @@ Auf jedem Block steht nur sein Bauwerk und direkt links daneben ein schlanker ve
 Blau mit weißer Schrift und haarfeiner weißer Randlinie. Alle Schilder hängen hoch oben am Mast und zur selben Seite
 (links, vom Bauwerk weg); der Mast steht auf einer kleinen runden Fußplatte mit weichem Schatten. Sonst steht nichts
 auf den Blöcken – keine Häuschen, Bäume oder Schiffe –, damit das Blatt ruhig bleibt. Ein Klick auf Block oder Schild führt zum Stadtteil; unter dem Zeiger wächst der Block ein Stück und zeigt Plätze, Kinder und Saldo. Beim Jahreswechsel
-wachsen oder sinken die Blöcke. Titel und Fließtext gibt es auf dieser Seite nicht – alles Weitere steht auf den
+wachsen oder sinken die Blöcke, und wo sich der Wert ändert, dreht sich das Zahlschild einmal ganz um den Mast und
+kommt mit der neuen Zahl wieder nach vorn. Titel und Fließtext gibt es auf dieser Seite nicht – alles Weitere steht auf den
 anderen Seiten.
 
 Das Modell wird **beim Bauen der Seite** gerechnet (`build()` in `src/lib/city-model.ts`, aufgerufen in
@@ -152,9 +153,22 @@ Schild. Wo ein Nachbarbauwerk im Weg war, sind Bauwerke in der Tabelle `PLACE` e
 Drais, Lerchenberg); heute stehen alle 15 Schilder links. Ein langer Name bricht in zwei Zeilen um
 (Hartenberg/Münchfeld). Die Länge der Schilder ergibt sich aus Zeichenbreiten von Big Shoulders, die im Browser
 gemessen wurden (`GLYPH`); das untere Schild ist so lang wie die längste Zahl, die es je zeigt, und bleibt beim
-Jahreswechsel gleich. Wird die Karte klein gezeigt (Handy, Tablet, kleiner Laptop), wächst das ganze Schild samt Mast
-um seinen Fuß bis auf das 1,4-Fache, damit die Schrift etwa 8,5 px groß bleibt und das Schild seine Gestalt behält;
-Platz dafür hält schon die Suche frei.
+Jahreswechsel gleich. Die Schilder sind klein gehalten (Schrift 7 Einheiten auf dem 1200 Einheiten breiten Plan).
+Wird die Karte klein gezeigt (Handy, Tablet, kleiner Laptop), wächst das ganze Schild samt Mast um seinen Fuß bis auf
+das 1,5-Fache, damit die Schrift etwa 7,5 px groß bleibt und das Schild seine Gestalt behält; Platz dafür hält schon
+die Suche frei.
+
+Ändert sich ein Wert (Jahr oder Altersgruppe), **dreht sich das Zahlschild einmal um den Mast**: Es schwenkt nach
+vorn, zeigt in der Mitte der Drehung seine schlichte blaue Rückseite, läuft hinter Mast und Bauwerk herum und kommt
+mit der neuen Zahl wieder nach vorn – 0,9 s, sanft an- und auslaufend, von West nach Ost um bis zu 0,18 s versetzt,
+sodass eine Drehung in einen Schritt der Jahreswiedergabe passt. Gerechnet ist die Drehung in derselben Schrägsicht
+wie das Modell: eine Scherung der Schildebene um die Mastachse (zur Seite um cos, in die Tiefe um sin mal der
+Tiefenstauchung). Damit das Schild in der hinteren Hälfte hinter Mast und Bauwerk verschwindet und in der vorderen
+davor steht, liegt es zweimal im Bild, einmal vor und einmal hinter dem Bauwerk; das Skript zeigt je nach Stellung
+das richtige. Die Zahl wechselt, solange das Schild nicht nach vorn zeigt. Ändert sich der Wert während der Drehung
+noch einmal, dreht es sich danach erneut. Ohne erwünschte Bewegung („Bewegung reduzieren“), gleich nach dem Laden (die
+Seite stellt dann nur das zuletzt gewählte Jahr wieder her) und wenn die Seite im Hintergrund läuft, steht die neue
+Zahl sofort da.
 
 Die Projektion ist gerechnet, nicht gezeichnet: Der Plan wird um 14° gedreht und in der Tiefe gestaucht,
 Senkrechte bleiben senkrecht. Der Rhein ist ein blaues Band entlang der äußeren Ufer von Mombach bis Laubenheim,
