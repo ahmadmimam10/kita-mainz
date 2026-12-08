@@ -17,8 +17,8 @@ const heightAt = (tween: Tween, time: number) => (tween.duration <= 0 ? tween.to
 /**
  * Mainz als Planmodell: Jeder Stadtteil ist ein Block auf dem Plan. Seine Höhe zeigt den Versorgungsgrad des
  * gewählten Jahres, seine Farbe dasselbe in den Stufen der Karte; darauf steht das Bauwerk des Stadtteils,
- * gezeichnet in derselben Schrägsicht wie das Modell, und daneben ein Mast mit zwei Mainzer Straßenschildern: blau der
- * Name, rot der Versorgungsgrad.
+ * gezeichnet in derselben Schrägsicht wie das Modell, und daneben ein Mast mit zwei blauen Mainzer Straßenschildern:
+ * oben der Name, darunter der Versorgungsgrad.
  *
  * Das Modell selbst entsteht beim Bauen der Seite (src/lib/city-model.ts) und steht fertig im HTML – die Karte ist
  * da, bevor ein Skript läuft. Im Browser wird nur bewegt: beim Jahreswechsel wachsen oder sinken die Blöcke, unter
@@ -43,14 +43,14 @@ export function CityModel({ model, yearIndex, metric }: { model: Model; yearInde
 
   // Die Schiffe fahren nur, wenn Bewegung erwünscht ist; sonst liegen sie still auf dem Fluss
   useEffect(() => { setSailing(!window.matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
-  // Die Straßenschilder sollen auf jedem Bildschirm lesbar bleiben: Wird die Karte klein gezeigt, wachsen sie um den Fuß
-  // ihres Mastes (höchstens bis SIGN.grow), sodass ihre Schrift etwa 10 px groß bleibt.
+  // Die Straßenschilder sollen auf jedem Bildschirm lesbar bleiben: Wird die Karte klein gezeigt, wachsen sie um ihre
+  // Aufhängung am Mast (höchstens bis SIGN.grow), sodass ihre Schrift etwa 9,5 px groß bleibt.
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
     const fit = () => {
       const scale = svg.clientWidth / WIDTH;
-      if (scale > 0) svg.style.setProperty("--sign-scale", Math.max(1, Math.min(SIGN.grow, 10 / (SIGN.size * scale))).toFixed(3));
+      if (scale > 0) svg.style.setProperty("--sign-scale", Math.max(1, Math.min(SIGN.grow, 9.5 / (SIGN.size * scale))).toFixed(3));
     };
     fit();
     const observer = new ResizeObserver(fit);
@@ -264,38 +264,45 @@ export function CityModel({ model, yearIndex, metric }: { model: Model; yearInde
 }
 
 /**
- * Mast mit zwei Straßenschildern in Mainzer Art: oben blau mit dem Namen, darunter rot mit dem Versorgungsgrad. Weiße
- * Schrift und weiße Randlinie auf Emaille, verzinkter Rahmen mit Schellen am verzinkten Mast, feine Tuschelinie wie in
- * den Zeichnungen; am Fuß Standlinie und kurzer Schatten nach rechts.
+ * Mast mit zwei Straßenschildern in Mainzer Art, fein gezeichnet: oben der Name, darunter der Versorgungsgrad, beide
+ * blau mit weißer Schrift und weißer Randlinie, im schmalen verzinkten Rahmen an Schellen hoch oben am schlanken Mast.
+ * Haarfeine Tuschelinie wie in den Zeichnungen; am Fuß Standlinie und kurzer Schatten nach rechts. Die Schilder hängen
+ * in einer eigenen Gruppe, die auf kleinen Bildschirmen um ihre Aufhängung wächst.
  */
 function StreetSign({ sign, rate }: { sign: Sign; rate: string }) {
   const parts = signParts(sign);
   const [poleX, poleY, poleW, poleH] = parts.pole;
-  const clamps = [parts.name, parts.rate].flatMap(([, y, , h]) => [y + 2.2, y + h - 3.8]);
+  const top = parts.name[1];
+  const hang = ([x, y, w, h]: [number, number, number, number]): [number, number, number, number] => [x, y - top, w, h];
+  const clamps = [parts.name, parts.rate].flatMap(([, y, , h]) => [y - top + 1.6, y - top + h - 2.5]);
+  const half = poleW / 2;
   return (
     <g transform={`translate(${sign.x} ${sign.y})`}>
-      <g className="model-sign-body">
-        <path className="model-shade" d="M-1.1,0L1.1,0L8.6,2.7L6.4,2.7Z" filter="url(#model-near)" />
-        <path className="model-foot" d="M-1.1,0L1.1,0" />
-        <rect className="model-pole" height={poleH} width={poleW} x={poleX} y={poleY} />
-        <rect className="model-clamp" height={1.7} rx={0.6} width={poleW + 1.4} x={poleX - 0.7} y={poleY - 1.3} />
-        {clamps.map((y) => <rect className="model-clamp" height={1.6} key={y} rx={0.5} width={poleW + 1.2} x={poleX - 0.6} y={y} />)}
-        <Plate box={parts.name} lines={sign.lines} tone="blue" />
-        <Plate box={parts.rate} lines={[rate]} tone="red" />
+      <path className="model-shade" d={`M${-half},0L${half},0L${half + 5.4},1.9L${-half + 5.4},1.9Z`} filter="url(#model-near)" />
+      <path className="model-foot" d={`M${-half},0L${half},0`} />
+      <rect className="model-pole" height={poleH} width={poleW} x={poleX} y={poleY} />
+      <rect className="model-cap" height={1.1} rx={0.45} width={poleW + 0.6} x={poleX - 0.3} y={poleY - 0.7} />
+      <g transform={`translate(0 ${top})`}>
+        <g className="model-sign-plates">
+          {clamps.map((y) => <rect className="model-clamp" height={0.9} key={y} rx={0.3} width={poleW + 0.8} x={poleX - 0.4} y={y} />)}
+          <Plate box={hang(parts.name)} lines={sign.lines} />
+          <Plate box={hang(parts.rate)} lines={[rate]} />
+        </g>
       </g>
     </g>
   );
 }
 
-function Plate({ box: [x, y, w, h], lines, tone }: { box: [number, number, number, number]; lines: string[]; tone: "blue" | "red" }) {
+function Plate({ box: [x, y, w, h], lines }: { box: [number, number, number, number]; lines: string[] }) {
   const inset = SIGN.frame;
+  const rim = inset + 0.75;
   // Grundlinie der ersten Zeile: Versalhöhe (0,8 em) und Zeilenabstände stehen zusammen mittig im Schild
   const first = h / 2 + SIGN.size * 0.4 - (SIGN.pitch * (lines.length - 1)) / 2;
   return (
-    <g className={`model-plate model-plate-${tone}`} transform={`translate(${x} ${y})`}>
-      <rect className="model-frame" height={h} rx={2.6} width={w} />
-      <rect className="model-enamel" height={h - inset * 2} rx={1.6} width={w - inset * 2} x={inset} y={inset} />
-      <rect className="model-rim" height={h - inset * 2 - 2} rx={1} width={w - inset * 2 - 2} x={inset + 1} y={inset + 1} />
+    <g className="model-plate" transform={`translate(${x} ${y})`}>
+      <rect className="model-frame" height={h} rx={1.2} width={w} />
+      <rect className="model-enamel" height={h - inset * 2} rx={0.8} width={w - inset * 2} x={inset} y={inset} />
+      <rect className="model-rim" height={h - rim * 2} rx={0.5} width={w - rim * 2} x={rim} y={rim} />
       <text className="model-plate-text" fontSize={SIGN.size}>
         {lines.map((line, index) => <tspan key={index} x={w / 2} y={first + index * SIGN.pitch}>{line}</tspan>)}
       </text>

@@ -125,10 +125,10 @@ bewusst verhalten: Die Blöcke unterscheiden sich nur um wenige Einheiten in der
 papierfarben, nur die Wände tragen einen blassen Ton. Man sieht die Versorgung, sie bestimmt das Blatt aber
 nicht. Auf der Farbskala der Legende markiert ein feiner Strich mit „Mainz“ und Prozentzahl den Wert für die
 ganze Stadt; er folgt Jahr und Auswahl.
-Auf jedem Block steht ein Bauwerk des Stadtteils und daneben ein verzinkter Mast mit zwei **Straßenschildern in
-Mainzer Art**: oben blau der Name, darunter rot der Versorgungsgrad, weiße Schrift mit weißer Randlinie. Rot heißt
-hier nicht „schlecht“ – es sind die beiden Farben der Mainzer Straßenschilder. Ein Klick auf Block oder Schild führt
-zum Stadtteil; unter dem Zeiger wächst der Block ein Stück und zeigt Plätze, Kinder und Saldo. Beim Jahreswechsel
+Auf jedem Block steht ein Bauwerk des Stadtteils und daneben ein schlanker verzinkter Mast mit zwei blauen
+**Straßenschildern in Mainzer Art**, fein gezeichnet: oben der Name, darunter der Versorgungsgrad, weiße Schrift mit
+feiner weißer Randlinie. Alle Schilder hängen hoch oben am Mast und zur selben Seite (links), damit das Blatt ruhig
+bleibt. Ein Klick auf Block oder Schild führt zum Stadtteil; unter dem Zeiger wächst der Block ein Stück und zeigt Plätze, Kinder und Saldo. Beim Jahreswechsel
 wachsen oder sinken die Blöcke. Titel und Fließtext gibt es auf dieser Seite nicht – alles Weitere steht auf den
 anderen Seiten.
 
@@ -143,14 +143,14 @@ Zwischenstände der Bewegung. Vorgerechnete Bilder (etwa aus Blender) wurden bew
 bliebe dann stehen, statt beim Jahreswechsel zu wachsen und auf den Zeiger zu reagieren, und die Seite würde
 schwerer.
 
-Den Platz der Schilder sucht das Modell beim Bauen selbst (`build()`): Der Mast steht auf dem eigenen Block,
-die Schilder hängen links oder rechts davon, möglichst über dem eigenen Block und nah am Bauwerk – und bei keinem
-Jahr und keiner Auswahl vor oder hinter einem Bauwerk, einem Schatten oder einem anderen Schild. Kleine Blöcke suchen
-zuerst. Ein langer Name bricht in zwei Zeilen um (Hartenberg/Münchfeld). Die Länge der Schilder ergibt sich aus
+Den Platz der Schilder sucht das Modell beim Bauen selbst (`build()`): Der Mast steht auf dem eigenen Block, nah
+am Bauwerk; die Schilder hängen möglichst über dem eigenen Block und nicht über einem fremden, wo sie scheinbar zu
+dessen Bauwerk gehörten (über Rhein und Papier dürfen sie) – und bei keinem Jahr und keiner Auswahl vor oder hinter
+einem Bauwerk, einem Schatten oder einem anderen Schild. Kleine Blöcke suchen zuerst. Ein langer Name bricht in zwei Zeilen um (Hartenberg/Münchfeld). Die Länge der Schilder ergibt sich aus
 Zeichenbreiten von Big Shoulders, die im Browser bei der Schriftgröße der Schilder gemessen wurden (`GLYPH`); das
-rote Schild ist so lang wie die längste Zahl, die es je zeigt, und bleibt beim Jahreswechsel gleich. Wird die Karte
-klein gezeigt (Handy, Tablet, kleiner Laptop), wachsen die Schilder um den Fuß ihres Mastes bis auf das 1,35-Fache,
-damit die Schrift etwa 10 px groß bleibt; Platz dafür hält schon die Suche frei.
+untere Schild ist so lang wie die längste Zahl, die es je zeigt, und bleibt beim Jahreswechsel gleich. Wird die Karte
+klein gezeigt (Handy, Tablet, kleiner Laptop), wachsen die Schilder um ihre Aufhängung am Mast bis auf das 1,4-Fache,
+damit die Schrift etwa 9,5 px groß bleibt; der Mast bleibt gleich, und Platz dafür hält schon die Suche frei.
 
 Die Projektion ist gerechnet, nicht gezeichnet: Der Plan wird um 14° gedreht und in der Tiefe gestaucht,
 Senkrechte bleiben senkrecht. Der Rhein ist ein blaues Band entlang der äußeren Ufer von Mombach bis Laubenheim,

@@ -83,28 +83,29 @@ export const TILT = -3;
 const REACH = 38;
 
 /**
- * Straßenschilder am Mast in Mainzer Art: oben ein blaues Schild mit dem Namen des Stadtteils, darunter ein rotes mit
- * dem Versorgungsgrad, beide auf derselben Seite des Mastes – weiße Schrift mit weißer Randlinie auf Emaille, in einem
- * verzinkten Rahmen am verzinkten Mast. Maße auf dem Plan: Schriftgröße, Innenabstand der Schrift, Höhe eines Schilds
- * samt Rahmen, Rahmenstärke, Mastbreite, Abstand zwischen Mast und Rahmen, Höhe des Mastes, Abstand der beiden Schilder;
- * edge ist der kleinste Abstand des Mastfußes zum Rand des Blocks. Ein Name, dessen Schild länger als long würde, steht
- * in zwei Zeilen im Abstand pitch; Schild und Mast werden dafür höher. Wird die Karte klein gezeigt (Handy, Tablet),
- * wächst das ganze Schild um den Fuß des Mastes, damit die Schrift lesbar bleibt – höchstens um grow; Platz dafür hält
- * schon die Suche nach dem Standort frei.
+ * Straßenschilder am Mast in Mainzer Art: oben ein Schild mit dem Namen des Stadtteils, darunter eines mit dem
+ * Versorgungsgrad, beide blau und bei allen Stadtteilen auf derselben Seite des Mastes (side: −1 links, 1 rechts) –
+ * weiße Schrift mit feiner weißer Randlinie auf Emaille, in einem schmalen verzinkten Rahmen, hoch oben an einem
+ * schlanken Mast. Maße auf dem Plan: Schriftgröße, Innenabstand der Schrift, Höhe eines Schilds samt Rahmen,
+ * Rahmenstärke, Mastbreite, Abstand zwischen Mast und Rahmen, Höhe des Mastes, Abstand der beiden Schilder; edge ist
+ * der kleinste Abstand des Mastfußes zum Rand des Blocks. Ein Name, dessen Schild länger als long würde, steht in zwei
+ * Zeilen im Abstand pitch; Schild und Mast werden dafür höher. Wird die Karte klein gezeigt (Handy, Tablet), wachsen
+ * die Schilder um ihre Aufhängung oben am Mast, damit die Schrift lesbar bleibt – höchstens um grow; der Mast bleibt,
+ * wie er ist. Platz dafür hält schon die Suche nach dem Standort frei.
  */
-export const SIGN = { size: 11, pad: 3.8, height: 16, frame: 1.2, pole: 2.2, gap: 0.4, mast: 46, step: 3, edge: 5, long: 80, pitch: 11.5, grow: 1.35 };
+export const SIGN = { size: 9.5, pad: 3.3, height: 13, frame: 0.7, pole: 1.4, gap: 0.3, mast: 68, step: 2, edge: 5, long: 70, pitch: 10, grow: 1.4, side: -1 as -1 | 1 };
 /**
- * Zeichenbreiten von Big Shoulders (Gewicht 600) in em, im Browser bei Schriftgröße 11 gemessen – die Schrift passt ihre
- * Form der Größe an und läuft klein etwas breiter. Daraus ergibt sich die Länge der Schilder.
+ * Zeichenbreiten von Big Shoulders (Gewicht 500) in em, im Browser bei Schriftgröße 9,5 gemessen – die Schrift passt
+ * ihre Form der Größe an und läuft klein etwas breiter. Daraus ergibt sich die Länge der Schilder.
  */
 const GLYPH: Record<string, number> = {
-  a: 0.451, b: 0.473, c: 0.44, d: 0.473, e: 0.44, f: 0.325, g: 0.475, h: 0.48, i: 0.221, j: 0.221, k: 0.428, l: 0.221,
-  m: 0.721, n: 0.48, o: 0.457, p: 0.473, q: 0.473, r: 0.333, s: 0.418, t: 0.325, u: 0.478, v: 0.415, w: 0.695,
-  x: 0.391, y: 0.422, z: 0.376, ä: 0.451, ö: 0.457, ü: 0.478, ß: 0.461, A: 0.457, B: 0.463, C: 0.471, D: 0.473,
-  E: 0.403, F: 0.397, G: 0.475, H: 0.48, I: 0.229, J: 0.436, K: 0.465, L: 0.374, M: 0.755, N: 0.566, O: 0.478,
-  P: 0.453, Q: 0.478, R: 0.461, S: 0.459, T: 0.391, U: 0.477, V: 0.465, W: 0.767, X: 0.432, Y: 0.418, Z: 0.384,
-  Ä: 0.457, Ö: 0.478, Ü: 0.477, "0": 0.475, "1": 0.263, "2": 0.457, "3": 0.459, "4": 0.475, "5": 0.471, "6": 0.469,
-  "7": 0.422, "8": 0.467, "9": 0.469, "/": 0.399, "-": 0.416, ",": 0.246, "%": 0.63, " ": 0.215,
+  a: 0.433, b: 0.453, c: 0.424, d: 0.453, e: 0.422, f: 0.31, g: 0.453, h: 0.462, i: 0.211, j: 0.213, k: 0.408,
+  l: 0.211, m: 0.691, n: 0.462, o: 0.437, p: 0.453, q: 0.453, r: 0.318, s: 0.401, t: 0.307, u: 0.46, v: 0.395,
+  w: 0.659, x: 0.375, y: 0.404, z: 0.359, ä: 0.433, ö: 0.437, ü: 0.46, ß: 0.44, A: 0.435, B: 0.446, C: 0.455,
+  D: 0.458, E: 0.388, F: 0.384, G: 0.455, H: 0.464, I: 0.22, J: 0.417, K: 0.442, L: 0.361, M: 0.722, N: 0.547,
+  O: 0.46, P: 0.433, Q: 0.46, R: 0.444, S: 0.442, T: 0.375, U: 0.458, V: 0.444, W: 0.729, X: 0.413, Y: 0.404,
+  Z: 0.363, Ä: 0.435, Ö: 0.46, Ü: 0.458, "0": 0.455, "1": 0.256, "2": 0.44, "3": 0.44, "4": 0.451, "5": 0.451,
+  "6": 0.451, "7": 0.397, "8": 0.446, "9": 0.451, "/": 0.386, "-": 0.399, ",": 0.235, "%": 0.606, " ": 0.211,
 };
 
 export type Point = [number, number];
@@ -116,11 +117,10 @@ export type Thing = { x: number; y: number; w: number; h: number; kind: string }
  * sie einen Teil der Wand verdecken könnten.
  */
 export type Wall = number[];
-/**
- * Straßenschild eines Stadtteils: Fuß des Mastes (Planmaß), Länge der beiden Schilder samt Rahmen, Seite der Schilder
- * (−1 links vom Mast, 1 rechts) und die Zeilen des Namens
- */
-export type Sign = { x: number; y: number; name: number; rate: number; side: -1 | 1; lines: string[] };
+/** Straßenschild eines Stadtteils: Fuß des Mastes (Planmaß), Länge der beiden Schilder samt Rahmen, Zeilen des Namens */
+export type Sign = { x: number; y: number; name: number; rate: number; lines: string[] };
+/** Rechteck [x, y, Breite, Höhe] */
+type Box = [number, number, number, number];
 export type Block = { name: string; ring: Point[]; walls: Wall[]; mark: { x: number; y: number; w: number; h: number }; sign: Sign; trees: Thing[] };
 export type River = { band: string; bank: string; flow: string[]; ships: Point[]; from: Point; to: Point };
 /** ends: die beiden äußersten Ecken der ganzen Stadt (links, rechts) mit ihrem Stadtteil – dort steht eine Kantenlinie */
@@ -138,7 +138,7 @@ export function rateOf(name: string, yearIndex: number, metric: Metric) {
 }
 
 /** Länge eines Straßenschilds samt Rahmen für seinen Text */
-const plate = (text: string) => [...text].reduce((sum, char) => sum + (GLYPH[char] ?? 0.48), 0) * SIGN.size + 2 * (SIGN.pad + SIGN.frame);
+const plate = (text: string) => [...text].reduce((sum, char) => sum + (GLYPH[char] ?? 0.47), 0) * SIGN.size + 2 * (SIGN.pad + SIGN.frame);
 /** Zeilen auf dem Namensschild: Ein langer Name bricht nach „/“ oder „-“ um, sonst am Leerzeichen nahe der Mitte */
 function nameLines(name: string) {
   if (plate(name) <= SIGN.long) return [name];
@@ -149,14 +149,14 @@ function nameLines(name: string) {
   const cut = spaces.reduce((best, index) => (Math.abs(index - name.length / 2) < Math.abs(best - name.length / 2) ? index : best));
   return [name.slice(0, cut), name.slice(cut + 1)];
 }
-/** Mast und Schilder relativ zum Fuß des Mastes, je [x, y, Breite, Höhe]; nach oben ist y negativ */
-export function signParts(sign: Pick<Sign, "name" | "rate" | "side" | "lines">) {
-  const { pole, gap, height, step, pitch } = SIGN;
+/** Mast und Schilder relativ zum Fuß des Mastes; nach oben ist y negativ. Die Schilder hängen oben am Mast. */
+export function signParts(sign: Pick<Sign, "name" | "rate" | "lines">) {
+  const { pole, gap, height, step, pitch, side } = SIGN;
   const tall = height + pitch * (sign.lines.length - 1);
   const mast = SIGN.mast + tall - height;
-  const top = -mast + 1.5;
-  const at = (length: number) => (sign.side < 0 ? -pole / 2 - gap - length : pole / 2 + gap);
-  const parts: Record<"pole" | "name" | "rate", [number, number, number, number]> = {
+  const top = -mast + 1.2;
+  const at = (length: number) => (side < 0 ? -pole / 2 - gap - length : pole / 2 + gap);
+  const parts: Record<"pole" | "name" | "rate", Box> = {
     pole: [-pole / 2, -mast, pole, mast],
     name: [at(sign.name), top, sign.name, tall],
     rate: [at(sign.rate), top + tall + step, sign.rate, height],
@@ -334,7 +334,7 @@ export function build(collection: Boundaries): Model {
       mark: { x: mx - w / 2, y: my + w * MARK.foot * 0.5 - h, w, h },
       // Wunschort des Straßenschilds: vor dem Bauwerk; den genauen Platz sucht das Schild weiter unten selbst
       want: [mx + (place.lx ?? 0), my + w * MARK.foot * 0.5 + 8 + (place.ly ?? 0)] as Point,
-      sign: { x: mx, y: my + w * MARK.foot * 0.5 + 8, name: 0, rate: 0, side: -1, lines: [] } as Sign,
+      sign: { x: mx, y: my + w * MARK.foot * 0.5 + 8, name: 0, rate: 0, lines: [] } as Sign,
       signBox: [mx - 40, my - 30, 80, 40] as [number, number, number, number],
       trees: [] as Thing[],
     };
@@ -418,103 +418,103 @@ export function build(collection: Boundaries): Model {
     const y = point[1] + shift;
     return y > shelter.top - 3 && y < shelter.depth[column - shelter.left] + 3;
   };
-  // Die Schilder hängen links vom Mast oder rechts davon, links ein wenig lieber
-  const layouts: { side: -1 | 1; cost: number }[] = [
-    { side: -1, cost: 0 },
-    { side: 1, cost: 3 },
-  ];
   const offsets: Point[] = [];
   for (let dy = -70; dy <= 150; dy += 2) for (let dx = -150; dx <= 150; dx += 2) offsets.push([dx, dy]);
   const cost = ([dx, dy]: Point) => Math.hypot(dx, dy * 1.4) + (dy < 0 ? 20 - dy : 0);
   offsets.sort((first, second) => cost(first) - cost(second));
-  const hung: { block: number; boxes: [number, number, number, number][][] }[] = [];
+  const hung: { block: number; boxes: Box[][] }[] = [];
   // Kleine Blöcke suchen zuerst, große haben mehr Auswahl
   const area = (ring: Point[]) => Math.abs(ring.reduce((sum, [x, y], index) => {
     const [nx, ny] = ring[(index + 1) % ring.length];
     return sum + x * ny - nx * y;
   }, 0)) / 2;
   const order = drafts.map((_, index) => index).sort((first, second) => area(drafts[first].ring) - area(drafts[second].ring));
+  const frames = drafts.map(({ ring }) => [Math.min(...ring.map((p) => p[0])), Math.min(...ring.map((p) => p[1])), Math.max(...ring.map((p) => p[0])), Math.max(...ring.map((p) => p[1]))]);
+  // Prüfpunkte auf Rechtecken, höchstens 4 Einheiten auseinander
+  const probesOf = (boxes: Box[]) => boxes.flatMap(([x, y, w, h]) => {
+    const columns = Math.max(1, Math.ceil(w / 4));
+    const rows = Math.max(1, Math.ceil(h / 4));
+    const list: Point[] = [];
+    for (let row = 0; row <= rows; row += 1) for (let column = 0; column <= columns; column += 1) list.push([x + (w * column) / columns, y + (h * row) / rows]);
+    return list;
+  });
   for (const self of order) {
     const block = drafts[self];
     const texts = years.flatMap((_, yearIndex) => METRICS.map((metric) => pct(rateOf(block.name, yearIndex, metric))));
     const lines = nameLines(block.name);
     const size = { name: round(Math.max(...lines.map(plate))), rate: round(Math.max(...texts.map(plate))), lines };
-    const variants = layouts.map((layout) => {
-      const parts = Object.values(signParts({ ...size, ...layout }));
-      // Prüfpunkte auf Mast und Schildern, relativ zum Fuß des Mastes
-      const probes = parts.flatMap(([x, y, w, h]) => {
-        const columns = Math.max(1, Math.ceil(w / 4));
-        const rows = Math.max(1, Math.ceil(h / 4));
-        const list: Point[] = [];
-        for (let row = 0; row <= rows; row += 1) for (let column = 0; column <= columns; column += 1) list.push([x + (w * column) / columns, y + (h * row) / rows]);
-        return list;
-      });
-      // Dasselbe, wie es auf kleinen Bildschirmen um den Fuß gewachsen ist
-      const grown = parts.map(([x, y, w, h]): [number, number, number, number] => [x * SIGN.grow, y * SIGN.grow, w * SIGN.grow, h * SIGN.grow]);
-      const big = probes.map(([px, py]): Point => [px * SIGN.grow, py * SIGN.grow]);
-      return {
-        layout,
-        parts,
-        grown,
-        probes,
-        big,
-        left: Math.min(...grown.map((part) => part[0])),
-        right: Math.max(...grown.map((part) => part[0] + part[2])),
-        top: Math.min(...grown.map((part) => part[1])),
-      };
-    });
-    type Variant = (typeof variants)[number];
+    const { pole, name, rate } = signParts(size);
+    const parts = [pole, name, rate];
+    // Dasselbe, wie es auf kleinen Bildschirmen aussieht: die Schilder um ihre Aufhängung gewachsen, der Mast gleich
+    const anchor = name[1];
+    const grow = ([x, y, w, h]: Box): Box => [x * SIGN.grow, anchor + (y - anchor) * SIGN.grow, w * SIGN.grow, h * SIGN.grow];
+    const grown = [pole, grow(name), grow(rate)];
+    const probes = probesOf(parts);
+    const big = probesOf(grown);
+    const plates = probesOf([name, rate]);
+    const left = Math.min(...grown.map((part) => part[0]));
+    const right = Math.max(...grown.map((part) => part[0] + part[2]));
+    const top = Math.min(...grown.map((part) => part[1]));
     const { ring } = block;
     const shifts = drafts.map((_, other) => (other === self ? [0] : [...new Set(states.map((heights) => heights[other] - heights[self]))]));
     // Wie viele Prüfpunkte ein Bauwerk samt Schatten treffen, in normaler Größe vierfach, gewachsen einfach gezählt; ein
     // schon gesetztes Schild zählt viel mehr. Gezählt wird nur bis limit.
-    const clash = (variant: Variant, foot: Point, limit: number) => {
+    const clash = (foot: Point, limit: number) => {
       let count = 0;
-      const sets = [variant.probes, variant.big].map((list) => list.map(([px, py]): Point => [foot[0] + px, foot[1] + py]));
+      const sets = [probes, big].map((list) => list.map(([px, py]): Point => [foot[0] + px, foot[1] + py]));
       for (let other = 0; other < drafts.length && count < limit; other += 1) {
         const shelter = shelters[other];
-        if (foot[0] + variant.right < shelter.left || foot[0] + variant.left > shelter.right) continue;
-        if (shifts[other].every((shift) => foot[1] + shift < shelter.top - 3 || foot[1] + variant.top + shift > shelter.bottom + 3)) continue;
+        if (foot[0] + right < shelter.left || foot[0] + left > shelter.right) continue;
+        if (shifts[other].every((shift) => foot[1] + shift < shelter.top - 3 || foot[1] + top + shift > shelter.bottom + 3)) continue;
         sets.forEach((points, index) => {
           for (const point of points) if (shifts[other].some((shift) => covered(shelter, point, shift))) count += index ? 1 : 4;
         });
       }
       for (const { block: other, boxes } of hung) {
         if (count >= limit) break;
-        [variant.parts, variant.grown].forEach((parts, index) => {
-          for (const [x, y, w, h] of parts) {
+        [parts, grown].forEach((list, index) => {
+          for (const [x, y, w, h] of list) {
             if (boxes[index].some(([ox, oy, ow, oh]) => foot[0] + x < ox + ow + 3 && foot[0] + x + w > ox - 3 && shifts[other].some((shift) => foot[1] + y + shift < oy + oh + 3 && foot[1] + y + h + shift > oy - 3))) count += index ? 25 : 100;
           }
         });
       }
       return count;
     };
-    // Anteil der Schilder, der über dem eigenen Block hängt
-    const over = (variant: Variant, foot: Point) => variant.probes.filter(([px, py]) => inside([foot[0] + px, foot[1] + py], ring)).length / variant.probes.length;
-    // Bewertung: Weg vom Wunschort, Art der Aufhängung, Überhang über den Blockrand; jeder Treffer kostet 250
-    let best: { score: number; bad: number; foot: Point; variant: Variant } | null = null;
+    // Wo die Schilder hängen: Anteil über dem eigenen Block und über einem fremden – dort gehörten sie scheinbar zu dessen
+    // Bauwerk. Über Rhein und Papier zu hängen ist kein Fehler.
+    const hangs = (foot: Point) => {
+      let own = 0;
+      let alien = 0;
+      for (const [px, py] of plates) {
+        const point: Point = [foot[0] + px, foot[1] + py];
+        if (inside(point, ring)) own += 1;
+        else if (drafts.some((other, index) => index !== self && point[0] >= frames[index][0] && point[0] <= frames[index][2] && point[1] >= frames[index][1] && point[1] <= frames[index][3] && inside(point, other.ring))) alien += 1;
+      }
+      return { own: own / plates.length, alien: alien / plates.length };
+    };
+    // Bewertung: Weg vom Wunschort, Schilder nicht über dem eigenen Block (wenig) oder über einem fremden (so teuer wie
+    // ein Treffer); jeder Treffer kostet 250
+    let best: { score: number; bad: number; foot: Point } | null = null;
     for (const edge of [SIGN.edge, 2]) {
       for (const offset of offsets) {
         const base = cost(offset);
         if (best && base >= best.score) break;
         const foot: Point = [block.want[0] + offset[0], block.want[1] + offset[1]];
         if (!inside(foot, ring) || toRing(foot, ring) < edge) continue;
-        for (const variant of variants) {
-          const start = base + variant.layout.cost;
-          if (best && start >= best.score) continue;
-          const bad = clash(variant, foot, best ? Math.ceil((best.score - start) / 250) : 1e6);
-          const score = start + bad * 250 + (1 - over(variant, foot)) * 60;
-          if (!best || score < best.score) best = { score, bad, foot, variant };
-        }
+        const bad = clash(foot, best ? Math.ceil((best.score - base) / 250) : 1e6);
+        if (best && base + bad * 250 >= best.score) continue;
+        const { own, alien } = hangs(foot);
+        const score = base + bad * 250 + (1 - own) * 40 + alien * 250;
+        if (!best || score < best.score) best = { score, bad, foot };
       }
       if (best && best.bad === 0) break;
     }
     if (!best || best.bad > 0) console.warn(`Stadtmodell: kein freier Platz für das Straßenschild von ${block.name} (${best?.bad ?? "–"})`);
-    const { foot, variant } = best ?? { foot: block.want, variant: variants[0] };
-    block.sign = { x: round(foot[0]), y: round(foot[1]), ...size, side: variant.layout.side };
-    block.signBox = [foot[0] + variant.left, foot[1] + variant.top, variant.right - variant.left, -variant.top];
-    const place = (parts: [number, number, number, number][]) => parts.map(([x, y, w, h]): [number, number, number, number] => [foot[0] + x, foot[1] + y, w, h]);
-    hung.push({ block: self, boxes: [place(variant.parts), place(variant.grown)] });
+    const foot = best?.foot ?? block.want;
+    block.sign = { x: round(foot[0]), y: round(foot[1]), ...size };
+    block.signBox = [foot[0] + left, foot[1] + top, right - left, -top];
+    const place = (list: Box[]) => list.map(([x, y, w, h]): Box => [foot[0] + x, foot[1] + y, w, h]);
+    hung.push({ block: self, boxes: [place(parts), place(grown)] });
   }
 
   // Rhein: Uferpunkte von Westen her zu einer Linie reihen, glätten und nach außen versetzen

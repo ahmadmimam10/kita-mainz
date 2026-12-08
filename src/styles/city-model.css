@@ -55,19 +55,18 @@
 /* Schlagschatten ab der Standlinie und eine feine dunkle Fuge an der Unterkante: Die Zeichnung steht auf dem Block */
 .model-shade { fill: rgb(21 24 27 / 0.19); }
 .model-foot { fill: none; stroke: rgb(21 24 27 / 0.3); stroke-width: 0.8; stroke-linecap: round; stroke-linejoin: round; }
-/* Straßenschilder in Mainzer Art: verzinkter Mast und Rahmen, Emaille blau (Name) und rot (Versorgungsgrad), weiße
-   Schrift und Randlinie, feine Tuschelinie wie in den Zeichnungen. Die Schilder nehmen den Zeiger an wie ihr Block. */
+/* Straßenschilder in Mainzer Art: schlanker verzinkter Mast, schmaler Rahmen, blaue Emaille mit weißer Schrift und feiner
+   weißer Randlinie, haarfeine Tuschelinie wie in den Zeichnungen. Die Schilder nehmen den Zeiger an wie ihr Block. */
 .model-sign { pointer-events: visiblePainted; cursor: pointer; }
-/* Auf kleinen Bildschirmen wächst das Schild um den Fuß seines Mastes; den Faktor setzt das Skript nach der Kartenbreite */
-.model-sign-body { transform: scale(var(--sign-scale, 1)); }
-.model-pole { fill: url(#model-zinc); stroke: rgb(38 34 30 / 0.6); stroke-width: 0.4; }
-.model-clamp { fill: #8a9197; stroke: rgb(38 34 30 / 0.5); stroke-width: 0.3; }
-.model-frame { fill: #d9dcde; stroke: rgb(38 34 30 / 0.62); stroke-width: 0.45; }
-.model-plate-blue { --plate: #2c5c9c; }
-.model-plate-red { --plate: #b63a31; }
-.model-enamel { fill: var(--plate); }
-.model-rim { fill: none; stroke: #f7f4ee; stroke-width: 0.62; }
-.model-plate-text { font-family: var(--font-display); font-weight: 600; fill: #f9f7f2; text-anchor: middle; }
+/* Auf kleinen Bildschirmen wachsen die Schilder um ihre Aufhängung am Mast; den Faktor setzt das Skript nach der
+   Kartenbreite */
+.model-sign-plates { transform: scale(var(--sign-scale, 1)); }
+.model-pole { fill: url(#model-zinc); stroke: rgb(38 34 30 / 0.45); stroke-width: 0.25; }
+.model-cap, .model-clamp { fill: #8d949a; stroke: rgb(38 34 30 / 0.4); stroke-width: 0.2; }
+.model-frame { fill: #e1e4e6; stroke: rgb(38 34 30 / 0.5); stroke-width: 0.25; }
+.model-enamel { fill: #2f5d98; }
+.model-rim { fill: none; stroke: #f6f3ec; stroke-width: 0.35; }
+.model-plate-text { font-family: var(--font-display); font-weight: 500; fill: #faf8f3; text-anchor: middle; }
 
 .model-north path { fill: none; stroke: var(--muted); stroke-width: 0.9; stroke-linecap: round; stroke-linejoin: round; }
 .model-north text { font-family: var(--font-sans); font-size: 9.5px; font-weight: 600; fill: var(--muted); }
@@ -99,7 +98,7 @@
 @media (max-width: 760px) {
   .stage > .model { width: auto; margin-inline: calc(var(--gutter) * -1); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-inline: var(--gutter); }
   .stage > .model::-webkit-scrollbar { display: none; }
-  .model svg { width: 880px; max-width: none; --sign-scale: 1.24; }
+  .model svg { width: 880px; max-width: none; --sign-scale: 1.36; }
   .model-tip { display: none; }
   .stage-side { grid-template-columns: 1fr auto; }
   .stage-side .seg { grid-column: 2; grid-row: 1 / span 2; }
