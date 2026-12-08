@@ -122,11 +122,13 @@ Die Startseite besteht aus einem einzigen Bild: Mainz als Modell in Schrägsicht
 `src/styles/city-model.css`). Jeder Stadtteil ist ein Block in seinem
 wirklichen Umriss; **Höhe und Farbe** zeigen den Versorgungsgrad des gewählten Jahres (Gesamt, U2 oder Ü2) –
 bewusst verhalten: Die Blöcke unterscheiden sich nur um wenige Einheiten in der Höhe, die Deckflächen sind fast
-papierfarben, nur die Wände tragen einen blassen Ton, und die Zahl steht klein und grau unter dem Namen. Man
-sieht die Versorgung, sie bestimmt das Blatt aber nicht. Auf der Farbskala der Legende markiert ein feiner Strich
-mit „Mainz“ und Prozentzahl den Wert für die ganze Stadt; er folgt Jahr und Auswahl.
-Auf jedem Block steht ein Bauwerk des Stadtteils, darunter Name und Versorgungsgrad. Ein Klick führt zum
-Stadtteil; unter dem Zeiger wächst der Block ein Stück und zeigt Plätze, Kinder und Saldo. Beim Jahreswechsel
+papierfarben, nur die Wände tragen einen blassen Ton. Man sieht die Versorgung, sie bestimmt das Blatt aber
+nicht. Auf der Farbskala der Legende markiert ein feiner Strich mit „Mainz“ und Prozentzahl den Wert für die
+ganze Stadt; er folgt Jahr und Auswahl.
+Auf jedem Block steht ein Bauwerk des Stadtteils und daneben ein verzinkter Mast mit zwei **Straßenschildern in
+Mainzer Art**: oben blau der Name, darunter rot der Versorgungsgrad, weiße Schrift mit weißer Randlinie. Rot heißt
+hier nicht „schlecht“ – es sind die beiden Farben der Mainzer Straßenschilder. Ein Klick auf Block oder Schild führt
+zum Stadtteil; unter dem Zeiger wächst der Block ein Stück und zeigt Plätze, Kinder und Saldo. Beim Jahreswechsel
 wachsen oder sinken die Blöcke. Titel und Fließtext gibt es auf dieser Seite nicht – alles Weitere steht auf den
 anderen Seiten.
 
@@ -141,14 +143,23 @@ Zwischenstände der Bewegung. Vorgerechnete Bilder (etwa aus Blender) wurden bew
 bliebe dann stehen, statt beim Jahreswechsel zu wachsen und auf den Zeiger zu reagieren, und die Seite würde
 schwerer.
 
+Den Platz der Schilder sucht das Modell beim Bauen selbst (`build()`): Der Mast steht auf dem eigenen Block,
+die Schilder hängen links oder rechts davon, möglichst über dem eigenen Block und nah am Bauwerk – und bei keinem
+Jahr und keiner Auswahl vor oder hinter einem Bauwerk, einem Schatten oder einem anderen Schild. Kleine Blöcke suchen
+zuerst. Ein langer Name bricht in zwei Zeilen um (Hartenberg/Münchfeld). Die Länge der Schilder ergibt sich aus
+Zeichenbreiten von Big Shoulders, die im Browser bei der Schriftgröße der Schilder gemessen wurden (`GLYPH`); das
+rote Schild ist so lang wie die längste Zahl, die es je zeigt, und bleibt beim Jahreswechsel gleich. Wird die Karte
+klein gezeigt (Handy, Tablet, kleiner Laptop), wachsen die Schilder um den Fuß ihres Mastes bis auf das 1,35-Fache,
+damit die Schrift etwa 10 px groß bleibt; Platz dafür hält schon die Suche frei.
+
 Die Projektion ist gerechnet, nicht gezeichnet: Der Plan wird um 14° gedreht und in der Tiefe gestaucht,
 Senkrechte bleiben senkrecht. Der Rhein ist ein blaues Band entlang der äußeren Ufer von Mombach bis Laubenheim,
-mit zwei feinen Strömungslinien, kleinen Bäumen am Mainzer Ufer (nie vor einem Bauwerk oder einer Schrift) und
+mit zwei feinen Strömungslinien, kleinen Bäumen am Mainzer Ufer (nie vor einem Bauwerk oder einem Schild) und
 zwei Schiffen, die langsam in Gegenrichtung fahren; das andere Ufer bleibt leer. Die Schiffe fahren nur auf der
 Strecke, auf der der Fluss frei und gerade ist, und in seiner fernen Hälfte – so geraten sie nie unter einen Block
 oder hinter ein Bauwerk (Tabelle `SHIPS`). Die
-Blöcke stehen von Anfang an fertig da und kommen beim Laden nur ein Stück herauf, samt Bauwerk, Schatten und
-Schrift als ein Stück; sonst wird nur beim Jahreswechsel und unter dem Zeiger bewegt. Auf schmalen
+Blöcke stehen von Anfang an fertig da und kommen beim Laden nur ein Stück herauf, samt Bauwerk, Schild und
+Schatten als ein Stück; sonst wird nur beim Jahreswechsel und unter dem Zeiger bewegt. Auf schmalen
 Bildschirmen behält das Modell eine lesbare Größe und lässt sich seitlich schieben.
 
 Die 15 Bauwerke sind KI-erzeugt (Nano Banana 2.1 über fal.ai), alle nach einem Stil- und Winkelblatt: gleiche
@@ -161,7 +172,7 @@ Windräder (Ebersheim).
 
 Dazu kommt wenig **Beiwerk**: je Stadtteil höchstens zwei kleine Zeichnungen (Häusergruppen, Reben, Obstbäume,
 Wald, Gewächshaus), deutlich kleiner als das Bauwerk. Welche es sind, steht in der Tabelle `EXTRA`; den Platz
-sucht das Modell selbst – die Mitte der größten freien Stelle des Blocks, mit Abstand zu Rand, Bauwerk und Schrift.
+sucht das Modell selbst – die Mitte der größten freien Stelle des Blocks, mit Abstand zu Rand, Bauwerk und Schild.
 Bäume, Häuser, Schiffe und Flur stammen von je einem Blatt mit mehreren Zeichnungen (`baeume.png`,
 `haeuser.png`, `schiffe.png`, `flur.png`), das das Skript in seine Teile zerlegt.
 
